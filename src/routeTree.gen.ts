@@ -15,6 +15,7 @@ import { Route as ConditionsUtilisationRouteImport } from './routes/conditions-u
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as GagnerArgentEnLigneRouteImport } from './routes/gagner-argent-en-ligne'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as NumerosVirtuelsRouteImport } from './routes/numeros-virtuels'
 import { Route as RecuperationRouteImport } from './routes/recuperation'
@@ -69,6 +70,11 @@ const ConnexionRoute = ConnexionRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GagnerArgentEnLigneRoute = GagnerArgentEnLigneRouteImport.update({
+  id: '/gagner-argent-en-ligne',
+  path: '/gagner-argent-en-ligne',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InscriptionRoute = InscriptionRouteImport.update({
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/contact': typeof ContactRoute
+  '/gagner-argent-en-ligne': typeof GagnerArgentEnLigneRoute
   '/inscription': typeof InscriptionRoute
   '/numeros-virtuels': typeof NumerosVirtuelsRoute
   '/recuperation': typeof RecuperationRoute
@@ -245,6 +252,7 @@ export interface FileRoutesByTo {
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/contact': typeof ContactRoute
+  '/gagner-argent-en-ligne': typeof GagnerArgentEnLigneRoute
   '/inscription': typeof InscriptionRoute
   '/numeros-virtuels': typeof NumerosVirtuelsRoute
   '/recuperation': typeof RecuperationRoute
@@ -280,6 +288,7 @@ export interface FileRoutesById {
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/contact': typeof ContactRoute
+  '/gagner-argent-en-ligne': typeof GagnerArgentEnLigneRoute
   '/inscription': typeof InscriptionRoute
   '/numeros-virtuels': typeof NumerosVirtuelsRoute
   '/recuperation': typeof RecuperationRoute
@@ -315,6 +324,7 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/connexion'
     | '/contact'
+    | '/gagner-argent-en-ligne'
     | '/inscription'
     | '/numeros-virtuels'
     | '/recuperation'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/connexion'
     | '/contact'
+    | '/gagner-argent-en-ligne'
     | '/inscription'
     | '/numeros-virtuels'
     | '/recuperation'
@@ -382,6 +393,7 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/connexion'
     | '/contact'
+    | '/gagner-argent-en-ligne'
     | '/inscription'
     | '/numeros-virtuels'
     | '/recuperation'
@@ -417,6 +429,7 @@ export interface RootRouteChildren {
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   ConnexionRoute: typeof ConnexionRoute
   ContactRoute: typeof ContactRoute
+  GagnerArgentEnLigneRoute: typeof GagnerArgentEnLigneRoute
   InscriptionRoute: typeof InscriptionRoute
   NumerosVirtuelsRoute: typeof NumerosVirtuelsRoute
   RecuperationRoute: typeof RecuperationRoute
@@ -475,6 +488,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gagner-argent-en-ligne': {
+      id: '/gagner-argent-en-ligne'
+      path: '/gagner-argent-en-ligne'
+      fullPath: '/gagner-argent-en-ligne'
+      preLoaderRoute: typeof GagnerArgentEnLigneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inscription': {
@@ -702,6 +722,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfidentialiteRoute: ConfidentialiteRoute,
   ConnexionRoute: ConnexionRoute,
   ContactRoute: ContactRoute,
+  GagnerArgentEnLigneRoute: GagnerArgentEnLigneRoute,
   InscriptionRoute: InscriptionRoute,
   NumerosVirtuelsRoute: NumerosVirtuelsRoute,
   RecuperationRoute: RecuperationRoute,

@@ -35,7 +35,7 @@ const partners = [
 
 export function LegalFooter() {
   const { locale } = useDemo(); const c = copy[locale === 'en' ? 'en' : 'fr'];
-  const links = [['/conditions-utilisation', c.cols[0][0]], ['/confidentialite', c.cols[1][0]], ['/usages-interdits', c.cols[2][0]], ['/contact', locale === 'en' ? 'Contact & suggestions' : 'Contact et suggestions']] as const;
+  const links = [['/conditions-utilisation', c.cols[0][0]], ['/confidentialite', c.cols[1][0]], ['/usages-interdits', c.cols[2][0]], ['/gagner-argent-en-ligne', locale === 'en' ? 'Earn money online' : 'Gagner de l’argent en ligne'], ['/contact', locale === 'en' ? 'Contact & suggestions' : 'Contact et suggestions']] as const;
   return <footer className="legal-footer">
     <nav className="legal-links flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label={c.cols[0][0]}>{links.map(([to, label]) => <Link key={to} to={to} className="underline-offset-4 hover:underline">{label}</Link>)}</nav>
     <section aria-label={locale === 'en' ? 'Useful services' : 'Services utiles'} className="grid gap-3 text-center">
