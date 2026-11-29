@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDemo } from '@/components/weechat/provider';
+import { PartnerLogo } from '@/components/weechat/partner-logo';
 
 const URL = 'https://www.weechat.online/gagner-argent-en-ligne';
 const TITLE = 'Gagner de l’argent en ligne : missions IA à distance · Weechat';
@@ -35,6 +36,7 @@ export const Route = createFileRoute('/gagner-argent-en-ligne')({
 function Grid({ items, en }: { items: readonly Item[]; en: boolean }) {
   return <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(([n, u, fr, e, cta]) => <li key={n}>
     <a href={u} target="_blank" rel="sponsored noopener noreferrer" className="flex h-full flex-col items-start gap-2 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring">
+      <PartnerLogo name={n} />
       <strong className="text-lg text-foreground">{n}</strong>
       <span className="text-sm text-muted-foreground">{en ? e : fr}</span>
       <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary">{en ? cta[1] : cta[0]}</span>

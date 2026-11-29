@@ -1,5 +1,6 @@
 import { useDemo } from './provider';
 import { Link } from '@tanstack/react-router';
+import { PartnerLogo } from './partner-logo';
 
 const copy = {
   fr: {
@@ -40,7 +41,7 @@ export function LegalFooter() {
     <nav className="legal-links flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label={c.cols[0][0]}>{links.map(([to, label]) => <Link key={to} to={to} className="underline-offset-4 hover:underline">{label}</Link>)}</nav>
     <section aria-label={locale === 'en' ? 'Useful services' : 'Services utiles'} className="grid gap-3 text-center">
       <p className="font-semibold">{locale === 'en' ? 'Useful services: international payments & US company formation' : 'Services utiles : paiements internationaux et création d’entreprise'}</p>
-      <ul className="mx-auto grid w-full max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-4">{partners.map(([n, u, fr, en, bFr, bEn, cFr, cEn]) => <li key={n}><a href={u} target="_blank" rel="sponsored noopener noreferrer" className="flex h-full flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"><span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{locale === 'en' ? bEn : bFr}</span><strong className="text-base text-foreground">{n}</strong><span className="text-sm text-muted-foreground">{locale === 'en' ? en : fr}</span><span className="mt-auto text-sm font-medium text-primary">{locale === 'en' ? cEn : cFr}</span></a></li>)}</ul>
+      <ul className="mx-auto grid w-full max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-4">{partners.map(([n, u, fr, en, bFr, bEn, cFr, cEn]) => <li key={n}><a href={u} target="_blank" rel="sponsored noopener noreferrer" className="flex h-full flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"><PartnerLogo name={n} /><span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{locale === 'en' ? bEn : bFr}</span><strong className="text-base text-foreground">{n}</strong><span className="text-sm text-muted-foreground">{locale === 'en' ? en : fr}</span><span className="mt-auto text-sm font-medium text-primary">{locale === 'en' ? cEn : cFr}</span></a></li>)}</ul>
       <p className="text-xs text-muted-foreground">{locale === 'en' ? 'Independent services, not operated by Weechat. Links may be partner links.' : 'Services indépendants, non opérés par Weechat. Certains liens peuvent être des liens partenaires.'}</p>
     </section>
     <div className="legal-bottom"><span>{c.rights}</span></div>

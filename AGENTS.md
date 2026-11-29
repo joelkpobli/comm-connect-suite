@@ -53,3 +53,4 @@
 - Studio broadcasting uses a dedicated seconds ledger, with one-time camera and purchase-specific bonus references; gate new offers and bonus copy on the deployed RPC so hours cannot fund GPU work or be sold before fulfillment exists.
 - Keep purchases in the recharge screen and a single offer selector; dashboard links to balances instead of embedding price grids to avoid duplicated commercial UI.
 - Camera activation links use /credits#camera to select the licence offer directly; restore checkout controls on pageshow so browser back navigation cannot leave purchases locked.
+- Share partner marks through PartnerLogo and CDN asset pointers sourced from official websites; this keeps the footer and opportunities page consistent without altering affiliate links or redrawing brands.
