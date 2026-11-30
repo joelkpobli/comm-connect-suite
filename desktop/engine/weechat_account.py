@@ -6,6 +6,8 @@ La session (jeton de rafraîchissement) est gardée dans %APPDATA%/Weechat.
 """
 import json
 import os
+import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -45,6 +47,8 @@ def _req(path, body=None, token=None):
 
 
 def _save(s):
+    if not s.get("expires_at"):
+        s["expires_at"] = time.time() + int(s.get("expires_in") or 3600)
     os.makedirs(_DIR, exist_ok=True)
     with open(_FILE, "w", encoding="utf-8") as f:
         json.dump({"refresh_token": s["refresh_token"]}, f)
@@ -129,6 +133,27 @@ def restore():
         return s
     except (OSError, KeyError, ValueError, AuthError):
         return None
+
+
+_fresh_lock = threading.Lock()
+
+
+def fresh(session):
+    """Renvoie une session au jeton valide : le renouvelle en silence s'il expire dans moins de 2 minutes.
+
+    Le jeton d'accès ne vit qu'une heure ; sans cela, un logiciel resté ouvert
+    affiche une erreur 403 au démarrage d'un appel.
+    """
+    if not session:
+        return session
+    with _fresh_lock:
+        try:
+            left = float(session.get("expires_at") or 0) - time.time()
+        except (TypeError, ValueError):
+            left = 0
+        if left > 120:
+            return session
+        return restore() or session
 
 
 def sign_out():

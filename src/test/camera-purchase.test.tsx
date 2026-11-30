@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
 const state = vi.hoisted(() => ({ checkout: vi.fn(), hash: 'camera', licence: false }));
-vi.mock('@tanstack/react-start', () => ({ useServerFn: () => state.checkout }));
+vi.mock('@tanstack/react-start', async importOriginal => ({ ...(await importOriginal<typeof import('@tanstack/react-start')>()), useServerFn: () => state.checkout }));
 vi.mock('@tanstack/react-router', () => ({
   useLocation: () => state.hash,
   Link: ({ children }: { children?: ReactNode }) => <a>{children}</a>,
 }));
 vi.mock('@tanstack/react-query', () => ({
+  queryOptions: <T,>(options: T) => options,
   useSuspenseQuery: () => ({ data: { totals: { balance: 0 } } }),
   useQuery: ({ queryKey }: { queryKey?: string[] }) => ({ data: queryKey?.[0] === 'camera-license' ? state.licence : undefined }),
 }));

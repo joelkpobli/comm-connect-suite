@@ -54,3 +54,4 @@
 - Keep purchases in the recharge screen and a single offer selector; dashboard links to balances instead of embedding price grids to avoid duplicated commercial UI.
 - Camera activation links use /credits#camera to select the licence offer directly; restore checkout controls on pageshow so browser back navigation cannot leave purchases locked.
 - Share partner marks through PartnerLogo and CDN asset pointers sourced from official websites; this keeps the footer and opportunities page consistent without altering affiliate links or redrawing brands.
+- The Windows app passes every authenticated call through weechat_account.fresh (via WeechatApp.live), which renews the hour-long access token before expiry; an app left open must never show an expired-session error at call start.

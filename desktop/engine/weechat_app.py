@@ -184,6 +184,11 @@ class App:
         threading.Thread(target=self._restore, daemon=True).start()
 
     # ---------- Compte Weechat ----------
+    def live(self):
+        """Session au jeton valide (renouvelé en silence s'il est périmé)."""
+        self.session = weechat_account.fresh(self.session)
+        return self.session
+
     def _restore(self):
         s = weechat_account.restore()
         if s:
@@ -216,7 +221,7 @@ class App:
 
         def job():
             try:
-                p, s = weechat_account.balances(self.session)
+                p, s = weechat_account.balances(self.live())
                 self.license = weechat_account.has_license(self.session)
                 studio = weechat_account.studio_seconds(self.session)
                 self.studio_enabled = studio is not None
@@ -308,14 +313,14 @@ class App:
             messagebox.showwarning("Weechat", "Connectez-vous à votre compte Weechat pour utiliser la caméra.")
             return False
         try:
-            self.license = weechat_account.has_license(self.session)
+            self.license = weechat_account.has_license(self.live())
         except weechat_account.AuthError as exc:
             messagebox.showwarning("Weechat", f"Vérification de la licence impossible : {exc}")
             return False
         if not self.license:
             if messagebox.askyesno("Weechat", "La licence Weechat Camera (10 000 FCFA, à vie) est requise.\n"
                                               "Ouvrir la page d'achat ?"):
-                webbrowser.open(weechat_account.SITE + "/credits")
+                webbrowser.open(weechat_account.SITE + "/credits#camera")
             return False
         return True
 
@@ -331,7 +336,7 @@ class App:
                 "failed": "Débit refusé par le serveur : diffusion arrêtée."}
         while not stop.is_set():
             try:
-                bal = weechat_account.charge_block(self.session, service, sid, block)
+                bal = weechat_account.charge_block(self.live(), service, sid, block)
             except weechat_account.ChargeError as exc:
                 if exc.code == "unauthorized":
                     s = weechat_account.restore()
@@ -434,7 +439,7 @@ class App:
             import urllib.request
             try:
                 self.log("Envoi de la vidéo et de la photo au serveur Weechat…")
-                r = weechat_account.start_character_swap(self.session, self.video, self.face)
+                r = weechat_account.start_character_swap(self.live(), self.video, self.face)
                 if not r.get("ok"):
                     self.log(errors.get(r.get("error"), "La transformation a échoué (points remboursés si débités)."))
                     return
@@ -442,7 +447,7 @@ class App:
                 ticket = r["providerJobId"]
                 while not self.stop.is_set():
                     time.sleep(6)
-                    st = weechat_account.character_swap_status(self.session, ticket)
+                    st = weechat_account.character_swap_status(self.live(), ticket)
                     state = st.get("state")
                     if state == "completed" and st.get("resultUrls"):
                         dest = os.path.join(os.path.expanduser("~"), "Desktop",
@@ -500,7 +505,7 @@ class App:
                 url = os.environ.get("WEECHAT_CLOUD_URL")
                 if not url:
                     try:
-                        url, _ = weechat_account.wake_cloud(self.session)
+                        url, _ = weechat_account.wake_cloud(self.live())
                     except Exception:
                         url = self.resolve_cloud_url()
                 if not self.wait_cloud(url, stop):
@@ -511,7 +516,7 @@ class App:
                 self.start_meter("swap_live", stop)
                 import asyncio
                 import weechat_cloud
-                asyncio.run(weechat_cloud.run(url, self.session["access_token"], camera=self.cam.get(),
+                asyncio.run(weechat_cloud.run(url, self.live()["access_token"], camera=self.cam.get(),
                                               log=self.log, stop=stop, avatar_file=avatar_file, on_frame=self.on_frame))
             except RuntimeError as exc:
                 self.log(str(exc))
