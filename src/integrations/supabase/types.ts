@@ -250,6 +250,7 @@ export type Database = {
           managed: boolean
           pod_id: string | null
           ready_at: string | null
+          shutdown_attempt_at: string | null
           status: string
           stopped_at: string | null
           url: string | null
@@ -264,6 +265,7 @@ export type Database = {
           managed?: boolean
           pod_id?: string | null
           ready_at?: string | null
+          shutdown_attempt_at?: string | null
           status?: string
           stopped_at?: string | null
           url?: string | null
@@ -277,6 +279,7 @@ export type Database = {
           managed?: boolean
           pod_id?: string | null
           ready_at?: string | null
+          shutdown_attempt_at?: string | null
           status?: string
           stopped_at?: string | null
           url?: string | null
@@ -513,6 +516,7 @@ export type Database = {
         Args: { p_fixed_pods: number; p_session_id: string; p_user_id: string }
         Returns: Json
       }
+      gpu_credit_balance: { Args: { p_user_id: string }; Returns: number }
       gpu_end_session: {
         Args: { p_reason: string; p_session_id: string; p_user_id: string }
         Returns: undefined
