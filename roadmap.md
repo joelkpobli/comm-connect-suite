@@ -20,3 +20,6 @@
 - [ ] New Windows build + real PC test of Studio hours.
 - [ ] Direct camera licence purchase button and checkout return navigation: implement and verify.
 - [x] Add official logos for all seven opportunity partners to the page and footer, preserving affiliate links; verified 375 / 502 / 768 / 1024 / 1440 px and affiliate regression tests.
+- [ ] Automatisation Swap Live : attribution atomique, attente, réutilisation et arrêt sûr après 3 minutes ; tarifs et packs inchangés.
+- [ ] Essai RunPod autorisé : maximum 15 minutes, arrêt confirmé ensuite ; distinguer connexion réelle et validation Windows/multi-appels.
+- [ ] Création dynamique : nécessite une image vidéo déployable validée, sans supprimer les serveurs/volumes existants.

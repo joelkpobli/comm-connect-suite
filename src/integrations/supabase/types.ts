@@ -164,6 +164,125 @@ export type Database = {
           },
         ]
       }
+      gpu_sessions: {
+        Row: {
+          assigned_at: string | null
+          created_at: string
+          end_reason: string | null
+          ended_at: string | null
+          id: string
+          last_seen_at: string
+          started_at: string | null
+          status: string
+          user_id: string
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string | null
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id: string
+          last_seen_at?: string
+          started_at?: string | null
+          status?: string
+          user_id: string
+          worker_id?: string | null
+        }
+        Update: {
+          assigned_at?: string | null
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          last_seen_at?: string
+          started_at?: string | null
+          status?: string
+          user_id?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gpu_sessions_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "gpu_workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gpu_settings: {
+        Row: {
+          capacity_per_worker: number
+          id: boolean
+          idle_seconds: number
+          max_workers: number
+          on_demand_create: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity_per_worker?: number
+          id?: boolean
+          idle_seconds?: number
+          max_workers?: number
+          on_demand_create?: boolean
+          updated_at?: string
+        }
+        Update: {
+          capacity_per_worker?: number
+          id?: boolean
+          idle_seconds?: number
+          max_workers?: number
+          on_demand_create?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      gpu_workers: {
+        Row: {
+          capacity: number
+          created_at: string
+          error: string | null
+          id: string
+          idle_since: string | null
+          managed: boolean
+          pod_id: string | null
+          ready_at: string | null
+          status: string
+          stopped_at: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          idle_since?: string | null
+          managed?: boolean
+          pod_id?: string | null
+          ready_at?: string | null
+          status?: string
+          stopped_at?: string | null
+          url?: string | null
+        }
+        Update: {
+          capacity?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          idle_since?: string | null
+          managed?: boolean
+          pod_id?: string | null
+          ready_at?: string | null
+          status?: string
+          stopped_at?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
       maintenance_modules: {
         Row: {
           active: boolean
@@ -389,6 +508,28 @@ export type Database = {
           expires_at: string
           seconds: number
         }[]
+      }
+      gpu_claim_session: {
+        Args: { p_fixed_pods: number; p_session_id: string; p_user_id: string }
+        Returns: Json
+      }
+      gpu_end_session: {
+        Args: { p_reason: string; p_session_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      gpu_heartbeat: { Args: { p_user_id: string }; Returns: undefined }
+      gpu_pool_sweep: { Args: Record<PropertyKey, never>; Returns: undefined }
+      gpu_reap: { Args: Record<PropertyKey, never>; Returns: Json }
+      gpu_worker_set: {
+        Args: {
+          p_error: string
+          p_managed: boolean
+          p_pod_id: string
+          p_status: string
+          p_url: string
+          p_worker_id: string
+        }
+        Returns: undefined
       }
       has_role: {
         Args: {
