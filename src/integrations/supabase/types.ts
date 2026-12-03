@@ -24,6 +24,7 @@ export type Database = {
           tokens: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -62,6 +63,7 @@ export type Database = {
           seconds: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -98,6 +100,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           audio_until?: string | null
           credits_until?: string | null
@@ -132,6 +135,7 @@ export type Database = {
           reference: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -167,6 +171,7 @@ export type Database = {
           module: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           message?: string
@@ -190,6 +195,7 @@ export type Database = {
           updated_at: string
           voice_language: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -218,6 +224,7 @@ export type Database = {
           provider: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           cost_usd?: number
           created_at?: string
@@ -247,6 +254,7 @@ export type Database = {
           seconds: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -273,6 +281,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -299,6 +308,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -334,6 +344,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -358,11 +369,14 @@ export type Database = {
         Args: { p_days: number; p_target: string; p_user_id: string }
         Returns: string
       }
-      get_ai_token_balance: { Args: never; Returns: number }
-      get_audio_seconds: { Args: never; Returns: number }
-      get_credit_snapshot: { Args: never; Returns: Json }
+      get_ai_token_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_audio_seconds: { Args: Record<PropertyKey, never>; Returns: number }
+      get_credit_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
       get_credit_totals: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           balance: number
           consumed: number
@@ -370,7 +384,7 @@ export type Database = {
         }[]
       }
       get_studio_account: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           expires_at: string
           seconds: number
@@ -423,7 +437,7 @@ export type Database = {
         }
         Returns: number
       }
-      studio_hours_ready: { Args: never; Returns: boolean }
+      studio_hours_ready: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
