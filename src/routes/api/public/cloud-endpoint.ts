@@ -27,7 +27,7 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         if (error || !data.user) return json({ error: 'unauthorized' }, 401);
         const user = data.user;
         const key = process.env['RUNPOD_API_KEY'];
-        if (!key) return json({ url: gatewayUrl(), status: 'ready', phase: 'ready' });
+        if (!key) return json({ error: 'not_configured', status: 'unavailable' }, 503);
         const rpc = ((name, args) => (supabaseAdmin as unknown as { rpc: PoolRpc }).rpc(name, args)) as PoolRpc;
         const deps = poolDeps(key, rpc);
         if (parsed.data.action === 'release') {

@@ -16,6 +16,13 @@ beforeEach(() => {
   request.mockResolvedValue({ status: 'queued', phase: 'queued', url: null, position: 1 });
 });
 describe('Swap Live line request', () => {
+  it('never reports a video line ready when RunPod is not configured', async () => {
+    delete process.env['RUNPOD_API_KEY'];
+    const r = await post({ sessionId: sid });
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: 'not_configured', status: 'unavailable' });
+    expect(request).not.toHaveBeenCalled();
+  });
   it('refuses callers who are not signed in', async () => {
     user.mockResolvedValue({ data: { user: null }, error: { message: 'bad' } });
     expect((await post({ sessionId: sid })).status).toBe(401);

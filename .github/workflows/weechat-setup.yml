@@ -2,7 +2,7 @@ name: Build Weechat-Setup.exe
 on:
   workflow_dispatch:
   push:
-    paths: ["desktop/engine/**", ".github/workflows/weechat-setup.yml"]
+    paths: ["desktop/engine/**", "cloud/gateway/**", "src/lib/weechat/gpu-*.server.ts", "src/lib/weechat/runpod.server.ts", ".github/workflows/weechat-setup.yml"]
 
 permissions:
   contents: write

@@ -1,8 +1,10 @@
 // Wires the Swap Live pool to the provider (server only), shared by the line request and the safety sweep.
-import { DEFAULT_POD_ID, createPod, listWorkerPods, podRunState, podUrl, stopPod, terminatePod, wakePod } from './runpod.server';
+import { createPod, listWorkerPods, podRunState, podUrl, stopPod, terminatePod, wakePod } from './runpod.server';
 import type { PoolDeps, PoolRpc } from './gpu-pool.server';
 
-export const fixedPods = () => (process.env['RUNPOD_POD_ID'] || DEFAULT_POD_ID).split(',').map(s => s.trim()).filter(Boolean);
+// Legacy pods still have the old global-Python boot command. Only use a fixed pod
+// when explicitly configured after its boot command has been upgraded.
+export const fixedPods = () => (process.env['RUNPOD_POD_ID'] ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
 // The provider's proxy answers 403 to default script user agents, so the check names itself.
 export async function engineHealth(url: string) {
