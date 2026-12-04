@@ -470,47 +470,76 @@ class App:
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()
 
-    def resolve_cloud_url(self):
-        """Adresse du serveur GPU fournie par weechat.online (invisible pour l'utilisateur)."""
-        import json, urllib.request
-        try:
-            with urllib.request.urlopen("https://www.weechat.online/api/public/cloud-endpoint", timeout=8) as r:
-                return json.loads(r.read().decode())["url"]
-        except Exception:
-            return "https://xq7gbs0setvvxg-8888.proxy.runpod.net"
+    CLOUD_MSG = {
+        "preparing": "Préparation de votre studio vidéo…",
+        "connecting": "Connexion du moteur vidéo…",
+        "reconnecting": "Reconnexion en cours…",
+    }
+    CLOUD_REFUSED = {
+        "license_required": "Licence Weechat Camera requise.",
+        "insufficient": "Solde de points insuffisant pour démarrer. Rechargez votre compte Weechat.",
+        "unauthorized": "Session expirée : reconnectez-vous.",
+    }
 
-    def wait_cloud(self, url, stop, limit=180):
-        """Attend que le serveur GPU réponde (démarrage à la demande, ~30-90 s)."""
-        import json, urllib.request
-        t0 = time.time()
+    def acquire_cloud(self, sid, stop, limit=600):
+        """Attend une ligne vidéo prête. Aucun point n'est débité pendant l'attente."""
+        t0, last, errors = time.time(), None, 0
         while not stop.is_set() and time.time() - t0 < limit:
             try:
-                with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=6) as r:
-                    if json.loads(r.read().decode()).get("ok"):
-                        return True
+                r = weechat_account.cloud_session(self.live(), sid)
+                errors = 0
+            except weechat_account.ChargeError as exc:
+                if exc.code in self.CLOUD_REFUSED:
+                    self.log(self.CLOUD_REFUSED[exc.code])
+                    return None
+                errors += 1
+                if errors >= 6:
+                    self.log("Connexion Internet instable : démarrage annulé, aucun point débité.")
+                    return None
+                stop.wait(5)
+                continue
+            status, phase = r.get("status"), r.get("phase")
+            if status == "ready" and r.get("url"):
+                self.log("Appel vidéo prêt.")
+                return r["url"]
+            if status in ("unavailable", "ended"):
+                self.log("Erreur temporaire : le studio vidéo n'a pas pu démarrer. Réessayez dans quelques minutes, aucun point n'a été débité.")
+                return None
+            if status == "queued":
+                msg = f"Ressources momentanément occupées : vous êtes n°{r.get('position', 1)} dans la file d'attente."
+            else:
+                msg = self.CLOUD_MSG.get(phase, self.CLOUD_MSG["preparing"])
+            if msg != last:
+                self.log(msg + " Aucun point débité pendant l'attente.")
+                last = msg
+            else:
+                self.log(f"{msg} ({int(time.time() - t0)} s)")
+            stop.wait(5)
+        if not stop.is_set():
+            self.log("Le studio vidéo met trop de temps à démarrer. Réessayez dans quelques minutes, aucun point n'a été débité.")
+        return None
+
+    def release_cloud(self, sid):
+        """Libère la ligne vidéo dès la fin de l'appel pour que le serveur puisse s'éteindre."""
+        def job():
+            try:
+                weechat_account.cloud_session(self.live(), sid, action="release")
             except Exception:
                 pass
-            self.log(f"Démarrage du moteur Weechat… ({int(time.time() - t0)} s)")
-            stop.wait(5)
-        return False
+        threading.Thread(target=job, daemon=True).start()
 
     def toggle_cloud(self):
         stop = self.new_session()
-        self.log("Connexion au moteur Weechat haute qualité...")
+        self.log("Recherche d'une capacité disponible…")
         self.btn.config(text="Arrêter")
         avatar_file = self.face
+        sid = str(uuid.uuid4())
 
         def job():
+            managed = not os.environ.get("WEECHAT_CLOUD_URL")
             try:
-                url = os.environ.get("WEECHAT_CLOUD_URL")
-                if not url:
-                    try:
-                        url, _ = weechat_account.wake_cloud(self.live())
-                    except Exception:
-                        url = self.resolve_cloud_url()
-                if not self.wait_cloud(url, stop):
-                    if not stop.is_set():
-                        self.log("Service momentanément indisponible, réessayez dans quelques minutes.")
+                url = os.environ.get("WEECHAT_CLOUD_URL") or self.acquire_cloud(sid, stop)
+                if not url or stop.is_set():
                     return
                 # Le débit des points ne commence qu'une fois le moteur prêt.
                 self.start_meter("swap_live", stop)
@@ -524,6 +553,8 @@ class App:
                 self.log("Service avatar momentanément indisponible, réessayez dans quelques minutes.")
             finally:
                 stop.set()
+                if managed:
+                    self.release_cloud(sid)
                 self.root.after(0, lambda: self.btn.config(text="2. Démarrer le Swap Live"))
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()

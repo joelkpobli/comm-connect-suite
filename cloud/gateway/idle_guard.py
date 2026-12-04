@@ -1,13 +1,13 @@
 """Arrête automatiquement le Pod RunPod quand aucun appel n'est actif.
 
 Lancement sur le Pod :  nohup python3 idle_guard.py > idle.log 2>&1 &
-Variables : IDLE_SECONDS (défaut 60), GRACE_SECONDS (défaut 300 au démarrage), PORT (8888).
+Variables : IDLE_SECONDS (défaut 180), GRACE_SECONDS (défaut 300 au démarrage), PORT (8888).
 RunPod fournit RUNPOD_POD_ID et la commande runpodctl dans chaque Pod.
 """
 import json, os, subprocess, time, urllib.request
 
 PORT = os.environ.get("PORT", "8888")
-IDLE = int(os.environ.get("IDLE_SECONDS", "60"))
+IDLE = int(os.environ.get("IDLE_SECONDS", "180"))
 GRACE = int(os.environ.get("GRACE_SECONDS", "300"))
 POD = os.environ.get("RUNPOD_POD_ID")
 

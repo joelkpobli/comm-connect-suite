@@ -20,6 +20,9 @@
 - [ ] New Windows build + real PC test of Studio hours.
 - [ ] Direct camera licence purchase button and checkout return navigation: implement and verify.
 - [x] Add official logos for all seven opportunity partners to the page and footer, preserving affiliate links; verified 375 / 502 / 768 / 1024 / 1440 px and affiliate regression tests.
-- [ ] Automatisation Swap Live : attribution atomique, attente, réutilisation et arrêt sûr après 3 minutes ; tarifs et packs inchangés.
-- [ ] Essai RunPod autorisé : maximum 15 minutes, arrêt confirmé ensuite ; distinguer connexion réelle et validation Windows/multi-appels.
-- [ ] Création dynamique : nécessite une image vidéo déployable validée, sans supprimer les serveurs/volumes existants.
+- [x] Automatisation Swap Live : attribution atomique, file d'attente, réutilisation et arrêt après 3 minutes (réglages gpu_settings) ; 14 vérifications réelles en base + 17 tests automatiques ; tarifs et packs inchangés.
+- [ ] Clé RunPod : la clé enregistrée est en lecture seule (podResume refusé « Unauthorized ») ; attend une clé avec droit d'écriture de l'utilisateur.
+- [ ] Essai RunPod réel (démarrage, 3-4 appels simultanés, arrêt) : attend la nouvelle clé, puis la mise à jour du code sur le volume du serveur vidéo.
+- [ ] Serveurs supplémentaires à la demande (gpu_settings.on_demand_create = false) : code prêt, jamais exécuté ; à activer seulement après un démarrage réel validé.
+- [ ] Second filet d'arrêt sans appel entrant : aucun planificateur disponible côté site ; l'arrêt repose sur le garde interne du serveur vidéo et sur le passage suivant d'un utilisateur.
+- [ ] Publier le site puis nouvelle compilation Windows pour que les utilisateurs reçoivent la file d'attente et les nouveaux messages.

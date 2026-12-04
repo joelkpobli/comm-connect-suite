@@ -1,16 +1,26 @@
-// RunPod on-demand control (server only): the GPU pod runs only while calls need it.
-// The idle guard on the pod stops it after calls end; this wakes it when a call starts.
+// RunPod control (server only). A worker runs only while calls need it: the pool
+// orchestrator (gpu-pool.server) decides, this file only talks to the provider.
 export const DEFAULT_POD_ID = 'xq7gbs0setvvxg';
 export const podUrl = (podId: string, port = 8888) => `https://${podId}-${port}.proxy.runpod.net`;
+const validPod = (podId: string) => /^[a-z0-9]{6,40}$/.test(podId);
 
 type PodState = { desiredStatus?: string; runtime?: { uptimeInSeconds?: number } | null } | null;
+type Gql = { data?: Record<string, unknown>; errors?: { message: string }[] } | null;
 
-async function gql(key: string, query: string) {
-  const r = await fetch('https://api.runpod.io/graphql', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ query }),
-  });
-  return (await r.json().catch(() => null)) as { data?: Record<string, unknown>; errors?: { message: string }[] } | null;
+async function gql(key: string, query: string): Promise<Gql> {
+  try {
+    const r = await fetch('https://api.runpod.io/graphql', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ query }), signal: AbortSignal.timeout(15000),
+    });
+    return (await r.json().catch(() => null)) as Gql;
+  } catch { return null; }
 }
+const failed = (r: Gql, what: string) => {
+  if (r && !r.errors?.length) return false;
+  console.error(what, r?.errors?.[0]?.message ?? 'no_response');
+  return true;
+};
 
 /** Decides what to do from the pod state: already running, booting, or must be resumed. */
 export function podAction(p: PodState): 'ready' | 'starting' | 'resume' {
@@ -19,11 +29,46 @@ export function podAction(p: PodState): 'ready' | 'starting' | 'resume' {
 }
 
 export async function wakePod(key: string, podId: string): Promise<'ready' | 'starting' | 'error'> {
-  if (!/^[a-z0-9]{6,40}$/.test(podId)) return 'error';
+  if (!validPod(podId)) return 'error';
   const s = await gql(key, `query { pod(input: { podId: "${podId}" }) { desiredStatus runtime { uptimeInSeconds } } }`);
   const action = podAction((s?.data?.['pod'] ?? null) as PodState);
   if (action !== 'resume') return action;
   const r = await gql(key, `mutation { podResume(input: { podId: "${podId}", gpuCount: 1 }) { id desiredStatus } }`);
-  if (r?.errors?.length) { console.error('podResume', r.errors[0]?.message); return 'error'; }
-  return 'starting';
+  return failed(r, 'podResume') ? 'error' : 'starting';
+}
+
+export type PodRunState = 'running' | 'starting' | 'stopped' | 'unknown';
+export async function podRunState(key: string, podId: string): Promise<PodRunState> {
+  if (!validPod(podId)) return 'unknown';
+  const s = await gql(key, `query { pod(input: { podId: "${podId}" }) { desiredStatus runtime { uptimeInSeconds } } }`);
+  if (!s || s.errors?.length || !s.data) return 'unknown';
+  const p = s.data['pod'] as PodState;
+  if (!p) return 'stopped'; // the pod no longer exists
+  return p.desiredStatus === 'RUNNING' ? (p.runtime ? 'running' : 'starting') : 'stopped';
+}
+
+export async function stopPod(key: string, podId: string): Promise<boolean> {
+  if (!validPod(podId)) return false;
+  return !failed(await gql(key, `mutation { podStop(input: { podId: "${podId}" }) { id desiredStatus } }`), 'podStop');
+}
+
+/** Only for workers the orchestrator created itself; never called on the user's own pods. */
+export async function terminatePod(key: string, podId: string): Promise<boolean> {
+  if (!validPod(podId)) return false;
+  return !failed(await gql(key, `mutation { podTerminate(input: { podId: "${podId}" }) }`), 'podTerminate');
+}
+
+export type CreatePodOptions = { networkVolumeId: string; image: string; idleSeconds: number; supabaseUrl: string; supabaseKey: string };
+const BOOT = 'cd /workspace/weechat/cloud/gateway && nohup python3 idle_guard.py > idle.log 2>&1 & WEECHAT_ENGINE=liveportrait_engine PORT=8888 python3 server.py';
+const str = (v: string) => JSON.stringify(v);
+
+/** Extra worker on any free RTX 4090 sharing the engine volume. Off unless gpu_settings.on_demand_create is true. */
+export async function createPod(key: string, o: CreatePodOptions): Promise<string | null> {
+  if (!/^[a-z0-9]{6,40}$/.test(o.networkVolumeId)) return null;
+  const env = [['IDLE_SECONDS', String(o.idleSeconds + 60)], ['SUPABASE_URL', o.supabaseUrl], ['SUPABASE_PUBLISHABLE_KEY', o.supabaseKey]]
+    .map(([k, v]) => `{ key: ${str(k ?? '')}, value: ${str(v ?? '')} }`).join(', ');
+  const r = await gql(key, `mutation { podFindAndDeployOnDemand(input: { cloudType: SECURE, gpuCount: 1, gpuTypeId: "NVIDIA GeForce RTX 4090", name: "weechat-worker", imageName: ${str(o.image)}, containerDiskInGb: 50, volumeInGb: 0, networkVolumeId: ${str(o.networkVolumeId)}, volumeMountPath: "/workspace", ports: "8888/http", dockerArgs: ${str(`bash -c ${str(BOOT)}`)}, env: [${env}] }) { id } }`);
+  if (failed(r, 'podCreate')) return null;
+  const id = (r?.data?.['podFindAndDeployOnDemand'] as { id?: string } | null)?.id;
+  return id && validPod(id) ? id : null;
 }

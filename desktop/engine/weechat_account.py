@@ -212,14 +212,27 @@ def charge_block(session, service, session_id, block):
         raise ChargeError("offline")
 
 
-def wake_cloud(session):
-    """Demande au site de réveiller le serveur GPU ; renvoie (url, état)."""
-    req = urllib.request.Request(SITE + "/api/public/cloud-endpoint", data=b"{}", method="POST",
+def cloud_session(session, session_id, action="start"):
+    """Demande (ou libère) une ligne vidéo auprès de Weechat.
+
+    Renvoie {status, phase, url, position}. Aucun point n'est débité par cet appel.
+    Lève ChargeError si le compte ne peut pas démarrer (licence, solde, session, réseau).
+    """
+    body = json.dumps({"sessionId": session_id, "action": action}).encode()
+    req = urllib.request.Request(SITE + "/api/public/cloud-endpoint", data=body, method="POST",
                                  headers={"Content-Type": "application/json",
                                           "Authorization": f"Bearer {session['access_token']}"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        j = json.loads(r.read())
-        return j["url"], j.get("status", "ready")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            j = json.loads(e.read())
+        except Exception:
+            j = {}
+        raise ChargeError(j.get("error") or ("unauthorized" if e.code == 401 else "failed"))
+    except (urllib.error.URLError, OSError):
+        raise ChargeError("offline")
 
 
 def _ai(session, body, timeout=120):

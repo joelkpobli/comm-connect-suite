@@ -52,6 +52,11 @@ export const Route = createFileRoute('/api/public/desktop-charge')({
         const balance = (rows ?? []).reduce((s, r) => s + Number(r.amount), 0);
         const { maybeSendLowBalance } = await import('@/lib/weechat/low-balance.server');
         await maybeSendLowBalance('swap_live', user.id, balance, user.email);
+        // A paid block proves the call is alive: keeps its video line and its worker reserved.
+        if (!error && service === 'swap_live') {
+          const beat = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ error: { message: string } | null }> }).rpc('gpu_heartbeat', { p_user_id: user.id });
+          if (beat.error) console.error('gpu_heartbeat', beat.error.message);
+        }
         if (error) {
           const insufficient = /insufficient/i.test(error.message);
           if (!insufficient) console.error('desktop-charge', error.message);

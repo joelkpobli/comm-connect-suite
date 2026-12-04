@@ -80,7 +80,7 @@ async def verify_user(token):
 
 
 async def health(_):
-    return web.json_response({"ok": True, "engine": ENGINE.name, "sessions": len(pcs),
+    return web.json_response({"ok": True, "engine": ENGINE.name, "sessions": len(pcs), "max_sessions": MAX_SESSIONS,
                               "avatar_validated": ENGINE.name != "passthrough"})
 
 

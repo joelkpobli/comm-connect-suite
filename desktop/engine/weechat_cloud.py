@@ -69,7 +69,7 @@ async def run(server, token, camera="auto", log=print, stop=None, avatar=None, o
             if r.status == 401:
                 raise RuntimeError("Compte Weechat refusé : reconnectez-vous.")
             if r.status == 503:
-                raise RuntimeError("Serveur Cloud occupé, réessayez dans un instant.")
+                raise RuntimeError("Ressources momentanément occupées, réessayez dans un instant.")
             if r.status == 400:
                 raise RuntimeError("Aucun visage détecté sur la photo d'avatar : choisissez un portrait net, de face.")
             r.raise_for_status()
