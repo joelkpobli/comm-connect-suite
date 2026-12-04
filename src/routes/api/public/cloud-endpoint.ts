@@ -1,25 +1,17 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { DEFAULT_POD_ID, createPod, podRunState, podUrl, stopPod, terminatePod, wakePod } from '@/lib/weechat/runpod.server';
-import { releaseSession, requestSession, type PoolDeps, type PoolRpc } from '@/lib/weechat/gpu-pool.server';
+import { DEFAULT_POD_ID, podUrl } from '@/lib/weechat/runpod.server';
+import { releaseSession, requestSession, type PoolRpc } from '@/lib/weechat/gpu-pool.server';
+import { fixedPods as pods, poolDeps } from '@/lib/weechat/gpu-pool-deps.server';
 import { desktopBlockCost } from '@/lib/weechat/desktop-billing';
 
 // GET (public, read-only): default gateway address for old Windows builds, no user data.
 // POST (signed-in Weechat users only): asks the pool for a video line, or releases it.
 // Nothing is debited here: billing starts in desktop-charge once the call really runs.
-const pods = () => (process.env['RUNPOD_POD_ID'] || DEFAULT_POD_ID).split(',').map(s => s.trim()).filter(Boolean);
 const gatewayUrl = () => (process.env['WEECHAT_CLOUD_URL'] || podUrl(pods()[0] ?? DEFAULT_POD_ID)).replace(/\/+$/, '');
 const noStore = { 'Cache-Control': 'no-store' };
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: noStore });
 const Body = z.object({ sessionId: z.string().uuid().optional(), action: z.enum(['start', 'release']).optional() });
-
-// The provider's proxy answers 403 to default script user agents, so the check names itself.
-async function health(url: string) {
-  try {
-    const r = await fetch(`${url.replace(/\/+$/, '')}/health`, { signal: AbortSignal.timeout(4000), headers: { 'User-Agent': 'Weechat/1.0' } });
-    return r.ok && ((await r.json()) as { ok?: boolean }).ok === true;
-  } catch { return false; }
-}
 
 export const Route = createFileRoute('/api/public/cloud-endpoint')({
   server: {
@@ -37,17 +29,7 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         const key = process.env['RUNPOD_API_KEY'];
         if (!key) return json({ url: gatewayUrl(), status: 'ready', phase: 'ready' });
         const rpc = ((name, args) => (supabaseAdmin as unknown as { rpc: PoolRpc }).rpc(name, args)) as PoolRpc;
-        const deps: PoolDeps = {
-          rpc, health, fixedPods: pods(), urlFor: id => podUrl(id),
-          cloud: {
-            wake: id => wakePod(key, id), state: id => podRunState(key, id), stop: id => stopPod(key, id), terminate: id => terminatePod(key, id),
-            create: idleSeconds => createPod(key, {
-              idleSeconds, networkVolumeId: process.env['RUNPOD_NETWORK_VOLUME_ID'] || 'ouyq13l7cg',
-              image: process.env['RUNPOD_WORKER_IMAGE'] || 'runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404',
-              supabaseUrl: process.env['SUPABASE_URL'] ?? '', supabaseKey: process.env['SUPABASE_PUBLISHABLE_KEY'] ?? process.env['SUPABASE_ANON_KEY'] ?? '',
-            }),
-          },
-        };
+        const deps = poolDeps(key, rpc);
         if (parsed.data.action === 'release') {
           await releaseSession(deps, user.id, parsed.data.sessionId ?? null);
           return json({ ok: true });

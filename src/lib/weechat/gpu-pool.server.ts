@@ -7,6 +7,8 @@ export type PoolCloud = {
   stop(podId: string): Promise<boolean>;
   terminate(podId: string): Promise<boolean>;
   create(idleSeconds: number): Promise<string | null>;
+  /** Running servers the orchestrator created at the provider; null when the provider did not answer. */
+  created(): Promise<string[] | null>;
 };
 export type PoolDeps = { rpc: PoolRpc; cloud: PoolCloud; health(url: string): Promise<boolean>; fixedPods: string[]; urlFor(podId: string): string };
 export type PoolPhase = 'preparing' | 'connecting' | 'reconnecting' | 'ready' | 'queued' | 'unavailable' | 'ended';
@@ -30,6 +32,24 @@ export async function reapWorkers(d: PoolDeps): Promise<number> {
     if (done) { await setWorker(d, w.id, { status: 'stopped' }); stopped++; }
   }
   return stopped;
+}
+
+/**
+ * Safety sweep, run on a schedule while a server is on: retires idle workers, then deletes servers the
+ * orchestrator created that no worker row tracks any more (a paid server nobody would ever switch off).
+ */
+export async function sweepPool(d: PoolDeps): Promise<{ stopped: number; orphans: number }> {
+  const stopped = await reapWorkers(d);
+  const live = await d.rpc('gpu_live_pods');
+  const v = (live.data ?? null) as { pods?: string[]; pending?: boolean } | null;
+  // A worker row still waiting for its server id may own a server created a moment ago: leave everything alone.
+  if (live.error || !v || v.pending) return { stopped, orphans: 0 };
+  const tracked = new Set([...(v.pods ?? []), ...d.fixedPods]);
+  let orphans = 0;
+  for (const pod of (await d.cloud.created()) ?? []) {
+    if (!tracked.has(pod) && (await d.cloud.terminate(pod))) orphans++;
+  }
+  return { stopped, orphans };
 }
 
 async function startWorker(d: PoolDeps, c: Claim): Promise<PoolReply> {

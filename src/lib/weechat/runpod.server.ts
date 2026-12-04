@@ -58,6 +58,15 @@ export async function terminatePod(key: string, podId: string): Promise<boolean>
   return !failed(await gql(key, `mutation { podTerminate(input: { podId: "${podId}" }) }`), 'podTerminate');
 }
 
+export const WORKER_NAME = 'weechat-worker';
+/** Running servers created by the orchestrator (recognised by their name); null when the provider did not answer. */
+export async function listWorkerPods(key: string): Promise<string[] | null> {
+  const r = await gql(key, 'query { myself { pods { id name desiredStatus } } }');
+  if (failed(r, 'podList')) return null;
+  const pods = ((r?.data?.['myself'] as { pods?: { id?: string; name?: string; desiredStatus?: string }[] } | null)?.pods ?? []);
+  return pods.filter(p => p.name === WORKER_NAME && p.desiredStatus === 'RUNNING' && !!p.id && validPod(p.id)).map(p => p.id as string);
+}
+
 export type CreatePodOptions = { networkVolumeId: string; image: string; idleSeconds: number; supabaseUrl: string; supabaseKey: string };
 const BOOT = 'cd /workspace/weechat/cloud/gateway && nohup python3 idle_guard.py > idle.log 2>&1 & WEECHAT_ENGINE=liveportrait_engine PORT=8888 python3 server.py';
 const str = (v: string) => JSON.stringify(v);
@@ -65,9 +74,9 @@ const str = (v: string) => JSON.stringify(v);
 /** Extra worker on any free RTX 4090 sharing the engine volume. Off unless gpu_settings.on_demand_create is true. */
 export async function createPod(key: string, o: CreatePodOptions): Promise<string | null> {
   if (!/^[a-z0-9]{6,40}$/.test(o.networkVolumeId)) return null;
-  const env = [['IDLE_SECONDS', String(o.idleSeconds + 60)], ['SUPABASE_URL', o.supabaseUrl], ['SUPABASE_PUBLISHABLE_KEY', o.supabaseKey]]
+  const env = [['IDLE_SECONDS', String(o.idleSeconds + 60)], ['WEECHAT_MANAGED', '1'], ['SUPABASE_URL', o.supabaseUrl], ['SUPABASE_PUBLISHABLE_KEY', o.supabaseKey]]
     .map(([k, v]) => `{ key: ${str(k ?? '')}, value: ${str(v ?? '')} }`).join(', ');
-  const r = await gql(key, `mutation { podFindAndDeployOnDemand(input: { cloudType: SECURE, gpuCount: 1, gpuTypeId: "NVIDIA GeForce RTX 4090", name: "weechat-worker", imageName: ${str(o.image)}, containerDiskInGb: 50, volumeInGb: 0, networkVolumeId: ${str(o.networkVolumeId)}, volumeMountPath: "/workspace", ports: "8888/http", dockerArgs: ${str(`bash -c ${str(BOOT)}`)}, env: [${env}] }) { id } }`);
+  const r = await gql(key, `mutation { podFindAndDeployOnDemand(input: { cloudType: SECURE, gpuCount: 1, gpuTypeId: "NVIDIA GeForce RTX 4090", name: ${str(WORKER_NAME)}, imageName: ${str(o.image)}, containerDiskInGb: 50, volumeInGb: 0, networkVolumeId: ${str(o.networkVolumeId)}, volumeMountPath: "/workspace", ports: "8888/http", dockerArgs: ${str(`bash -c ${str(BOOT)}`)}, env: [${env}] }) { id } }`);
   if (failed(r, 'podCreate')) return null;
   const id = (r?.data?.['podFindAndDeployOnDemand'] as { id?: string } | null)?.id;
   return id && validPod(id) ? id : null;

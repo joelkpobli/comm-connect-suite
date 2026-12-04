@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { releaseSession, requestSession, type PoolDeps } from '@/lib/weechat/gpu-pool.server';
+import { releaseSession, requestSession, sweepPool, type PoolDeps } from '@/lib/weechat/gpu-pool.server';
 
 // The database decides admission; here it is scripted so only provider handling is exercised.
-function pool(claims: unknown[], over: Partial<PoolDeps['cloud']> = {}, reap: unknown[] = [], healthy = false) {
+function pool(claims: unknown[], over: Partial<PoolDeps['cloud']> = {}, reap: unknown[] = [], healthy = false, live: unknown = { pods: [], pending: false }) {
   const calls: [string, Record<string, unknown> | undefined][] = [];
   const queue = [...claims];
-  const cloud = { wake: vi.fn(async () => 'starting' as const), state: vi.fn(async () => 'running' as const), stop: vi.fn(async () => true), terminate: vi.fn(async () => true), create: vi.fn(async () => 'newpod0001'), ...over };
+  const cloud = { wake: vi.fn(async () => 'starting' as const), state: vi.fn(async () => 'running' as const), stop: vi.fn(async () => true), terminate: vi.fn(async () => true), create: vi.fn(async () => 'newpod0001'), created: vi.fn(async (): Promise<string[] | null> => []), ...over };
   const deps: PoolDeps = {
     cloud, fixedPods: ['fixedpod01'], urlFor: id => `https://${id}.test`, health: vi.fn(async () => healthy),
-    rpc: async (name, args) => { calls.push([name, args]); return { data: name === 'gpu_reap' ? reap : name === 'gpu_claim_session' ? queue.shift() : null, error: null }; },
+    rpc: async (name, args) => { calls.push([name, args]); return { data: name === 'gpu_reap' ? reap : name === 'gpu_live_pods' ? live : name === 'gpu_claim_session' ? queue.shift() : null, error: null }; },
   };
   const sets = () => calls.filter(c => c[0] === 'gpu_worker_set').map(c => c[1]);
   return { deps, cloud, calls, sets };
@@ -76,5 +76,29 @@ describe('Swap Live worker pool', () => {
     const p = pool([], { stop: vi.fn(async () => false) }, [{ id: 'a', pod_id: 'fixedpod01', managed: false }]);
     await releaseSession(p.deps, 'u', 's');
     expect(p.sets()).toHaveLength(0);
+  });
+});
+
+describe('Swap Live safety sweep', () => {
+  it('switches off an idle server when no user passes by', async () => {
+    const p = pool([], {}, [{ id: 'a', pod_id: 'fixedpod01', managed: false }]);
+    expect(await sweepPool(p.deps)).toEqual({ stopped: 1, orphans: 0 });
+    expect(p.cloud.stop).toHaveBeenCalledWith('fixedpod01');
+  });
+  it('deletes a created server that no worker tracks any more', async () => {
+    const p = pool([], { created: vi.fn(async () => ['newpod0001', 'lostpod002']) }, [], false, { pods: ['newpod0001'], pending: false });
+    expect(await sweepPool(p.deps)).toEqual({ stopped: 0, orphans: 1 });
+    expect(p.cloud.terminate).toHaveBeenCalledTimes(1);
+    expect(p.cloud.terminate).toHaveBeenCalledWith('lostpod002');
+  });
+  it('leaves servers alone while one is still being created', async () => {
+    const p = pool([], { created: vi.fn(async () => ['lostpod002']) }, [], false, { pods: [], pending: true });
+    expect(await sweepPool(p.deps)).toEqual({ stopped: 0, orphans: 0 });
+    expect(p.cloud.terminate).not.toHaveBeenCalled();
+  });
+  it('deletes nothing when the provider list is unavailable', async () => {
+    const p = pool([], { created: vi.fn(async () => null) });
+    expect(await sweepPool(p.deps)).toEqual({ stopped: 0, orphans: 0 });
+    expect(p.cloud.terminate).not.toHaveBeenCalled();
   });
 });

@@ -24,7 +24,11 @@ while True:
         idle_since = time.time()
     elif time.time() - start > GRACE and time.time() - idle_since > IDLE:
         print("Aucun appel actif : arrêt du Pod", POD, flush=True)
-        if POD:
-            subprocess.run(["runpodctl", "stop", "pod", POD])
-        break
+        if not POD:
+            break
+        # Un serveur créé à la demande (volume partagé) ne peut pas être mis en pause : il est supprimé.
+        cmd = "remove" if os.environ.get("WEECHAT_MANAGED") == "1" else "stop"
+        if subprocess.run(["runpodctl", cmd, "pod", POD]).returncode == 0:
+            break
+        idle_since = time.time() - IDLE + 60  # refus du fournisseur : nouvel essai dans une minute
     time.sleep(10)

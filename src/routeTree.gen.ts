@@ -37,6 +37,7 @@ import { Route as AuthenticatedTraductionRouteImport } from './routes/_authentic
 import { Route as ApiPublicCloudEndpointRouteImport } from './routes/api/public/cloud-endpoint'
 import { Route as ApiPublicDesktopAiRouteImport } from './routes/api/public/desktop-ai'
 import { Route as ApiPublicDesktopChargeRouteImport } from './routes/api/public/desktop-charge'
+import { Route as ApiPublicGpuSweepRouteImport } from './routes/api/public/gpu-sweep'
 import { Route as ApiPublicSebpayWebhookRouteImport } from './routes/api/public/sebpay-webhook'
 import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop-webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -185,6 +186,11 @@ const ApiPublicDesktopChargeRoute = ApiPublicDesktopChargeRouteImport.update({
   path: '/api/public/desktop-charge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGpuSweepRoute = ApiPublicGpuSweepRouteImport.update({
+  id: '/api/public/gpu-sweep',
+  path: '/api/public/gpu-sweep',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSebpayWebhookRoute = ApiPublicSebpayWebhookRouteImport.update({
   id: '/api/public/sebpay-webhook',
   path: '/api/public/sebpay-webhook',
@@ -240,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
+  '/api/public/gpu-sweep': typeof ApiPublicGpuSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -274,6 +281,7 @@ export interface FileRoutesByTo {
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
+  '/api/public/gpu-sweep': typeof ApiPublicGpuSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -310,6 +318,7 @@ export interface FileRoutesById {
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
+  '/api/public/gpu-sweep': typeof ApiPublicGpuSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
+    | '/api/public/gpu-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/whop-webhook'
     | '/lovable/email/auth/preview'
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
+    | '/api/public/gpu-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/whop-webhook'
     | '/lovable/email/auth/preview'
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
+    | '/api/public/gpu-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/whop-webhook'
     | '/lovable/email/auth/preview'
@@ -439,6 +451,7 @@ export interface RootRouteChildren {
   ApiPublicCloudEndpointRoute: typeof ApiPublicCloudEndpointRoute
   ApiPublicDesktopAiRoute: typeof ApiPublicDesktopAiRoute
   ApiPublicDesktopChargeRoute: typeof ApiPublicDesktopChargeRoute
+  ApiPublicGpuSweepRoute: typeof ApiPublicGpuSweepRoute
   ApiPublicSebpayWebhookRoute: typeof ApiPublicSebpayWebhookRoute
   ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -644,6 +657,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDesktopChargeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/gpu-sweep': {
+      id: '/api/public/gpu-sweep'
+      path: '/api/public/gpu-sweep'
+      fullPath: '/api/public/gpu-sweep'
+      preLoaderRoute: typeof ApiPublicGpuSweepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/sebpay-webhook': {
       id: '/api/public/sebpay-webhook'
       path: '/api/public/sebpay-webhook'
@@ -732,6 +752,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCloudEndpointRoute: ApiPublicCloudEndpointRoute,
   ApiPublicDesktopAiRoute: ApiPublicDesktopAiRoute,
   ApiPublicDesktopChargeRoute: ApiPublicDesktopChargeRoute,
+  ApiPublicGpuSweepRoute: ApiPublicGpuSweepRoute,
   ApiPublicSebpayWebhookRoute: ApiPublicSebpayWebhookRoute,
   ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
