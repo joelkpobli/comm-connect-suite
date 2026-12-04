@@ -68,7 +68,9 @@ export async function listWorkerPods(key: string): Promise<string[] | null> {
 }
 
 export type CreatePodOptions = { networkVolumeId: string; image: string; idleSeconds: number; supabaseUrl: string; supabaseKey: string };
-const BOOT = 'cd /workspace/weechat/cloud/gateway && nohup python3 idle_guard.py > idle.log 2>&1 & WEECHAT_ENGINE=liveportrait_engine PORT=8888 python3 server.py';
+// The engine and its Python environment live on the shared volume (cloud/gateway/install_deps.sh), so a new server boots without installing anything.
+const PY = '/workspace/venv/bin/python';
+const BOOT = `cd /workspace/weechat/cloud/gateway && (nohup ${PY} idle_guard.py > idle.log 2>&1 &) ; WEECHAT_ENGINE=liveportrait_engine LIVEPORTRAIT_DIR=/workspace/LivePortrait WEECHAT_AVATAR_DIR=/workspace/weechat/cloud/gateway/avatars PORT=8888 ${PY} server.py`;
 const str = (v: string) => JSON.stringify(v);
 
 /** Extra worker on any free RTX 4090 sharing the engine volume. Off unless gpu_settings.on_demand_create is true. */

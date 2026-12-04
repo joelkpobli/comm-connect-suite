@@ -219,6 +219,7 @@ export type Database = {
           idle_seconds: number
           max_workers: number
           on_demand_create: boolean
+          sweep_token: string
           updated_at: string
         }
         ComputedFields: never
@@ -228,6 +229,7 @@ export type Database = {
           idle_seconds?: number
           max_workers?: number
           on_demand_create?: boolean
+          sweep_token?: string
           updated_at?: string
         }
         Update: {
@@ -236,6 +238,7 @@ export type Database = {
           idle_seconds?: number
           max_workers?: number
           on_demand_create?: boolean
+          sweep_token?: string
           updated_at?: string
         }
         Relationships: []
@@ -522,8 +525,11 @@ export type Database = {
         Returns: undefined
       }
       gpu_heartbeat: { Args: { p_user_id: string }; Returns: undefined }
+      gpu_live_pods: { Args: Record<PropertyKey, never>; Returns: Json }
       gpu_pool_sweep: { Args: Record<PropertyKey, never>; Returns: undefined }
       gpu_reap: { Args: Record<PropertyKey, never>; Returns: Json }
+      gpu_sweep_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      gpu_sweep_token_ok: { Args: { p_token: string }; Returns: boolean }
       gpu_worker_set: {
         Args: {
           p_error: string
