@@ -21,8 +21,10 @@
 - [ ] Direct camera licence purchase button and checkout return navigation: implement and verify.
 - [x] Add official logos for all seven opportunity partners to the page and footer, preserving affiliate links; verified 375 / 502 / 768 / 1024 / 1440 px and affiliate regression tests.
 - [x] Automatisation Swap Live : attribution atomique, file d'attente, réutilisation et arrêt après 3 minutes (réglages gpu_settings) ; 14 vérifications réelles en base + 17 tests automatiques ; tarifs et packs inchangés.
-- [ ] Clé RunPod : la clé enregistrée est en lecture seule (podResume refusé « Unauthorized ») ; attend une clé avec droit d'écriture de l'utilisateur.
-- [ ] Essai RunPod réel (démarrage, 3-4 appels simultanés, arrêt) : attend la nouvelle clé, puis la mise à jour du code sur le volume du serveur vidéo.
-- [ ] Serveurs supplémentaires à la demande (gpu_settings.on_demand_create = false) : code prêt, jamais exécuté ; à activer seulement après un démarrage réel validé.
+- [x] Clé RunPod avec droit d'écriture enregistrée ; démarrage, arrêt, création et suppression acceptés par RunPod (essais réels).
+- [x] Contrôle « moteur prêt » : le proxy RunPod répond 403 aux agents Python par défaut ; le contrôle se fait côté serveur avec un agent nommé.
+- [ ] Serveur d'origine xq7gbs0setvvxg : RunPod refuse le démarrage (« not enough free GPUs on the host machine ») ; dépend de la disponibilité de cette machine.
+- [ ] Serveur de remplacement (gpu_settings.on_demand_create = false) : créé en 23-33 s sur une autre machine puis supprimé, mais le moteur ne démarre pas (module aiohttp absent) ; il faut installer les dépendances sur le volume partagé (une fois, serveur allumé) avant d'activer l'option. Attend l'accord de dépense de l'utilisateur.
+- [ ] Essai réel 3-4 appels simultanés avec le vrai moteur et un PC Windows : après l'étape précédente.
 - [ ] Second filet d'arrêt sans appel entrant : aucun planificateur disponible côté site ; l'arrêt repose sur le garde interne du serveur vidéo et sur le passage suivant d'un utilisateur.
 - [ ] Publier le site puis nouvelle compilation Windows pour que les utilisateurs reçoivent la file d'attente et les nouveaux messages.

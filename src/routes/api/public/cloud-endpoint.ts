@@ -13,9 +13,10 @@ const noStore = { 'Cache-Control': 'no-store' };
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: noStore });
 const Body = z.object({ sessionId: z.string().uuid().optional(), action: z.enum(['start', 'release']).optional() });
 
+// The provider's proxy answers 403 to default script user agents, so the check names itself.
 async function health(url: string) {
   try {
-    const r = await fetch(`${url.replace(/\/+$/, '')}/health`, { signal: AbortSignal.timeout(4000) });
+    const r = await fetch(`${url.replace(/\/+$/, '')}/health`, { signal: AbortSignal.timeout(4000), headers: { 'User-Agent': 'Weechat/1.0' } });
     return r.ok && ((await r.json()) as { ok?: boolean }).ok === true;
   } catch { return false; }
 }

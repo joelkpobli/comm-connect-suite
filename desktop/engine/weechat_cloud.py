@@ -65,7 +65,7 @@ async def run(server, token, camera="auto", log=print, stop=None, avatar=None, o
     async with aiohttp.ClientSession() as s:
         async with s.post(server.rstrip("/") + "/offer",
                           json={"sdp": pc.localDescription.sdp, "type": pc.localDescription.type, "avatar": avatar, "avatar_image": avatar_image},
-                          headers={"Authorization": f"Bearer {token}"}) as r:
+                          headers={"Authorization": f"Bearer {token}", "User-Agent": "Weechat/1.0"}) as r:
             if r.status == 401:
                 raise RuntimeError("Compte Weechat refusé : reconnectez-vous.")
             if r.status == 503:
