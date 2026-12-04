@@ -26,6 +26,6 @@
 - [x] Ancien serveur fixe retiré de la sélection par défaut : démarrage obsolète, ressources d'origine conservées et éteintes, utilisation des remplacements.
 - [x] Moteur et dépendances installés sur l'espace partagé ; ONNX Runtime GPU 1.22.0, chargement et animation vérifiés ; serveur neuf prêt en 99 s, suppression autonome après 384 s ; remplacements activés en base.
 - [ ] Essai réel 3-4 appels simultanés avec le vrai moteur et un PC Windows : reporté à plus tard par l’utilisateur, attend ses comptes et PC Windows.
-- [x] Second filet d'arrêt : contrôle réservé au planificateur, armé à la création d'un worker et désarmé après extinction ; accès réel 200/401 vérifié sur le site de test, aucun travail permanent quand tout est éteint.
-- [ ] Publier le site : demande à envoyer après les contrôles finaux.
+- [x] Second filet d'arrêt : accès réel 200/401 vérifié sur le site publié ; appel du planificateur réel reçu en production (200), données de test supprimées et planificateur désarmé ; aucun travail permanent quand tout est éteint.
+- [x] Publication demandée, puis nouvelle fonction d'arrêt vérifiée sur www.weechat.online et l'adresse stable du planificateur.
 - [ ] Nouvelle compilation Windows puis auto-update : déclenchement configuré sur les modifications GPU ; livraison du nouvel installateur à confirmer après synchronisation GitHub (dernière version vérifiée : 32).

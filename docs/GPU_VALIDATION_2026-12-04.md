@@ -7,7 +7,7 @@
 - Animation avec les exemples publics LivePortrait : sortie distincte de la vidéo de conduite, expressions animées ; 26,5 images/s puis 21,1 images/s sur une autre machine RTX 4090 ; environ 1,26 Go de mémoire GPU mesurée. Deux animations parallèles : 13,7 images/s chacune. Mesures limitées aux exemples, pas une garantie de débit d'appel.
 - Nouveau serveur créé avec le code de démarrage du site, sans réinstallation : moteur prêt après 99 s ; `/health` confirme LivePortrait ; `/offer` sans compte répond 401 ; serveur listé parmi les workers créés.
 - Sans appel : le garde interne a supprimé ce serveur après 384 s au total. Suppression, pas pause, pour les workers avec volume réseau.
-- Arrêt de secours côté site : `/api/public/gpu-sweep` refuse les appels sans jeton ou avec mauvais jeton (401) ; vrai jeton du planificateur accepté (200). Aucune extinction n'a été provoquée sur une ressource de l'utilisateur.
+- Arrêt de secours côté site : `/api/public/gpu-sweep` refuse les appels sans jeton ou avec mauvais jeton (401) ; vrai jeton du planificateur accepté (200), sur le site de test puis en production sur `www.weechat.online` et l'adresse stable du planificateur. Aucune extinction n'a été provoquée sur une ressource de l'utilisateur.
 - Base réelle : insertion d'un worker arme le contrôle ; absence de worker actif le désarme ; utilisateurs anonymes sans accès à la vérification ni au jeton ; données de test supprimées. Contrôle toutes les deux minutes uniquement quand un worker existe, jusqu'à 720 passages/jour si des workers restent allumés toute la journée. Ces passages consomment des ressources Supabase ; aucun coût Supabase additionnel précis n'a été mesuré.
 - 316 tests automatiques réussis, dont règles d'admission, absence de débit pendant l'attente, arrêt/réessai et accès au contrôle de secours ; vérification syntaxique des scripts Python et Bash ; compilation du site sans erreur.
 
@@ -25,6 +25,6 @@
 - Connexions WebRTC réelles, latence bout en bout, sortie Unity Capture et arrêt après fermeture brutale d'un PC.
 - LivePortrait anime le portrait, pas les jambes ou tout le corps. L'installation ne change pas cette limite.
 - Aucun avatar utilisateur ni caméra réelle n'a été envoyé pendant les essais. Les images de contrôle sous `/tmp` venaient des exemples publics ; aucun enregistrement utilisateur.
-- Le test du contrôle site a utilisé le site de test. La publication et l'accès du planificateur à la nouvelle version publiée doivent être confirmés.
+- Publication demandée puis accès du planificateur à la nouvelle fonction publiée confirmé : réponse HTTP 200 avec `ok=true` reçue par `pg_net`. La ligne de test a ensuite été supprimée et le planificateur désarmé ; base finale sans worker ni session ouverte.
 - Dernière compilation Windows observée : numéro 32, réussie. Les modifications déclenchent une nouvelle compilation après synchronisation GitHub ; le nouvel installateur et sa réception par auto-update restent à confirmer.
 - Protection des mots de passe compromis Supabase toujours désactivée (constat préexistant), à activer séparément dans le compte Supabase externe.
