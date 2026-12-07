@@ -29,4 +29,5 @@
 - [x] Second filet d'arrêt : accès réel 200/401 vérifié sur le site publié ; appel du planificateur réel reçu en production (200), données de test supprimées et planificateur désarmé ; aucun travail permanent quand tout est éteint.
 - [x] Publication demandée, puis nouvelle fonction d'arrêt vérifiée sur www.weechat.online et l'adresse stable du planificateur.
 - [ ] Nouvelle compilation Windows puis auto-update : déclenchement configuré sur les modifications GPU ; livraison du nouvel installateur à confirmer après synchronisation GitHub (dernière version vérifiée : 32).
-- [ ] Image figée du moteur vidéo : recette et fabrication automatique prêtes ; attend la première fabrication GitHub, puis un essai réel sur GPU avant d'activer RUNPOD_FROZEN_IMAGE.
+- [x] Image figée du moteur vidéo : GitHub #1 réussi, image publique ghcr.io/joelkpobli/weechat-gpu:1 ; essai RunPod réel le 7 décembre 2026, moteur liveportrait_engine prêt après 234 s, serveur temporaire supprimé, coût observé 0,044 $. RUNPOD_FROZEN_IMAGE enregistré avec ce tag précis ; aucune modification des anciens serveurs éteints.
+- [ ] Confirmer la prise en compte de l’image figée sur le site publié, puis un appel Windows réel : nécessite publication si la configuration n’est pas encore déployée, et le PC de l’utilisateur ; le chargement initial de l’image ne démarre pas instantanément.
