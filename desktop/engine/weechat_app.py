@@ -479,6 +479,7 @@ class App:
         "license_required": "Licence Weechat Camera requise.",
         "insufficient": "Solde de points insuffisant pour démarrer. Rechargez votre compte Weechat.",
         "unauthorized": "Session expirée : reconnectez-vous.",
+        "update_required": "Cette version de Weechat est trop ancienne : fermez puis rouvrez Weechat pour installer la mise à jour.",
     }
 
     def acquire_cloud(self, sid, stop, limit=600):

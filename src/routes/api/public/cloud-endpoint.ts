@@ -34,12 +34,14 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
           await releaseSession(deps, user.id, parsed.data.sessionId ?? null);
           return json({ ok: true });
         }
+        // Builds that send no session id ask once and never poll again: their call can never be served, so no
+        // server is started (it would be paid for nothing) and the app is told to update.
+        if (!parsed.data.sessionId) return json({ error: 'update_required', status: 'unavailable' }, 426);
         if (!user.app_metadata?.['camera_license']) return json({ error: 'license_required' }, 403);
         await rpc('expire_balances', { p_user_id: user.id });
         const bal = await rpc('gpu_credit_balance', { p_user_id: user.id });
         if (bal.error || Number(bal.data ?? 0) < desktopBlockCost('swap_live')) return json({ error: bal.error ? 'failed' : 'insufficient' }, bal.error ? 500 : 402);
-        // Builds without a session id still get one line each, tracked by their billing heartbeat.
-        const sessionId = parsed.data.sessionId ?? crypto.randomUUID();
+        const sessionId = parsed.data.sessionId;
         const reply = await requestSession(deps, user.id, sessionId);
         return json({ ...reply, url: reply.url ?? gatewayUrl(), sessionId });
       },

@@ -48,9 +48,11 @@ describe('Swap Live line request', () => {
     expect(request).toHaveBeenCalledWith(expect.anything(), 'owner', sid);
     expect(rpc.mock.calls.some(c => c[0] === 'post_credit_operation')).toBe(false);
   });
-  it('still serves older Windows builds that send no session id', async () => {
-    const body = await (await post({})).json();
-    expect(body.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+  it('asks older Windows builds that send no session id to update, without starting a server', async () => {
+    const r = await post({});
+    expect(r.status).toBe(426);
+    expect(await r.json()).toEqual({ error: 'update_required', status: 'unavailable' });
+    expect(request).not.toHaveBeenCalled();
   });
   it('releases the line without a balance or licence check', async () => {
     balance = 0;
