@@ -37,7 +37,7 @@
 - Weechat-Setup.exe is built by .github/workflows/weechat-setup.yml on a free Windows runner (PyInstaller + Inno Setup, models and Unity Capture virtual camera bundled); end users never install Python or OBS.
 
 - Keep feature-status as the browser-safe source of current capability boundaries; the standalone Python engine remains unlinked to accounts and billing until a validated desktop entitlement protocol exists, so UI must not imply metered access.
-- Cloud Live (Option 1) lives in cloud/gateway (aiortc WebRTC GPU server, Supabase-token verified, no frame storage) with the desktop client weechat_cloud.py feeding the virtual camera; the avatar engine is a pluggable module and passthrough must be labeled as network test only.
+- Cloud Live (Option 1) lives in cloud/gateway (JPEG frames over WebSocket /ws; the provider proxy carries no UDP, so no WebRTC; Supabase-token verified, no frame storage) with the desktop client weechat_cloud.py feeding the virtual camera; the avatar engine is a pluggable module and passthrough must be labeled as network test only.
 - Desktop account linking lives in desktop/engine/weechat_account.py: password sign-in with the public anon key only, refresh token stored in %APPDATA%/Weechat, balances read via owner-scoped RPCs; never ship secret keys in the desktop app.
 - Mobile Money checkout uses SebPay hosted sessions (sebpay.server): browser sends only a catalogue id, fulfillment re-reads the session from SebPay, checks owner/item/amount/XOF and credits with reference sebpay:<session id>; the webhook is HMAC-verified and the camera licence stays server-written app_metadata so it cannot be self-granted.
 - Keep translation bonus minutes structured on pricing plans and derive checkout audio seconds from them; fulfillment must use the existing audio ledger and pack validity so advertised bonuses are actually delivered.
@@ -55,7 +55,8 @@
 - Camera activation links use /credits#camera to select the licence offer directly; restore checkout controls on pageshow so browser back navigation cannot leave purchases locked.
 - Share partner marks through PartnerLogo and CDN asset pointers sourced from official websites; this keeps the footer and opportunities page consistent without altering affiliate links or redrawing brands.
 - The Windows app passes every authenticated call through weechat_account.fresh (via WeechatApp.live), which renews the hour-long access token before expiry; an app left open must never show an expired-session error at call start.
-- New GPU workers try the shared volume first (under a minute) then the frozen image pinned in RUNPOD_FROZEN_IMAGE (any data centre, minutes of download); legacy fixed pods stay opt-in. No install at boot.
+- New GPU workers try the shared volume first (under a minute), then the frozen image pinned in RUNPOD_FROZEN_IMAGE; legacy fixed pods stay opt-in. No install at boot.
 - A pool-created worker not started after STUCK_SECONDS is replaced only once its removal is confirmed; never two paid servers for one start.
-- GPU safety reconciliation is armed by worker insertion and disarms after drain; its public endpoint verifies a server-only database token, keeping abandoned paid workers stoppable without permanent polling.
-- Managed network-volume GPU workers remove themselves instead of pausing; RunPod cannot pause these workers, and only orchestrator-created workers may be removed.
+- GPU safety reconciliation is armed by worker insertion and disarms after drain; its public endpoint checks a server-only database token.
+- Managed network-volume GPU workers remove themselves instead of pausing (RunPod cannot pause them).
+- Desktop Swap Live debits only from weechat_cloud's on_live (first avatar frame in the virtual camera) and stops when frames stall: no picture, no debit.

@@ -1,6 +1,7 @@
 # Weechat Cloud Live — passerelle GPU
 
-Webcam (PC, capteur de mouvements) → WebRTC → serveur GPU → avatar animé → WebRTC → Weechat Camera.
+Webcam (PC, capteur de mouvements) → WebSocket `/ws` (images JPEG) → serveur GPU → avatar animé → WebSocket → Weechat Camera.
+Le WebRTC a été retiré le 7 décembre 2026 : le proxy du fournisseur ne relaie pas l'UDP, l'image n'arrivait jamais.
 
 ## Moteur `liveportrait_engine` (LivePortrait, MIT)
 - L'utilisateur choisit un avatar du catalogue (`avatars/<id>.jpg`) : sa tenue et son décor restent ceux de l'avatar.

@@ -33,3 +33,7 @@
 - [x] Image figée prise en compte sur le site publié : appel Windows réel du 7 décembre 2026 à 20:27 UTC, serveur prêt en environ 4 minutes et session active.
 - [ ] Publier le remplacement automatique d’un serveur resté figé et la priorité au démarrage rapide par l’espace partagé (attend la publication par l’utilisateur) ; le démarrage rapide n’a pas pu être re-mesuré ce soir, aucun GPU libre dans ce centre.
 - [ ] Nouvelle compilation Windows avec le message d’attente « 1 à 6 minutes » : à confirmer après synchronisation GitHub.
+- [x] 520 points rendus au compte fondateur (26 blocs débités le 7 décembre sans image), référence unique.
+- [x] Liaison vidéo par WebSocket et débit à la première image : essai réel le 7 décembre 2026 sur un serveur de l'espace partagé (prêt en 43 s, avatar reçu 2,3 s après, 15 images/s, compte refusé sans débit), coût 0,01 $ ; espace partagé mis à jour avec le nouveau serveur.
+- [ ] Après la compilation GitHub : image serveur n°2 à enregistrer dans RUNPOD_FROZEN_IMAGE (le repli n°1 parle encore l'ancien protocole : appel refusé sans débit) ; essai sur le PC Windows avec WhatsApp à faire par l'utilisateur.
+

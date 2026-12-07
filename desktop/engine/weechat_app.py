@@ -471,8 +471,8 @@ class App:
         self.worker.start()
 
     CLOUD_MSG = {
-        "preparing": "Démarrage du serveur vidéo : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Appel vidéo prêt ».",
-        "connecting": "Serveur vidéo en cours de démarrage : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Appel vidéo prêt ».",
+        "preparing": "Démarrage du serveur vidéo : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Avatar en direct ».",
+        "connecting": "Serveur vidéo en cours de démarrage : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Avatar en direct ».",
         "reconnecting": "Reconnexion en cours…",
     }
     CLOUD_REFUSED = {
@@ -501,7 +501,7 @@ class App:
                 continue
             status, phase = r.get("status"), r.get("phase")
             if status == "ready" and r.get("url"):
-                self.log("Appel vidéo prêt.")
+                self.log("Serveur vidéo prêt : connexion de votre avatar… Aucun point débité avant l'image.")
                 return r["url"]
             if status in ("unavailable", "ended"):
                 self.log("Erreur temporaire : le studio vidéo n'a pas pu démarrer. Réessayez dans quelques minutes, aucun point n'a été débité.")
@@ -542,12 +542,12 @@ class App:
                 url = os.environ.get("WEECHAT_CLOUD_URL") or self.acquire_cloud(sid, stop)
                 if not url or stop.is_set():
                     return
-                # Le débit des points ne commence qu'une fois le moteur prêt.
-                self.start_meter("swap_live", stop)
+                # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
                 import asyncio
                 import weechat_cloud
                 asyncio.run(weechat_cloud.run(url, self.live()["access_token"], camera=self.cam.get(),
-                                              log=self.log, stop=stop, avatar_file=avatar_file, on_frame=self.on_frame))
+                                              log=self.log, stop=stop, avatar_file=avatar_file, on_frame=self.on_frame,
+                                              on_live=lambda: self.start_meter("swap_live", stop)))
             except RuntimeError as exc:
                 self.log(str(exc))
             except Exception as exc:

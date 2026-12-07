@@ -8,5 +8,5 @@ PIP="/workspace/venv/bin/pip install -q"
 $PIP -r /workspace/weechat/cloud/gateway/requirements.txt
 grep -viE "^(gradio|matplotlib)" /workspace/LivePortrait/requirements_base.txt > /tmp/lp_req.txt
 $PIP -r /tmp/lp_req.txt "onnxruntime-gpu==1.22.0" huggingface_hub
-/workspace/venv/bin/python -c "import aiohttp, aiortc, av, cv2, numpy, torch, onnxruntime; print('deps ok', numpy.__version__, torch.__version__, onnxruntime.__version__, onnxruntime.get_available_providers())"
+/workspace/venv/bin/python -c "import aiohttp, cv2, numpy, torch, onnxruntime; print('deps ok', numpy.__version__, torch.__version__, onnxruntime.__version__, onnxruntime.get_available_providers())"
 echo INSTALL_DONE
