@@ -30,4 +30,6 @@
 - [x] Publication demandée, puis nouvelle fonction d'arrêt vérifiée sur www.weechat.online et l'adresse stable du planificateur.
 - [ ] Nouvelle compilation Windows puis auto-update : déclenchement configuré sur les modifications GPU ; livraison du nouvel installateur à confirmer après synchronisation GitHub (dernière version vérifiée : 32).
 - [x] Image figée du moteur vidéo : GitHub #1 réussi, image publique ghcr.io/joelkpobli/weechat-gpu:1 ; essai RunPod réel le 7 décembre 2026, moteur liveportrait_engine prêt après 234 s, serveur temporaire supprimé, coût observé 0,044 $. RUNPOD_FROZEN_IMAGE enregistré avec ce tag précis ; aucune modification des anciens serveurs éteints.
-- [ ] Confirmer la prise en compte de l’image figée sur le site publié, puis un appel Windows réel : nécessite publication si la configuration n’est pas encore déployée, et le PC de l’utilisateur ; le chargement initial de l’image ne démarre pas instantanément.
+- [x] Image figée prise en compte sur le site publié : appel Windows réel du 7 décembre 2026 à 20:27 UTC, serveur prêt en environ 4 minutes et session active.
+- [ ] Publier le remplacement automatique d’un serveur resté figé et la priorité au démarrage rapide par l’espace partagé (attend la publication par l’utilisateur) ; le démarrage rapide n’a pas pu être re-mesuré ce soir, aucun GPU libre dans ce centre.
+- [ ] Nouvelle compilation Windows avec le message d’attente « 1 à 6 minutes » : à confirmer après synchronisation GitHub.

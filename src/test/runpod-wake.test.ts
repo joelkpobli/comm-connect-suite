@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { podAction, podCreateInput, podUrl } from '@/lib/weechat/runpod.server';
+import { workerOptions } from '@/lib/weechat/gpu-pool-deps.server';
 describe('GPU on-demand wake', () => {
   it('resumes a stopped pod', () => expect(podAction({ desiredStatus: 'EXITED' })).toBe('resume'));
   it('waits for a booting pod', () => expect(podAction({ desiredStatus: 'RUNNING', runtime: null })).toBe('starting'));
@@ -24,4 +25,11 @@ describe('GPU worker creation', () => {
     expect(q).toContain('/workspace/venv/bin/python server.py');
   });
   it('refuses a malformed volume id', () => expect(podCreateInput({ ...base, image: 'i', networkVolumeId: 'bad id"' })).toBeNull());
+  it('tries the fast shared-volume start first and the frozen image only as the fallback', () => {
+    const o = workerOptions({ RUNPOD_FROZEN_IMAGE: 'ghcr.io/o/weechat-gpu:7' });
+    expect(o.map(x => x.image)).toEqual(['runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404', 'ghcr.io/o/weechat-gpu:7']);
+    expect(o[0]?.networkVolumeId).toBe('ouyq13l7cg');
+    expect(o[1]?.networkVolumeId).toBeUndefined();
+  });
+  it('uses the shared volume alone when no frozen image is configured', () => expect(workerOptions({})).toHaveLength(1));
 });

@@ -14,7 +14,9 @@ export type PoolDeps = { rpc: PoolRpc; cloud: PoolCloud; health(url: string): Pr
 export type PoolPhase = 'preparing' | 'connecting' | 'reconnecting' | 'ready' | 'queued' | 'unavailable' | 'ended';
 export type PoolReply = { status: 'ready' | 'starting' | 'queued' | 'unavailable' | 'ended'; phase: PoolPhase; url: string | null; position?: number };
 
-type Claim = { action?: string; worker_id?: string; pod_id?: string | null; url?: string | null; worker_status?: string; position?: number; on_demand?: boolean; busy_pods?: string[]; idle_seconds?: number };
+type Claim = { action?: string; worker_id?: string; pod_id?: string | null; url?: string | null; worker_status?: string; position?: number; on_demand?: boolean; busy_pods?: string[]; idle_seconds?: number; managed?: boolean; age_seconds?: number };
+/** Past this age a created server whose container has still not started is on a stuck host and gets replaced. Measured normal image download: about 3.5 minutes. */
+export const STUCK_SECONDS = 360;
 const starting = (phase: PoolPhase, url: string | null = null): PoolReply => ({ status: 'starting', phase, url });
 const unavailable: PoolReply = { status: 'unavailable', phase: 'unavailable', url: null };
 
@@ -86,7 +88,13 @@ export async function requestSession(d: PoolDeps, userId: string, sessionId: str
       if (c.worker_status !== 'ready') await setWorker(d, c.worker_id, { status: 'ready' });
       return { status: 'ready', phase: 'ready', url: c.url };
     }
-    if (c.worker_status === 'starting') return starting('connecting', c.url);
+    if (c.worker_status === 'starting') {
+      // Only servers the pool created are replaced, and only once the old one is really gone (never two paid at once).
+      const stuck = c.managed === true && (c.age_seconds ?? 0) >= STUCK_SECONDS && (await d.cloud.state(c.pod_id)) === 'starting';
+      if (!stuck || !(await d.cloud.terminate(c.pod_id))) return starting('connecting', c.url);
+      await setWorker(d, c.worker_id, { status: 'failed', error: 'host_stuck' });
+      continue;
+    }
     // Marked ready but silent: either a short network cut or the pod shut itself down while idle.
     if ((await d.cloud.state(c.pod_id)) !== 'stopped') return starting('reconnecting', c.url);
     await setWorker(d, c.worker_id, { status: 'stopped', error: 'pod_exited' });

@@ -471,8 +471,8 @@ class App:
         self.worker.start()
 
     CLOUD_MSG = {
-        "preparing": "Préparation de votre studio vidéo…",
-        "connecting": "Connexion du moteur vidéo…",
+        "preparing": "Démarrage du serveur vidéo : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Appel vidéo prêt ».",
+        "connecting": "Serveur vidéo en cours de démarrage : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Appel vidéo prêt ».",
         "reconnecting": "Reconnexion en cours…",
     }
     CLOUD_REFUSED = {
@@ -482,7 +482,7 @@ class App:
         "update_required": "Cette version de Weechat est trop ancienne : fermez puis rouvrez Weechat pour installer la mise à jour.",
     }
 
-    def acquire_cloud(self, sid, stop, limit=600):
+    def acquire_cloud(self, sid, stop, limit=900):
         """Attend une ligne vidéo prête. Aucun point n'est débité pendant l'attente."""
         t0, last, errors = time.time(), None, 0
         while not stop.is_set() and time.time() - t0 < limit:

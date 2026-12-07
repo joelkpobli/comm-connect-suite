@@ -14,20 +14,30 @@ export async function engineHealth(url: string) {
   } catch { return false; }
 }
 
+/**
+ * Where a new worker may start, fastest first: the shared volume (its base image is already on the provider's
+ * machines, so it starts in under a minute) and then the frozen image, which starts in any data centre but
+ * must be downloaded first (several minutes). The second is tried only when the first finds no free GPU.
+ */
+export function workerOptions(env: Record<string, string | undefined>): { image: string; networkVolumeId?: string }[] {
+  const frozen = (env['RUNPOD_FROZEN_IMAGE'] ?? '').trim();
+  const volume = { networkVolumeId: env['RUNPOD_NETWORK_VOLUME_ID'] || 'ouyq13l7cg', image: env['RUNPOD_WORKER_IMAGE'] || 'runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404' };
+  return frozen ? [volume, { image: frozen }] : [volume];
+}
+
 export function poolDeps(key: string, rpc: PoolRpc): PoolDeps {
   return {
     rpc, health: engineHealth, fixedPods: fixedPods(), urlFor: id => podUrl(id),
     cloud: {
       wake: id => wakePod(key, id), state: id => podRunState(key, id), stop: id => stopPod(key, id), terminate: id => terminatePod(key, id),
       created: () => listWorkerPods(key),
-      // A frozen image (RUNPOD_FROZEN_IMAGE) starts on any data centre; the shared volume stays the fallback when it cannot be placed.
       create: async idleSeconds => {
         const base = { idleSeconds, supabaseUrl: process.env['SUPABASE_URL'] ?? '', supabaseKey: process.env['SUPABASE_PUBLISHABLE_KEY'] ?? process.env['SUPABASE_ANON_KEY'] ?? '' };
-        const frozen = (process.env['RUNPOD_FROZEN_IMAGE'] ?? '').trim();
-        return (frozen ? await createPod(key, { ...base, image: frozen }) : null) ?? createPod(key, {
-          ...base, networkVolumeId: process.env['RUNPOD_NETWORK_VOLUME_ID'] || 'ouyq13l7cg',
-          image: process.env['RUNPOD_WORKER_IMAGE'] || 'runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404',
-        });
+        for (const o of workerOptions(process.env)) {
+          const pod = await createPod(key, { ...base, ...o });
+          if (pod) return pod;
+        }
+        return null;
       },
     },
   };

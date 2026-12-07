@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { releaseSession, requestSession, sweepPool, type PoolDeps } from '@/lib/weechat/gpu-pool.server';
+import { releaseSession, requestSession, STUCK_SECONDS, sweepPool, type PoolDeps } from '@/lib/weechat/gpu-pool.server';
 
 // The database decides admission; here it is scripted so only provider handling is exercised.
 function pool(claims: unknown[], over: Partial<PoolDeps['cloud']> = {}, reap: unknown[] = [], healthy = false, live: unknown = { pods: [], pending: false }) {
@@ -59,6 +59,35 @@ describe('Swap Live worker pool', () => {
     const p = pool([{ action: 'assigned', worker_id: 'w1', pod_id: 'fixedpod01', url: 'https://x.test', worker_status: 'ready' }]);
     expect(await requestSession(p.deps, 'u', 's')).toMatchObject({ status: 'starting', phase: 'reconnecting' });
     expect(p.sets()).toHaveLength(0);
+  });
+  const booting = { action: 'assigned', worker_id: 'w1', pod_id: 'newpod0001', url: 'https://x.test', worker_status: 'starting', managed: true };
+  it('replaces a created server whose machine never started it', async () => {
+    const p = pool([{ ...booting, age_seconds: STUCK_SECONDS }, { ...create, worker_id: 'w2', on_demand: true }], { state: vi.fn(async () => 'starting' as const), wake: vi.fn(async () => 'error' as const), create: vi.fn(async () => 'newpod0002') });
+    expect(await requestSession(p.deps, 'u', 's')).toMatchObject({ status: 'starting', phase: 'preparing' });
+    expect(p.cloud.terminate).toHaveBeenCalledWith('newpod0001');
+    expect(p.sets()[0]).toMatchObject({ p_worker_id: 'w1', p_status: 'failed', p_error: 'host_stuck' });
+    expect(p.sets()[1]).toMatchObject({ p_worker_id: 'w2', p_pod_id: 'newpod0002', p_managed: true });
+  });
+  it('keeps waiting for a server that is still within its normal start time', async () => {
+    const p = pool([{ ...booting, age_seconds: STUCK_SECONDS - 1 }], { state: vi.fn(async () => 'starting' as const) });
+    expect(await requestSession(p.deps, 'u', 's')).toMatchObject({ status: 'starting', phase: 'connecting' });
+    expect(p.cloud.terminate).not.toHaveBeenCalled();
+  });
+  it('keeps a server whose engine is loading, however long it has been', async () => {
+    const p = pool([{ ...booting, age_seconds: STUCK_SECONDS + 60 }]);
+    expect(await requestSession(p.deps, 'u', 's')).toMatchObject({ status: 'starting', phase: 'connecting' });
+    expect(p.cloud.terminate).not.toHaveBeenCalled();
+  });
+  it('does not start a second server while the stuck one cannot be removed', async () => {
+    const p = pool([{ ...booting, age_seconds: STUCK_SECONDS }], { state: vi.fn(async () => 'starting' as const), terminate: vi.fn(async () => false) });
+    expect(await requestSession(p.deps, 'u', 's')).toMatchObject({ status: 'starting', phase: 'connecting' });
+    expect(p.cloud.create).not.toHaveBeenCalled();
+    expect(p.sets()).toHaveLength(0);
+  });
+  it('never replaces the owner’s own fixed server', async () => {
+    const p = pool([{ ...booting, pod_id: 'fixedpod01', managed: false, age_seconds: STUCK_SECONDS }], { state: vi.fn(async () => 'starting' as const) });
+    await requestSession(p.deps, 'u', 's');
+    expect(p.cloud.terminate).not.toHaveBeenCalled();
   });
   it('tells a waiting user their place in the queue', async () => {
     const p = pool([{ action: 'queued', position: 2 }]);
