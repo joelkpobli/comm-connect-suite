@@ -55,6 +55,6 @@
 - Camera activation links use /credits#camera to select the licence offer directly; restore checkout controls on pageshow so browser back navigation cannot leave purchases locked.
 - Share partner marks through PartnerLogo and CDN asset pointers sourced from official websites; this keeps the footer and opportunities page consistent without altering affiliate links or redrawing brands.
 - The Windows app passes every authenticated call through weechat_account.fresh (via WeechatApp.live), which renews the hour-long access token before expiry; an app left open must never show an expired-session error at call start.
-- GPU replacements use the shared-volume Python environment with CUDA-compatible pinned ONNX Runtime; legacy fixed pods are opt-in because their old startup commands do not use that environment.
+- GPU workers start from the frozen engine image (cloud/gateway/Dockerfile, built by weechat-gpu-image.yml) when RUNPOD_FROZEN_IMAGE names a numbered tag, else from the shared-volume environment; legacy fixed pods stay opt-in because their old startup commands crash-loop. No install step at boot, and rebuilds never reach production unpinned.
 - GPU safety reconciliation is armed by worker insertion and disarms after drain; its public endpoint verifies a server-only database token, keeping abandoned paid workers stoppable without permanent polling.
 - Managed network-volume GPU workers remove themselves instead of pausing; RunPod cannot pause these workers, and only orchestrator-created workers may be removed.

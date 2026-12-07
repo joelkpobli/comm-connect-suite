@@ -8,6 +8,12 @@ Webcam (PC, capteur de mouvements) → WebRTC → serveur GPU → avatar animé 
 - Limite : anime un portrait / haut du corps. Pas de corps entier qui danse ou saute.
 - Statut : chargement et animation vérifiés sur RTX 4090 le 4 décembre 2026, avec les exemples publics LivePortrait (21–26 images/s pour une animation, 13,7 images/s chacune pour deux animations simultanées). Les appels Windows/WebRTC et la caméra virtuelle restent à tester. `WEECHAT_ENGINE=passthrough` reste un test réseau, pas une animation.
 
+## Image figée (démarrage sans installation)
+- `Dockerfile` contient tout : dépendances, LivePortrait à une version exacte, poids, `server.py`, `idle_guard.py`. `start.sh` lance le garde puis le moteur ; rien n'est installé au démarrage et aucun volume partagé n'est nécessaire, donc n'importe quel centre de données convient.
+- `.github/workflows/weechat-gpu-image.yml` fabrique et publie `ghcr.io/<propriétaire>/weechat-gpu:<numéro>` ; la fabrication échoue si un import du moteur manque.
+- Le site l'utilise quand le secret `RUNPOD_FROZEN_IMAGE` désigne une étiquette numérotée ; sans lui, ou si RunPod ne peut pas placer l'image, il retombe sur le volume partagé ci-dessous.
+- Statut : image non encore fabriquée ni essayée sur GPU ; le secret ne doit être défini qu'après un essai réel réussi.
+
 ## Installation partagée et démarrage
 - Le volume réseau contient `/workspace/LivePortrait`, ses poids et `/workspace/venv`. `setup_runpod.sh` utilise `install_deps.sh` pour installer les dépendances dans cet environnement, pas dans le système temporaire du serveur.
 - Image vérifiée : `runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404` (Python 3.12, PyTorch 2.8/CUDA 12.8). ONNX Runtime GPU est fixé à `1.22.0` : la version `1.32.0` demandait CUDA 13 et ralentissait la détection en retombant sur le CPU.

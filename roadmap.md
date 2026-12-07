@@ -29,3 +29,4 @@
 - [x] Second filet d'arrêt : accès réel 200/401 vérifié sur le site publié ; appel du planificateur réel reçu en production (200), données de test supprimées et planificateur désarmé ; aucun travail permanent quand tout est éteint.
 - [x] Publication demandée, puis nouvelle fonction d'arrêt vérifiée sur www.weechat.online et l'adresse stable du planificateur.
 - [ ] Nouvelle compilation Windows puis auto-update : déclenchement configuré sur les modifications GPU ; livraison du nouvel installateur à confirmer après synchronisation GitHub (dernière version vérifiée : 32).
+- [ ] Image figée du moteur vidéo : recette et fabrication automatique prêtes ; attend la première fabrication GitHub, puis un essai réel sur GPU avant d'activer RUNPOD_FROZEN_IMAGE.

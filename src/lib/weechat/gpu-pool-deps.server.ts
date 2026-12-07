@@ -20,11 +20,15 @@ export function poolDeps(key: string, rpc: PoolRpc): PoolDeps {
     cloud: {
       wake: id => wakePod(key, id), state: id => podRunState(key, id), stop: id => stopPod(key, id), terminate: id => terminatePod(key, id),
       created: () => listWorkerPods(key),
-      create: idleSeconds => createPod(key, {
-        idleSeconds, networkVolumeId: process.env['RUNPOD_NETWORK_VOLUME_ID'] || 'ouyq13l7cg',
-        image: process.env['RUNPOD_WORKER_IMAGE'] || 'runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404',
-        supabaseUrl: process.env['SUPABASE_URL'] ?? '', supabaseKey: process.env['SUPABASE_PUBLISHABLE_KEY'] ?? process.env['SUPABASE_ANON_KEY'] ?? '',
-      }),
+      // A frozen image (RUNPOD_FROZEN_IMAGE) starts on any data centre; the shared volume stays the fallback when it cannot be placed.
+      create: async idleSeconds => {
+        const base = { idleSeconds, supabaseUrl: process.env['SUPABASE_URL'] ?? '', supabaseKey: process.env['SUPABASE_PUBLISHABLE_KEY'] ?? process.env['SUPABASE_ANON_KEY'] ?? '' };
+        const frozen = (process.env['RUNPOD_FROZEN_IMAGE'] ?? '').trim();
+        return (frozen ? await createPod(key, { ...base, image: frozen }) : null) ?? createPod(key, {
+          ...base, networkVolumeId: process.env['RUNPOD_NETWORK_VOLUME_ID'] || 'ouyq13l7cg',
+          image: process.env['RUNPOD_WORKER_IMAGE'] || 'runpod/pytorch:2.1.0-cu1281-torch280-ubuntu2404',
+        });
+      },
     },
   };
 }
