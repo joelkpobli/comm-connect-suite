@@ -55,7 +55,7 @@
 - Camera activation links use /credits#camera to select the licence offer directly; restore checkout controls on pageshow so browser back navigation cannot leave purchases locked.
 - Share partner marks through PartnerLogo and CDN asset pointers sourced from official websites; this keeps the footer and opportunities page consistent without altering affiliate links or redrawing brands.
 - The Windows app passes every authenticated call through weechat_account.fresh (via WeechatApp.live), which renews the hour-long access token before expiry; an app left open must never show an expired-session error at call start.
-- New GPU workers try the shared volume first (starts in under a minute) and fall back to the frozen image (cloud/gateway/Dockerfile, numbered tag in RUNPOD_FROZEN_IMAGE), which starts anywhere but downloads for minutes; legacy fixed pods stay opt-in (old boot commands crash-loop). No install at boot, no unpinned rebuild in production.
-- A pool-created worker whose container has not started after STUCK_SECONDS is replaced only once the provider confirms its removal; never two paid servers for one stuck start.
+- New GPU workers try the shared volume first (under a minute) then the frozen image pinned in RUNPOD_FROZEN_IMAGE (any data centre, minutes of download); legacy fixed pods stay opt-in. No install at boot.
+- A pool-created worker not started after STUCK_SECONDS is replaced only once its removal is confirmed; never two paid servers for one start.
 - GPU safety reconciliation is armed by worker insertion and disarms after drain; its public endpoint verifies a server-only database token, keeping abandoned paid workers stoppable without permanent polling.
 - Managed network-volume GPU workers remove themselves instead of pausing; RunPod cannot pause these workers, and only orchestrator-created workers may be removed.
