@@ -26,7 +26,12 @@ NOT_BILLED = " Aucun point n'a été débité."
 
 
 def encode_avatar(path):
-    img = cv2.imread(path)
+    # Windows : lire les octets avec Python/NumPy, pas le chemin avec OpenCV.
+    try:
+        data = np.fromfile(path, dtype=np.uint8)
+        img = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+    except (OSError, ValueError, cv2.error):
+        img = None
     if img is None:
         raise RuntimeError("Photo d'avatar illisible.")
     h, w = img.shape[:2]
