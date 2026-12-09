@@ -1,9 +1,15 @@
 // Live usage billing rules (browser-safe), aligned on the pricing page (facEvo model):
-// - Swap Live consumes POINTS: 2 points per second.
+// - Swap Live consumes POINTS: 2 points per second (avatar only) or 5 (avatar with translated voice).
 // - Live translation consumes the separate AUDIO MINUTES balance (seconds of talk time).
 // Usage is prepaid in blocks of BLOCK_SECONDS; the server alone applies these amounts.
 export const BLOCK_SECONDS = 10;
 export const SWAP_POINTS_PER_SECOND = 2;
+// Swap Live has two modes sharing the same points wallet: the avatar alone, or the avatar with a translated voice.
+export type SwapMode = 'visual' | 'voice';
+export const SWAP_VOICE_POINTS_PER_SECOND = 5;
+export const swapRate = (mode: SwapMode) => (mode === 'voice' ? SWAP_VOICE_POINTS_PER_SECOND : SWAP_POINTS_PER_SECOND);
+// Stays false until the voice mode has worked in a real call from the Windows app: the site never advertises it before.
+export const SWAP_VOICE_AVAILABLE = false;
 export type UsageService = 'audio' | 'swap_live';
 export type UsageUnit = 'points' | 'audio_seconds';
 export const MAX_SESSION_BLOCKS = 6 * 360; // 6 h

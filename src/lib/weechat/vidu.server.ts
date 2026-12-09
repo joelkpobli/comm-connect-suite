@@ -1,4 +1,4 @@
-import { SWAP_POINTS_PER_SECOND } from './usage-meter';
+import { swapRate, type SwapMode } from './usage-meter';
 
 // Swap Live through the Vidu real-time editing API (server only). The API key never leaves the server:
 // the Windows app only receives the short-lived credentials of its own call.
@@ -85,6 +85,8 @@ export type LiveRow = {
   live_id: string; user_id: string; session_id: string; conn_id: string; client_secret: string | null;
   created_at: string; last_paid_at: string | null; paid_seconds: number; ended_at: string | null;
   close_reason: string | null; billed_seconds: number | null; settled_at: string | null;
+  /** Fixed when the call opens; rows written before the voice mode existed have none and count as visual. */
+  mode?: SwapMode | null;
 };
 export type LivePatch = Partial<Pick<LiveRow, 'client_secret' | 'ended_at' | 'close_reason' | 'billed_seconds' | 'settled_at'>>;
 export type Debit = 'ok' | 'insufficient' | 'failed';
@@ -98,14 +100,15 @@ export type LiveDeps = {
   open(userId?: string): Promise<LiveRow[]>;
   /** Calls of this user that ended with unpaid seconds. */
   unpaid(userId: string): Promise<LiveRow[]>;
-  insert(userId: string, sessionId: string, live: LiveTicket): Promise<boolean>;
+  insert(userId: string, sessionId: string, live: LiveTicket, mode: SwapMode): Promise<boolean>;
   update(liveId: string, patch: LivePatch): Promise<void>;
   debit(userId: string, points: number, reference: string): Promise<Debit>;
 };
 
 /** Points still owed for a finished call: seconds the provider billed beyond what was paid, minus the start-up grace. */
-export const owedPoints = (billedSeconds: number, paidSeconds: number) =>
-  Math.max(0, billedSeconds - paidSeconds - GRACE_SECONDS) * SWAP_POINTS_PER_SECOND;
+export const owedPoints = (billedSeconds: number, paidSeconds: number, mode: SwapMode = 'visual') =>
+  Math.max(0, billedSeconds - paidSeconds - GRACE_SECONDS) * swapRate(mode);
+export const rowMode = (row: Pick<LiveRow, 'mode'>): SwapMode => (row.mode === 'voice' ? 'voice' : 'visual');
 
 /** True once an open call has gone too long without a paid block. */
 export const unpaidTooLong = (row: Pick<LiveRow, 'created_at' | 'last_paid_at'>, nowMs: number) =>
@@ -132,7 +135,7 @@ export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 
     return 'pending';
   }
   const base: LivePatch = { ended_at: ended, client_secret: null, billed_seconds: s.billedSeconds, settled_at: iso(d.now()) };
-  const owed = owedPoints(s.billedSeconds, row.paid_seconds);
+  const owed = owedPoints(s.billedSeconds, row.paid_seconds, rowMode(row));
   if (owed > 0) {
     const r = await d.debit(row.user_id, owed, settleRef(row.live_id));
     if (r === 'failed') { await d.update(row.live_id, { ended_at: ended }); return 'pending'; }
@@ -145,17 +148,17 @@ export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 
 export type StartReply = { status: 'ready'; live: LiveTicket } | { status: 'refused'; error: 'insufficient' | CreateError };
 
 /** One call per account: older calls are ended and settled first, and nothing starts while seconds are owed. */
-export async function startLive(d: LiveDeps, userId: string, sessionId: string, image: string): Promise<StartReply> {
+export async function startLive(d: LiveDeps, userId: string, sessionId: string, image: string, mode: SwapMode = 'visual'): Promise<StartReply> {
   for (const row of await d.open(userId)) await closeLive(d, row);
   for (const row of await d.unpaid(userId)) {
-    const r = await d.debit(userId, owedPoints(row.billed_seconds ?? 0, row.paid_seconds), settleRef(row.live_id));
+    const r = await d.debit(userId, owedPoints(row.billed_seconds ?? 0, row.paid_seconds, rowMode(row)), settleRef(row.live_id));
     if (r !== 'ok') return { status: 'refused', error: r === 'insufficient' ? 'insufficient' : 'failed' };
     await d.update(row.live_id, { close_reason: 'settled_late' });
   }
   const connId = d.newConnId();
   const made = await d.create(image, connId);
   if (!made.ok) return { status: 'refused', error: made.error };
-  if (!(await d.insert(userId, sessionId, made.live))) {
+  if (!(await d.insert(userId, sessionId, made.live, mode))) {
     await d.hangup(made.live.liveId, connId, made.live.clientSecret); // untracked calls are never handed out
     return { status: 'refused', error: 'failed' };
   }

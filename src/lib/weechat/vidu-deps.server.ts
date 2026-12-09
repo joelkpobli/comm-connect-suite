@@ -23,8 +23,8 @@ export function liveDeps(key: string, admin: unknown): LiveDeps {
     hangup: hangupLive,
     open: (userId) => { const q = db.from('vidu_lives').select('*').is('settled_at', null); return rows(userId ? q.eq('user_id', userId) : q); },
     unpaid: (userId) => rows(db.from('vidu_lives').select('*').eq('user_id', userId).eq('close_reason', 'unpaid')),
-    insert: async (userId, sessionId, live) => {
-      const r = await db.from('vidu_lives').insert({ live_id: live.liveId, user_id: userId, session_id: sessionId, conn_id: live.connId, client_secret: live.clientSecret });
+    insert: async (userId, sessionId, live, mode) => {
+      const r = await db.from('vidu_lives').insert({ live_id: live.liveId, user_id: userId, session_id: sessionId, conn_id: live.connId, client_secret: live.clientSecret, mode });
       if (r.error) console.error('vidu_lives insert', r.error.message);
       return !r.error;
     },
