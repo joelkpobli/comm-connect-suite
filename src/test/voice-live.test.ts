@@ -58,6 +58,12 @@ describe('translated voice of a Swap Live call', () => {
     expect(w.log.revoked).toEqual(['S-CAP']);
     expect(w.log.kinds).toEqual(['captions']);
   });
+  it('opens nothing new when the previous session could not be revoked', async () => {
+    const w = world(call({ caption_session: 'C-OLD' }));
+    w.deps.revoke = async () => false;
+    expect(await openVoice(w.deps, 'owner', 'captions')).toEqual({ ok: false, error: 'failed' });
+    expect(w.log.created).toBe(0);
+  });
   it('opens no subtitles outside a paid voice call', async () => {
     const w = world(call({ mode: 'visual' }));
     expect(await openVoice(w.deps, 'owner', 'captions')).toEqual({ ok: false, error: 'not_in_call' });

@@ -11,7 +11,7 @@ export type VoiceDeps = {
   now(): number;
   /** The caller's call in progress, if any. */
   call(userId: string): Promise<VoiceCall | null>;
-  save(liveId: string, kind: VoiceKind, sessionId: string | null): Promise<boolean>;
+  save(liveId: string, kind: VoiceKind, sessionId: string | null, previous: string | null): Promise<boolean>;
   /** The caller's own imported voice, if ready. */
   customVoice(userId: string): Promise<string | null>;
   create(): Promise<PalabraSession>;
@@ -27,10 +27,10 @@ export async function openVoice(d: VoiceDeps, userId: string, kind: VoiceKind = 
   const call = await d.call(userId);
   if (!voiceEntitled(call, d.now())) return { ok: false, error: 'not_in_call' };
   const previous = call[COLUMN[kind]];
-  if (previous) await d.revoke(previous); // one session of each kind per call: a reconnection replaces the previous one
+  if (previous && !(await d.revoke(previous))) return { ok: false, error: 'failed' }; // one session of each kind per call: a reconnection replaces the previous one
   const made = await d.create();
   if (!made.ok) return { ok: false, error: 'failed' };
-  if (!(await d.save(call.live_id, kind, made.id))) {
+  if (!(await d.save(call.live_id, kind, made.id, previous ?? null))) {
     await d.revoke(made.id); // an untracked voice could never be closed by the server
     return { ok: false, error: 'failed' };
   }
@@ -38,9 +38,10 @@ export async function openVoice(d: VoiceDeps, userId: string, kind: VoiceKind = 
 }
 
 type Res<T> = PromiseLike<{ data: T | null; error: { message: string } | null }>;
+type SaveQuery = { eq(c: string, v: string): SaveQuery; is(c: string, v: null): SaveQuery; select(c: string): Res<{ live_id: string }[]> };
 type Db = { from(t: 'vidu_lives'): {
   select(c: string): { eq(c: string, v: string): { is(c: string, v: null): { order(c: string, o: { ascending: boolean }): { limit(n: number): Res<VoiceCall[]> } } } };
-  update(v: Record<string, string | null>): { eq(c: string, v: string): Res<null> };
+  update(v: Record<string, string | null>): SaveQuery;
 } };
 
 export function voiceDeps(key: string, admin: unknown): VoiceDeps {
@@ -52,7 +53,13 @@ export function voiceDeps(key: string, admin: unknown): VoiceDeps {
       if (r.error) console.error('vidu_lives voice', r.error.message);
       return r.data?.[0] ?? null;
     },
-    save: async (liveId, kind, sessionId) => { const r = await db.from('vidu_lives').update({ [COLUMN[kind]]: sessionId }).eq('live_id', liveId); if (r.error) console.error('vidu_lives voice save', r.error.message); return !r.error; },
+    save: async (liveId, kind, sessionId, previous) => {
+      let q = db.from('vidu_lives').update({ [COLUMN[kind]]: sessionId }).eq('live_id', liveId).is('ended_at', null);
+      q = previous ? q.eq(COLUMN[kind], previous) : q.is(COLUMN[kind], null);
+      const r = await q.select('live_id');
+      if (r.error) console.error('vidu_lives voice save', r.error.message);
+      return !r.error && (r.data?.length ?? 0) === 1;
+    },
     create: () => createPalabraSession(key),
     revoke: (id) => revokePalabraSession(key, id),
     customVoice: async (userId) => { const { useVoice } = await import('./voice-clone.server'); return useVoice(admin, userId, new Date().toISOString()); },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closeLive, owedPoints, readCreate, startLive, sweepLives, unpaidTooLong, type Debit, type LiveDeps, type LiveRow, type LiveState, type LiveTicket } from '@/lib/weechat/vidu.server';
 
+const required = (r: LiveRow | undefined) => { if (!r) throw new Error('missing test row'); return r; };
 const T0 = Date.parse('2026-12-09T12:00:00Z');
 const ticket = (id: string): LiveTicket => ({ liveId: id, connId: 'c', clientSecret: 's', renderUid: 'r', rtc: { appId: 'a', channelId: 'ch', userId: 'u', token: 't', expiresAt: 1 } });
 const row = (p: Partial<LiveRow> = {}): LiveRow => ({ live_id: 'L1', user_id: 'owner', session_id: 'sid', conn_id: 'c', client_secret: 's', created_at: new Date(T0).toISOString(), last_paid_at: null, paid_seconds: 0, ended_at: null, close_reason: null, billed_seconds: null, settled_at: null, ...p });
@@ -53,26 +54,38 @@ describe('Swap Live call tracking', () => {
   });
   it('closes the translated voice with the call and settles its unpaid seconds at 5 points per second', async () => {
     const w = world([row({ paid_seconds: 10, mode: 'voice', voice_session: 'V1' })], { L1: { status: 'ended', billedSeconds: 155, closeReason: 'timeout' } });
-    expect(await closeLive(w.deps, w.rows[0]!)).toBe('settled');
+    expect(await closeLive(w.deps, required(w.rows[0]))).toBe('settled');
     expect(w.log.revoked).toEqual(['V1']);
     expect(w.rows[0]?.voice_session).toBeNull();
     expect(w.log.debits).toEqual([{ points: 500, reference: 'vidu:settle:L1' }]);
   });
   it('closes the subtitles of the other person with the call too', async () => {
     const w = world([row({ paid_seconds: 10, mode: 'voice', voice_session: 'V1', caption_session: 'C1' })], { L1: { status: 'ended', billedSeconds: 10, closeReason: 'user_hangup' } });
-    await closeLive(w.deps, w.rows[0]!);
+    await closeLive(w.deps, required(w.rows[0]));
     expect(w.log.revoked).toEqual(['V1', 'C1']);
     expect(w.rows[0]?.caption_session).toBeNull();
   });
+  it('keeps a closed call unsettled when its subtitles could not be revoked, so the sweep retries them', async () => {
+    const w = world([row({ caption_session: 'C1' })], { L1: { status: 'ended', billedSeconds: 0, closeReason: 'user_hangup' } });
+    w.deps.revokeVoice = async () => false;
+    const r = w.rows[0];
+    if (!r) throw new Error('missing test row');
+    expect(await closeLive(w.deps, r)).toBe('pending');
+    expect(r.settled_at).toBeNull();
+    expect(r.caption_session).toBe('C1');
+    w.deps.revokeVoice = async () => true;
+    expect(await closeLive(w.deps, r)).toBe('settled');
+    expect(r.caption_session).toBeNull();
+  });
   it('debits the unpaid seconds once, under a reference tied to the call', async () => {
     const w = world([row({ paid_seconds: 10 })], { L1: { status: 'ended', billedSeconds: 155, closeReason: 'timeout' } });
-    expect(await closeLive(w.deps, w.rows[0]!)).toBe('settled');
+    expect(await closeLive(w.deps, required(w.rows[0]))).toBe('settled');
     expect(w.log.debits).toEqual([{ points: 200, reference: 'vidu:settle:L1' }]);
     expect(w.log.hangups).toEqual([]);
   });
   it('keeps the call open for another try when the provider has not confirmed the end', async () => {
     const w = world([row()], {});
-    expect(await closeLive(w.deps, w.rows[0]!)).toBe('pending');
+    expect(await closeLive(w.deps, required(w.rows[0]))).toBe('pending');
     expect(w.rows[0]).toMatchObject({ client_secret: 's', settled_at: null });
   });
   it('refuses a new call while seconds of an earlier call are still owed', async () => {

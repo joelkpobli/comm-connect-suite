@@ -125,6 +125,7 @@ class App:
         self.session = None
         self.license = False
         self.subtitles = Subtitles(root)
+        self.caption_call = None
         root.title("Weechat")
         try:
             root.tk.call("tk", "scaling", root.winfo_fpixels("1i") / 72.0)
@@ -177,12 +178,27 @@ class App:
         nb = ttk.Notebook(right)
         nb.pack(fill="both", expand=True, padx=8, pady=8)
 
-        live = tk.Frame(nb, bg=PANEL)
-        nb.add(live, text="Swap Live")
-        lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans WhatsApp, TikTok, Zoom ou Instagram.", fg=MUTED, wraplength=360,
+        live_tab = tk.Frame(nb, bg=PANEL)
+        nb.add(live_tab, text="Swap Live")
+        scroll = tk.Canvas(live_tab, bg=PANEL, highlightthickness=0, width=330)
+        bar = ttk.Scrollbar(live_tab, orient="vertical", command=scroll.yview)
+        bar.pack(side="right", fill="y")
+        scroll.pack(fill="both", expand=True)
+        scroll.configure(yscrollcommand=bar.set)
+        live = tk.Frame(scroll, bg=PANEL)
+        window = scroll.create_window(0, 0, window=live, anchor="nw")
+        live.bind("<Configure>", lambda e: scroll.configure(scrollregion=scroll.bbox("all")))
+        scroll.bind("<Configure>", lambda e: scroll.itemconfigure(window, width=e.width))
+        def wheel(e):
+            if str(e.widget).startswith(str(live)):
+                scroll.yview_scroll(-1 if e.delta > 0 or getattr(e, "num", None) == 4 else 1, "units")
+        root.bind_all("<MouseWheel>", wheel, add="+")
+        root.bind_all("<Button-4>", wheel, add="+")
+        root.bind_all("<Button-5>", wheel, add="+")
+        lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans WhatsApp, TikTok, Zoom ou Instagram.", fg=MUTED, wraplength=300,
             justify="left").pack(anchor="w", padx=10, pady=(12, 8))
         btn(live, "1. Choisir la photo de l'avatar", self.pick).pack(fill="x", padx=10, pady=4)
-        self.face_lbl = lbl(live, "Aucune photo choisie", fg=MUTED, wraplength=360, justify="left")
+        self.face_lbl = lbl(live, "Aucune photo choisie", fg=MUTED, wraplength=300, justify="left")
         self.face_lbl.pack(anchor="w", padx=10)
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=10)
@@ -194,7 +210,7 @@ class App:
         self.check_btn = btn(live, "Vérifier ma webcam (aperçu)", self.check_camera)
         self.check_btn.pack(fill="x", padx=10, pady=4)
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
-                             wraplength=360, justify="left")
+                             wraplength=300, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
         # Deux modes, même solde de points : l'avatar seul, ou l'avatar avec la voix traduite.
         self.mode = tk.StringVar(value="visual")
@@ -212,7 +228,7 @@ class App:
             r = tk.Frame(self.voice_box, bg=PANEL)
             r.pack(fill="x", pady=2)
             lbl(r, text, fg=MUTED).pack(side="left")
-            box = ttk.Combobox(r, values=values, state="readonly", width=20)
+            box = ttk.Combobox(r, values=values, state="readonly", width=17)
             box.set(first)
             box.pack(side="right")
             boxes.append(box)
@@ -225,16 +241,16 @@ class App:
         self.drop_btn = btn(r, "Supprimer", self.drop_voice, bg="#33406a")
         self.drop_btn.config(padx=8, pady=3)
         self.own_lbl = lbl(self.voice_box, "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
-                           fg=MUTED, wraplength=340, justify="left")
+                           fg=MUTED, wraplength=300, justify="left")
         self.own_lbl.pack(anchor="w")
-        self.captions = tk.BooleanVar(value=True)
-        tk.Checkbutton(self.voice_box, text="Sous-titrer ce que dit mon interlocuteur", variable=self.captions, bg=PANEL,
+        self.captions = tk.BooleanVar(value=False)
+        tk.Checkbutton(self.voice_box, text="Sous-titrer ce que dit mon interlocuteur", variable=self.captions, command=self.caption_consent, bg=PANEL,
                        fg=FG, selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
                        anchor="w").pack(fill="x", pady=(4, 0))
         lbl(self.voice_box, "Dans votre application d'appel, choisissez le micro « CABLE Output » : votre interlocuteur "
-                            "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=340,
+                            "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=300,
             justify="left").pack(anchor="w", pady=(2, 0))
-        self.btn = btn(live, "2. Démarrer le Swap Live", self.toggle, bg=OK)
+        self.btn = btn(live_tab, "2. Démarrer le Swap Live", self.toggle, bg=OK)
         self.btn.pack(fill="x", padx=10, pady=4)
 
         diff = tk.Frame(nb, bg=PANEL)
@@ -329,6 +345,8 @@ class App:
         weechat_account.sign_out()
         self.session = None
         self.license = False
+        self.set_voice("none")
+        self.subtitles.hide()
         self.render_account()
 
     def login_dialog(self):
@@ -390,7 +408,7 @@ class App:
     def show_voice(self):
         """Les réglages de voix n'apparaissent que dans le mode Voix & Traduction."""
         if self.mode.get() == "voice":
-            self.voice_box.pack(fill="x", padx=10, pady=4, before=self.btn)
+            self.voice_box.pack(fill="x", padx=10, pady=4)
             self.load_voice()
         else:
             self.voice_box.pack_forget()
@@ -409,6 +427,11 @@ class App:
         # "custom" : la voix importée du compte, remise par le site à l'ouverture de l'appel.
         return source, target, weechat_voice.VOICES.get(self.voice.get(), "custom"), bool(self.captions.get())
 
+    def caption_consent(self):
+        if self.captions.get() and not messagebox.askyesno("Weechat", "Pour les sous-titres, le son joué sur votre PC est envoyé au service de traduction, sans enregistrement.\n\n"
+                                                         "Informez votre interlocuteur. Coupez les autres applications sonores et choisissez le même casque dans Windows et WhatsApp.\n\nActiver les sous-titres ?"):
+            self.captions.set(False)
+
     # ---------- Voix importée ----------
     VOICE_NOTES = {
         "none": "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
@@ -422,6 +445,7 @@ class App:
         "unauthorized": "Session expirée : reconnectez-vous.",
         "offline": "Connexion Internet perdue.",
         "upload": "L'envoi du fichier a échoué. Réessayez.",
+        "busy": "Une autre voix est en cours de préparation. Réessayez dans un instant.",
     }
 
     def set_voice(self, status, note=None):
@@ -441,6 +465,7 @@ class App:
 
     def voice_job(self, work):
         """Lance `work` hors de la fenêtre ; il renvoie l'état de la voix, ou lève ChargeError."""
+        owner = (self.session or {}).get("user", {}).get("id")
         def job():
             try:
                 status, note = work(), None
@@ -448,7 +473,12 @@ class App:
                 status, note = "none", self.VOICE_ERRORS.get(exc.code, "Le service de voix ne répond pas. Réessayez.")
             except weechat_account.AuthError as exc:
                 status, note = "none", str(exc)
-            self.root.after(0, lambda: self.set_voice(status, note))
+            except Exception:
+                status, note = "none", "Impossible de préparer la voix. Réessayez."
+            def apply():
+                if (self.session or {}).get("user", {}).get("id") == owner:
+                    self.set_voice(status, note)
+            self.root.after(0, apply)
         threading.Thread(target=job, daemon=True).start()
 
     def load_voice(self):
@@ -456,6 +486,9 @@ class App:
             self.voice_job(lambda: weechat_account.voice_clone(self.live(), "status").get("status", "none"))
 
     def import_voice(self):
+        if self.busy():
+            messagebox.showwarning("Weechat", "Arrêtez l'appel avant de remplacer votre voix.")
+            return
         if not self.session:
             messagebox.showwarning("Weechat", "Connectez-vous à votre compte Weechat pour importer une voix.")
             return
@@ -491,6 +524,9 @@ class App:
         self.voice_job(work)
 
     def drop_voice(self):
+        if self.busy():
+            messagebox.showwarning("Weechat", "Arrêtez l'appel avant de supprimer votre voix.")
+            return
         if not messagebox.askyesno("Weechat", "Supprimer votre voix importée ?"):
             return
 
@@ -613,6 +649,10 @@ class App:
         """Sous-titres de l'interlocuteur : un confort. S'ils tombent, l'appel et la voix continuent."""
         import asyncio
         source, target = voice[0], voice[1]
+        self.caption_call = call
+        def show(text):
+            if self.caption_call is call and not call.is_set():
+                self.subtitles.show(text)
         call.wait(3)  # la voix d'abord
         ticket = self.voice_ticket(call, "captions")
         try:
@@ -620,14 +660,17 @@ class App:
                 raise weechat_voice.VoiceError("Sous-titres indisponibles pour cet appel.")
             # L'interlocuteur parle la langue qu'il entend ; ses paroles sont affichées dans la langue de l'utilisateur.
             asyncio.run(weechat_voice.captions(ticket, target, source, call,
-                                               on_text=lambda text: self.root.after(0, lambda: self.subtitles.show(text))))
+                                               on_text=lambda text: self.root.after(0, lambda: show(text))))
         except weechat_voice.VoiceError as exc:
             if not call.is_set():
                 self.note(f"{exc} L'appel et la voix traduite continuent.")
         except Exception:
             pass
         finally:
-            self.root.after(0, self.subtitles.hide)
+            def hide():
+                if self.caption_call is call:
+                    self.subtitles.hide()
+            self.root.after(0, hide)
 
     VOICE_STOPPED = "La voix traduite s'est interrompue : appel arrêté, le débit des points est stoppé."
 

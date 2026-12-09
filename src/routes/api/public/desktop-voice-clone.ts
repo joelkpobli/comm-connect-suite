@@ -28,12 +28,20 @@ export const Route = createFileRoute('/api/public/desktop-voice-clone')({
         const { cloneDeps, importVoice, removeVoice, voiceStatus } = await import('@/lib/weechat/voice-clone.server');
         const deps = cloneDeps(key, supabaseAdmin);
         const body = parsed.data;
-        if (body.action === 'status') return json({ ok: true, status: await voiceStatus(deps, data.user.id) });
-        if (body.action === 'delete') { const ok = await removeVoice(deps, data.user.id); return json(ok ? { ok } : { ok, error: 'failed' }, ok ? 200 : 502); }
-        // Places are few and shared by everyone: only accounts that own the camera can take one.
-        if (!data.user.app_metadata?.['camera_license']) return json({ ok: false, error: 'license_required' }, 403);
-        const reply = await importVoice(deps, data.user.id, { type: body.type, lang: body.lang });
-        return json(reply, reply.ok ? 200 : reply.error === 'full' ? 409 : 502);
+        // A database lease serializes voice changes across requests and servers. No deleting someone else's
+        // old voice or replacing one's own voice while another request is still changing these shared places.
+        const lease = crypto.randomUUID();
+        const locked = await supabaseAdmin.rpc('voice_import_acquire', { p_token: lease });
+        if (locked.error || locked.data !== true) return json({ ok: false, error: 'busy' }, 429);
+        try {
+          if (body.action === 'status') return json({ ok: true, status: await voiceStatus(deps, data.user.id) });
+          if (body.action === 'delete') { const ok = await removeVoice(deps, data.user.id); return json(ok ? { ok } : { ok, error: 'failed' }, ok ? 200 : 502); }
+          if (!data.user.app_metadata?.['camera_license']) return json({ ok: false, error: 'license_required' }, 403);
+          const reply = await importVoice(deps, data.user.id, { type: body.type, lang: body.lang });
+          return json(reply, reply.ok ? 200 : reply.error === 'full' ? 409 : 502);
+        } finally {
+          await supabaseAdmin.rpc('voice_import_release', { p_token: lease });
+        }
       },
     },
   },

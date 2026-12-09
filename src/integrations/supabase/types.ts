@@ -564,6 +564,25 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_import_lock: {
+        Row: {
+          expires_at: string
+          id: boolean
+          token: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at?: string
+          id?: boolean
+          token?: string | null
+        }
+        Update: {
+          expires_at?: string
+          id?: boolean
+          token?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -674,6 +693,8 @@ export type Database = {
         Returns: undefined
       }
       vidu_sweep_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      voice_import_acquire: { Args: { p_token: string }; Returns: boolean }
+      voice_import_release: { Args: { p_token: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"

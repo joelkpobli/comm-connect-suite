@@ -6,3 +6,7 @@
 - Windows Google sign-in uses Supabase PKCE with a loopback redirect on 127.0.0.1:53682 (desktop/engine/weechat_account.py); the app gets its own session instead of reusing the browser's refresh token, which would trigger reuse revocation.
 - The Windows app passes every authenticated call through weechat_account.fresh (via WeechatApp.live), which renews the hour-long access token before expiry; an app left open must never show an expired-session error at call start.
 - The Windows app carries Swap Live video through weechat_vidu.py: a local Edge/Chrome app window runs the provider's web RTC client and returns avatar frames over a loopback WebSocket to the virtual camera. Debit starts only from on_live (first avatar frame in Weechat Camera), each session owns its meter stop, and the microphone is never published.
+
+- Incoming captions capture the default Windows output through WASAPI loopback with explicit consent; route WhatsApp and Windows to the same headset, never CABLE Input, and show text only in the transient draggable overlay, not logs.
+- Imported voice samples are validated locally and uploaded directly to the provider by weechat_account; the server returns only the caller's ready voice ID, and unavailable custom voice stops the call rather than silently substituting another voice.
+- Keep the Swap Live settings scrollable and the start/stop button outside the scroll area, so added voice settings cannot hide the call control on short screens.

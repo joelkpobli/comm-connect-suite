@@ -7,7 +7,7 @@ Sous-titres : le son de l'appel (ce que dit l'interlocuteur, lu sur la sortie au
 texte dans la langue de l'utilisateur ; ce texte n'est qu'affiché.
 L'accès de courte durée vient du site, qui ne le remet que pendant un appel ouvert dans ce mode.
 """
-import asyncio, base64, json, os, re, threading, wave
+import asyncio, base64, json, os, re, subprocess, threading, wave
 
 import aiohttp, numpy as np
 
@@ -101,16 +101,30 @@ def check_sample(path):
         size = os.path.getsize(path)
     except OSError:
         raise VoiceError("Fichier illisible.")
+    if size == 0:
+        raise VoiceError("Le fichier est vide.")
     if size > SAMPLE_MAX_BYTES:
         raise VoiceError("Fichier trop lourd : 10 Mo maximum.")
+    seconds = None
     if kind[0] == "wav":
         try:
             with wave.open(path) as w:
                 seconds = w.getnframes() / float(w.getframerate() or 1)
         except (wave.Error, EOFError, OSError):
             seconds = None  # WAV particulier : le service décidera
-        if seconds is not None and seconds < SAMPLE_MIN_SECONDS:
-            raise VoiceError(f"Enregistrement trop court ({int(seconds)} s) : 30 secondes minimum.")
+    if seconds is None:
+        import imageio_ffmpeg
+        # Decode completely to count samples, without storing audio, to reject short or corrupt compressed files too.
+        cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", path, "-t", "31", "-f", "s16le", "-ac", "1", "-ar", "8000", "pipe:1"]
+        try:
+            result = subprocess.run(cmd, capture_output=True, timeout=45, creationflags=0x08000000 if os.name == "nt" else 0)
+            if result.returncode or not result.stdout:
+                raise VoiceError("Ce fichier audio est illisible.")
+            seconds = len(result.stdout) / 16000
+        except (OSError, subprocess.TimeoutExpired):
+            raise VoiceError("Ce fichier audio ne peut pas être vérifié. Essayez en WAV.")
+    if seconds < SAMPLE_MIN_SECONDS:
+        raise VoiceError(f"Enregistrement trop court ({int(seconds)} s) : 30 secondes minimum.")
     return kind
 
 
@@ -196,7 +210,10 @@ class Loopback:
     def __init__(self, loop, queue):
         import soundcard as sc
         self.alive = True
-        device = sc.get_microphone(id=str(sc.default_speaker().name), include_loopback=True)
+        speaker = sc.default_speaker()
+        if "cable input" in speaker.name.lower():
+            raise VoiceError("Choisissez votre casque comme sortie audio par défaut de Windows, pas CABLE Input.")
+        device = sc.get_microphone(id=str(speaker.name), include_loopback=True)
         put = lambda data: None if queue.full() else queue.put_nowait(data)
 
         def work():
@@ -206,7 +223,11 @@ class Loopback:
                         data = rec.record(numframes=DEVICE_RATE // 10)
                         loop.call_soon_threadsafe(put, to_service(mix(data)))
             except Exception:
-                pass
+                if self.alive:
+                    try:
+                        loop.call_soon_threadsafe(put, "Le son de l'appel ne peut plus être lu : sous-titres interrompus.")
+                    except RuntimeError:
+                        pass
         threading.Thread(target=work, daemon=True).start()
 
     def close(self):
@@ -271,6 +292,8 @@ async def run(ticket, source, target, voice, stop, log=print, on_text=None, on_r
                 block = await asyncio.wait_for(queue.get(), 0.5)
             except asyncio.TimeoutError:
                 continue
+            if isinstance(block, str):
+                raise VoiceError(block)
             for i in range(0, len(block), CHUNK * 2):
                 await ws.send_str(json.dumps({"message_type": "input_audio_data",
                                               "data": {"data": base64.b64encode(block[i:i + CHUNK * 2]).decode()}}))
@@ -290,6 +313,10 @@ async def run(ticket, source, target, voice, stop, log=print, on_text=None, on_r
                         if stop.is_set():
                             await ws.send_str(json.dumps({"message_type": "end_task", "data": {}}))
                             return "stopped"
+                        if sender.done():
+                            error = sender.exception()
+                            if error:
+                                raise error
                         if not started.is_set() and loop.time() - t0 > START_TIMEOUT:
                             raise VoiceError("Le service de traduction n'a pas démarré.")
                         try:
@@ -323,6 +350,7 @@ async def run(ticket, source, target, voice, stop, log=print, on_text=None, on_r
                             return "ended"
                 finally:
                     sender.cancel()
+                    await asyncio.gather(sender, return_exceptions=True)
             finally:
                 await ws.close()
     finally:

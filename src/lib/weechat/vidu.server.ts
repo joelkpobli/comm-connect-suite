@@ -127,8 +127,13 @@ const settleRef = (liveId: string) => `vidu:settle:${liveId}`;
 export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 'unpaid' | 'pending'> {
   const ended = row.ended_at ?? iso(d.now());
   // The voice is billed to the owner by the minute: it never outlives the call, whatever happens to the video side.
-  if (row.voice_session && (await d.revokeVoice(row.voice_session))) await d.update(row.live_id, { voice_session: null });
-  if (row.caption_session && (await d.revokeVoice(row.caption_session))) await d.update(row.live_id, { caption_session: null });
+  let voiceClosed = true;
+  for (const kind of ['voice_session', 'caption_session'] as const) {
+    const id = row[kind];
+    if (!id) continue;
+    if (await d.revokeVoice(id)) await d.update(row.live_id, { [kind]: null });
+    else voiceClosed = false;
+  }
   let s = await d.state(row.live_id);
   if (s?.status !== 'ended') {
     if (row.client_secret) await d.hangup(row.live_id, row.conn_id, row.client_secret);
@@ -137,12 +142,14 @@ export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 
   if (s?.status !== 'ended') {
     // Not confirmed ended: keep the credential to try again, unless the provider's own limits have long passed.
     if (d.now() - Date.parse(row.created_at) > GIVE_UP_SECONDS * 1000) {
+      if (!voiceClosed) { await d.update(row.live_id, { ended_at: ended }); return 'pending'; }
       await d.update(row.live_id, { ended_at: ended, client_secret: null, close_reason: 'unconfirmed', settled_at: iso(d.now()) });
       return 'settled';
     }
     await d.update(row.live_id, { ended_at: ended });
     return 'pending';
   }
+  if (!voiceClosed) { await d.update(row.live_id, { ended_at: ended, client_secret: null }); return 'pending'; }
   const base: LivePatch = { ended_at: ended, client_secret: null, billed_seconds: s.billedSeconds, settled_at: iso(d.now()) };
   const owed = owedPoints(s.billedSeconds, row.paid_seconds, rowMode(row));
   if (owed > 0) {
