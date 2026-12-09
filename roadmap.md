@@ -46,6 +46,6 @@
 - [x] Application Windows : choix du mode, de la voix (féminine/masculine) et des 48 langues ; fenêtre vérifiée sur écran simulé ; micro, « CABLE Input » et WhatsApp non testés (impossible hors Windows).
 - [ ] Essai réel du mode Voix & Traduction sur le PC de l'utilisateur : attend la publication, la nouvelle version Windows et VB-CABLE.
 - [x] Mode Voix ouvert à tous les comptes et affiché sur le site (décision de l'utilisateur du 9 décembre 2026, avant l'essai réel sur PC).
-- [ ] Retour traduit (ce que dit l'interlocuteur, en sous-titres dans Weechat) : pas construit ; attend la validation du routage audio sur le PC de l'utilisateur.
-- [ ] Voix importée par l'utilisateur : pas construit ; le compte Palabra actuel autorise 10 voix clonées au total (vérifié le 9 décembre 2026), échantillon de 30 s minimum ; attend une décision de l'utilisateur.
+- [ ] Sous-titres traduits : terminer les tests, la fenêtre Windows et les protections ; capture WhatsApp réelle à valider sur le PC.
+- [ ] Voix importée : terminer les tests et la fenêtre Windows ; libérer la voix la plus ancienne inutilisée depuis au moins 7 jours, décision confirmée.
 - [ ] Solde Palabra : 30 minutes restantes le 9 décembre 2026 ; le mode Voix en consomme une par minute d'appel ; recharge = décision de l'utilisateur.
