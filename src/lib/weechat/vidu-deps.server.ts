@@ -13,7 +13,7 @@ type Admin = {
   rpc(n: string, a: Record<string, unknown>): Res<unknown>;
 };
 
-export function liveDeps(key: string, admin: unknown): LiveDeps {
+export function liveDeps(key: string, admin: unknown, voiceKey = process.env['PALABRA_API_KEY']): LiveDeps {
   const db = admin as Admin;
   const rows = async (q: Query) => { const r = await q; if (r.error) console.error('vidu_lives', r.error.message); return r.data ?? []; };
   return {
@@ -22,6 +22,7 @@ export function liveDeps(key: string, admin: unknown): LiveDeps {
     create: (image, connId) => createLive(key, image, connId),
     state: (liveId) => liveState(key, liveId),
     hangup: hangupLive,
+    revokeVoice: async (id) => { if (!voiceKey) return false; const { revokePalabraSession } = await import('./palabra.server'); return revokePalabraSession(voiceKey, id); },
     open: (userId) => { const q = db.from('vidu_lives').select('*').is('settled_at', null); return rows(userId ? q.eq('user_id', userId) : q); },
     unpaid: (userId) => rows(db.from('vidu_lives').select('*').eq('user_id', userId).eq('close_reason', 'unpaid')),
     insert: async (userId, sessionId, live, mode) => {

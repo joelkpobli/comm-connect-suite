@@ -33,7 +33,7 @@ jobs:
           New-Item -ItemType Directory -Force ..\..\dist-installer | Out-Null
           "${{ github.run_number }}" | Out-File -Encoding ascii -NoNewline ..\..\dist-installer\version.txt
       - name: Application (PyInstaller)
-        run: pyinstaller --hidden-import weechat_version --hidden-import weechat_updater --noconfirm --windowed --name Weechat --collect-all insightface --collect-all onnxruntime --collect-all pyvirtualcam --collect-data albumentations --hidden-import weechat_models --hidden-import weechat_studio --hidden-import weechat_audio --hidden-import weechat_transform --hidden-import weechat_account --hidden-import weechat_cloud --hidden-import weechat_vidu --collect-all imageio_ffmpeg --collect-all sounddevice weechat_app.py
+        run: pyinstaller --hidden-import weechat_version --hidden-import weechat_updater --noconfirm --windowed --name Weechat --collect-all insightface --collect-all onnxruntime --collect-all pyvirtualcam --collect-data albumentations --hidden-import weechat_models --hidden-import weechat_studio --hidden-import weechat_audio --hidden-import weechat_transform --hidden-import weechat_account --hidden-import weechat_cloud --hidden-import weechat_vidu --hidden-import weechat_voice --collect-all imageio_ffmpeg --collect-all sounddevice weechat_app.py
       - name: Installateur (Inno Setup)
         run: |
           choco install innosetup -y --no-progress

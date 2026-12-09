@@ -212,7 +212,28 @@ def charge_block(session, service, session_id, block):
         raise ChargeError("offline")
 
 
-def cloud_session(session, session_id, action="start", avatar=None):
+def voice_session(session):
+    """Accès de courte durée à la voix traduite de l'appel en cours (mode Voix & Traduction).
+
+    Refusé ("not_in_call") tant que l'appel n'est pas ouvert dans ce mode et payé. Aucun point débité ici.
+    """
+    req = urllib.request.Request(SITE + "/api/public/desktop-voice", data=b"{}", method="POST",
+                                 headers={"Content-Type": "application/json",
+                                          "Authorization": f"Bearer {session['access_token']}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            j = json.loads(e.read())
+        except Exception:
+            j = {}
+        raise ChargeError(j.get("error") or ("unauthorized" if e.code == 401 else "failed"))
+    except (urllib.error.URLError, OSError):
+        raise ChargeError("offline")
+
+
+def cloud_session(session, session_id, action="start", avatar=None, mode="visual"):
     """Ouvre (ou libère) la session Swap Live du compte auprès de Weechat.
 
     `avatar` : portrait JPEG en base64. Renvoie {status, live} ; `live` contient les accès de courte
@@ -221,7 +242,7 @@ def cloud_session(session, session_id, action="start", avatar=None):
     """
     payload = {"sessionId": session_id, "action": action}
     if action == "start":
-        payload.update({"engine": "vidu", "avatar": avatar})
+        payload.update({"engine": "vidu", "avatar": avatar, "mode": mode})
     body = json.dumps(payload).encode()
     req = urllib.request.Request(SITE + "/api/public/cloud-endpoint", data=body, method="POST",
                                  headers={"Content-Type": "application/json",

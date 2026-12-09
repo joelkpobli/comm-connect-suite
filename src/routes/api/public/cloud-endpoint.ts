@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { desktopBlockCost } from '@/lib/weechat/desktop-billing';
+import { SWAP_VOICE_AVAILABLE } from '@/lib/weechat/usage-meter';
 import { releaseLive, startLive } from '@/lib/weechat/vidu.server';
 import { liveDeps } from '@/lib/weechat/vidu-deps.server';
 
@@ -43,6 +44,11 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         if (parsed.data.engine !== 'vidu' || !parsed.data.sessionId || !parsed.data.avatar) return json({ error: 'update_required', status: 'unavailable' }, 426);
         if (!user.app_metadata?.['camera_license']) return json({ error: 'license_required' }, 403);
         const mode = parsed.data.mode ?? 'visual';
+        // Until the voice mode is validated in real calls, only the owner's admin account can open it: nobody else pays for it.
+        if (mode === 'voice' && !SWAP_VOICE_AVAILABLE) {
+          const role = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> }).rpc('has_role', { _user_id: user.id, _role: 'admin' });
+          if (role.error || role.data !== true) return json({ error: 'voice_unavailable', status: 'unavailable' }, 403);
+        }
         await supabaseAdmin.rpc('expire_balances', { p_user_id: user.id });
         const bal = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> }).rpc('gpu_credit_balance', { p_user_id: user.id });
         if (bal.error || Number(bal.data ?? 0) < desktopBlockCost('swap_live', mode)) return json({ error: bal.error ? 'failed' : 'insufficient' }, bal.error ? 500 : 402);

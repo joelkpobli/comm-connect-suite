@@ -37,6 +37,7 @@ import { Route as AuthenticatedTraductionRouteImport } from './routes/_authentic
 import { Route as ApiPublicCloudEndpointRouteImport } from './routes/api/public/cloud-endpoint'
 import { Route as ApiPublicDesktopAiRouteImport } from './routes/api/public/desktop-ai'
 import { Route as ApiPublicDesktopChargeRouteImport } from './routes/api/public/desktop-charge'
+import { Route as ApiPublicDesktopVoiceRouteImport } from './routes/api/public/desktop-voice'
 import { Route as ApiPublicLiveSweepRouteImport } from './routes/api/public/live-sweep'
 import { Route as ApiPublicSebpayWebhookRouteImport } from './routes/api/public/sebpay-webhook'
 import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop-webhook'
@@ -186,6 +187,11 @@ const ApiPublicDesktopChargeRoute = ApiPublicDesktopChargeRouteImport.update({
   path: '/api/public/desktop-charge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDesktopVoiceRoute = ApiPublicDesktopVoiceRouteImport.update({
+  id: '/api/public/desktop-voice',
+  path: '/api/public/desktop-voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLiveSweepRoute = ApiPublicLiveSweepRouteImport.update({
   id: '/api/public/live-sweep',
   path: '/api/public/live-sweep',
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
+  '/api/public/desktop-voice': typeof ApiPublicDesktopVoiceRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
@@ -281,6 +288,7 @@ export interface FileRoutesByTo {
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
+  '/api/public/desktop-voice': typeof ApiPublicDesktopVoiceRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
@@ -318,6 +326,7 @@ export interface FileRoutesById {
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
+  '/api/public/desktop-voice': typeof ApiPublicDesktopVoiceRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
+    | '/api/public/desktop-voice'
     | '/api/public/live-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/whop-webhook'
@@ -390,6 +400,7 @@ export interface FileRouteTypes {
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
+    | '/api/public/desktop-voice'
     | '/api/public/live-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/whop-webhook'
@@ -426,6 +437,7 @@ export interface FileRouteTypes {
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
+    | '/api/public/desktop-voice'
     | '/api/public/live-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/whop-webhook'
@@ -451,6 +463,7 @@ export interface RootRouteChildren {
   ApiPublicCloudEndpointRoute: typeof ApiPublicCloudEndpointRoute
   ApiPublicDesktopAiRoute: typeof ApiPublicDesktopAiRoute
   ApiPublicDesktopChargeRoute: typeof ApiPublicDesktopChargeRoute
+  ApiPublicDesktopVoiceRoute: typeof ApiPublicDesktopVoiceRoute
   ApiPublicLiveSweepRoute: typeof ApiPublicLiveSweepRoute
   ApiPublicSebpayWebhookRoute: typeof ApiPublicSebpayWebhookRoute
   ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
@@ -657,6 +670,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDesktopChargeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/desktop-voice': {
+      id: '/api/public/desktop-voice'
+      path: '/api/public/desktop-voice'
+      fullPath: '/api/public/desktop-voice'
+      preLoaderRoute: typeof ApiPublicDesktopVoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/live-sweep': {
       id: '/api/public/live-sweep'
       path: '/api/public/live-sweep'
@@ -752,6 +772,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCloudEndpointRoute: ApiPublicCloudEndpointRoute,
   ApiPublicDesktopAiRoute: ApiPublicDesktopAiRoute,
   ApiPublicDesktopChargeRoute: ApiPublicDesktopChargeRoute,
+  ApiPublicDesktopVoiceRoute: ApiPublicDesktopVoiceRoute,
   ApiPublicLiveSweepRoute: ApiPublicLiveSweepRoute,
   ApiPublicSebpayWebhookRoute: ApiPublicSebpayWebhookRoute,
   ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,

@@ -87,8 +87,10 @@ export type LiveRow = {
   close_reason: string | null; billed_seconds: number | null; settled_at: string | null;
   /** Fixed when the call opens; rows written before the voice mode existed have none and count as visual. */
   mode?: SwapMode | null;
+  /** Translated-voice session opened for this call, closed with it. */
+  voice_session?: string | null;
 };
-export type LivePatch = Partial<Pick<LiveRow, 'client_secret' | 'ended_at' | 'close_reason' | 'billed_seconds' | 'settled_at'>>;
+export type LivePatch = Partial<Pick<LiveRow, 'client_secret' | 'ended_at' | 'close_reason' | 'billed_seconds' | 'settled_at' | 'voice_session'>>;
 export type Debit = 'ok' | 'insufficient' | 'failed';
 export type LiveDeps = {
   now(): number;
@@ -103,6 +105,8 @@ export type LiveDeps = {
   insert(userId: string, sessionId: string, live: LiveTicket, mode: SwapMode): Promise<boolean>;
   update(liveId: string, patch: LivePatch): Promise<void>;
   debit(userId: string, points: number, reference: string): Promise<Debit>;
+  /** Ends the translated voice of a call at its provider; true when it is gone. */
+  revokeVoice(sessionId: string): Promise<boolean>;
 };
 
 /** Points still owed for a finished call: seconds the provider billed beyond what was paid, minus the start-up grace. */
@@ -120,6 +124,8 @@ const settleRef = (liveId: string) => `vidu:settle:${liveId}`;
 /** Ends a call at the provider if needed, then settles it against the provider's own bill. */
 export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 'unpaid' | 'pending'> {
   const ended = row.ended_at ?? iso(d.now());
+  // The voice is billed to the owner by the minute: it never outlives the call, whatever happens to the video side.
+  if (row.voice_session && (await d.revokeVoice(row.voice_session))) await d.update(row.live_id, { voice_session: null });
   let s = await d.state(row.live_id);
   if (s?.status !== 'ended') {
     if (row.client_secret) await d.hangup(row.live_id, row.conn_id, row.client_secret);

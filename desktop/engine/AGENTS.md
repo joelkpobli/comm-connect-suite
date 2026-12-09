@@ -1,0 +1,8 @@
+# Windows engine
+- weechat_voice.py sends the default microphone to the translation and plays the result only into VB-CABLE's "CABLE Input"; it refuses to start without that device, because any other output would leak the untranslated microphone or play the voice on speakers.
+- A voice-mode call that loses its voice is stopped (run_voice sets the call's stop event): the voice rate is never charged without the voice.
+- Desktop account linking lives in desktop/engine/weechat_account.py: password sign-in with the public anon key only, refresh token stored in %APPDATA%/Weechat, balances read via owner-scoped RPCs; never ship secret keys in the desktop app.
+- Windows app auto-updates at startup via weechat_updater: compares the build number baked in at CI with version.txt published next to Weechat-Setup.exe, then runs the installer silently; users never reinstall manually.
+- Windows Google sign-in uses Supabase PKCE with a loopback redirect on 127.0.0.1:53682 (desktop/engine/weechat_account.py); the app gets its own session instead of reusing the browser's refresh token, which would trigger reuse revocation.
+- The Windows app passes every authenticated call through weechat_account.fresh (via WeechatApp.live), which renews the hour-long access token before expiry; an app left open must never show an expired-session error at call start.
+- The Windows app carries Swap Live video through weechat_vidu.py: a local Edge/Chrome app window runs the provider's web RTC client and returns avatar frames over a loopback WebSocket to the virtual camera. Debit starts only from on_live (first avatar frame in Weechat Camera), each session owns its meter stop, and the microphone is never published.

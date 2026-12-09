@@ -12,11 +12,11 @@ const avatar = 'A'.repeat(2000);
 const call = { sessionId: sid, engine: 'vidu', avatar };
 const post = (body: unknown, auth = 'Bearer t') => route.server.handlers.POST({ request: new Request('https://www.weechat.online/api/public/cloud-endpoint', { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
 const live = { liveId: 'L', connId: 'c', clientSecret: 's', renderUid: 'r', rtc: { appId: 'a', channelId: 'ch', userId: 'u', token: 't', expiresAt: 1 } };
-let balance = 500;
+let balance = 500; let admin = true;
 beforeEach(() => {
-  vi.clearAllMocks(); balance = 500; process.env['VIDU_API_KEY'] = 'test';
+  vi.clearAllMocks(); balance = 500; admin = true; process.env['VIDU_API_KEY'] = 'test';
   user.mockResolvedValue({ data: { user: { id: 'owner', app_metadata: { camera_license: true } } }, error: null });
-  rpc.mockImplementation(async (name: string) => ({ data: name === 'gpu_credit_balance' ? balance : null, error: null }));
+  rpc.mockImplementation(async (name: string) => ({ data: name === 'gpu_credit_balance' ? balance : name === 'has_role' ? admin : null, error: null }));
   start.mockResolvedValue({ status: 'ready', live });
 });
 describe('Swap Live session request', () => {
@@ -58,6 +58,13 @@ describe('Swap Live session request', () => {
     balance = 50;
     expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
     expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice');
+  });
+  it('keeps the voice mode closed to ordinary accounts until it has been validated', async () => {
+    admin = false;
+    const r = await post({ ...call, mode: 'voice' });
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ error: 'voice_unavailable', status: 'unavailable' });
+    expect(start).not.toHaveBeenCalled();
   });
   it('asks Windows builds made for the former video servers to update, without opening a session', async () => {
     for (const old of [{}, { sessionId: sid }, { sessionId: sid, action: 'start' }]) {

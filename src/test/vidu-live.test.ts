@@ -6,7 +6,7 @@ const ticket = (id: string): LiveTicket => ({ liveId: id, connId: 'c', clientSec
 const row = (p: Partial<LiveRow> = {}): LiveRow => ({ live_id: 'L1', user_id: 'owner', session_id: 'sid', conn_id: 'c', client_secret: 's', created_at: new Date(T0).toISOString(), last_paid_at: null, paid_seconds: 0, ended_at: null, close_reason: null, billed_seconds: null, settled_at: null, ...p });
 
 function world(rows: LiveRow[], states: Record<string, LiveState>, debit: Debit = 'ok') {
-  const log = { hangups: [] as string[], debits: [] as { points: number; reference: string }[], created: 0 };
+  const log = { hangups: [] as string[], debits: [] as { points: number; reference: string }[], created: 0, revoked: [] as string[] };
   let now = T0;
   const deps: LiveDeps = {
     now: () => now, newConnId: () => 'c',
@@ -17,6 +17,7 @@ function world(rows: LiveRow[], states: Record<string, LiveState>, debit: Debit 
     unpaid: async (u) => rows.filter(r => r.user_id === u && r.close_reason === 'unpaid'),
     insert: async (userId, sessionId, live) => { rows.push(row({ live_id: live.liveId, user_id: userId, session_id: sessionId })); return true; },
     update: async (id, patch) => { Object.assign(rows.find(r => r.live_id === id) ?? {}, patch); },
+    revokeVoice: async (id) => { log.revoked.push(id); return true; },
     debit: async (_u, points, reference) => { if (debit === 'ok') log.debits.push({ points, reference }); return debit; },
   };
   return { deps, log, rows, at: (seconds: number) => { now = T0 + seconds * 1000; } };
@@ -49,6 +50,13 @@ describe('Swap Live call tracking', () => {
     expect(w.rows[0]).toMatchObject({ billed_seconds: 30, client_secret: null });
     expect(w.rows[0]?.settled_at).not.toBeNull();
     expect(w.rows[1]?.settled_at).toBeNull();
+  });
+  it('closes the translated voice with the call and settles its unpaid seconds at 5 points per second', async () => {
+    const w = world([row({ paid_seconds: 10, mode: 'voice', voice_session: 'V1' })], { L1: { status: 'ended', billedSeconds: 155, closeReason: 'timeout' } });
+    expect(await closeLive(w.deps, w.rows[0]!)).toBe('settled');
+    expect(w.log.revoked).toEqual(['V1']);
+    expect(w.rows[0]?.voice_session).toBeNull();
+    expect(w.log.debits).toEqual([{ points: 500, reference: 'vidu:settle:L1' }]);
   });
   it('debits the unpaid seconds once, under a reference tied to the call', async () => {
     const w = world([row({ paid_seconds: 10 })], { L1: { status: 'ended', billedSeconds: 155, closeReason: 'timeout' } });

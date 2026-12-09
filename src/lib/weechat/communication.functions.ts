@@ -89,16 +89,10 @@ export const palabraSession = createServerFn({ method: 'POST' }).middleware([req
   if (paid.error || !paid.data) return { ok: false as const, error: 'not_paid' };
   const key = process.env['PALABRA_API_KEY'];
   if (!key) return { ok: false as const, error: 'missing_provider_key' };
-  let res: Response;
-  try {
-    res = await fetch('https://api.palabra.ai/session-storage/session', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: {} }) });
-  } catch { return { ok: false as const, error: 'provider_unreachable' }; }
-  if (!res.ok) { console.error(`palabra session [${res.status}]`); return { ok: false as const, error: 'provider_rejected' }; }
-  const j = (await res.json().catch(() => null)) as { data?: { publisher?: string; ws_url?: string; id?: string } } | null;
-  const token = j?.data?.publisher;
-  if (!token) return { ok: false as const, error: 'invalid_response' };
-  const wsUrl = j?.data?.ws_url ?? `wss://streaming.palabra.ai/streaming-api/${crypto.randomUUID()}/v1/speech-to-speech/stream`;
-  return { ok: true as const, token, wsUrl };
+  const { createPalabraSession } = await import('./palabra.server');
+  const made = await createPalabraSession(key);
+  if (!made.ok) return { ok: false as const, error: made.error };
+  return { ok: true as const, token: made.token, wsUrl: made.wsUrl };
 });
 
 export const palabraStatus = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async () => ({ configured: Boolean(process.env['PALABRA_API_KEY']) }));

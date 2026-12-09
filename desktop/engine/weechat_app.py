@@ -41,6 +41,7 @@ import weechat_studio
 import weechat_audio
 import weechat_swap
 import weechat_account
+import weechat_voice
 import weechat_updater
 import webbrowser
 import uuid
@@ -48,6 +49,7 @@ import uuid
 BG, PANEL, FG, MUTED, ACCENT, OK, WARN = "#0b1530", "#13214a", "#e6ecff", "#9fb3e6", "#2f6bff", "#2ecc71", "#ffd27a"
 FONT = "Segoe UI"
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
+LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 
 
 def btn(parent, text, cmd, **kw):
@@ -142,6 +144,30 @@ class App:
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
                              wraplength=360, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
+        # Deux modes, même solde de points : l'avatar seul, ou l'avatar avec la voix traduite.
+        self.mode = tk.StringVar(value="visual")
+        for value, text in (("visual", "Swap Live Visuel · 2 points/s"),
+                            ("voice", "Swap Live Voix & Traduction · 5 points/s")):
+            tk.Radiobutton(live, text=text, value=value, variable=self.mode, command=self.show_voice, bg=PANEL, fg=FG,
+                           selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
+                           anchor="w").pack(fill="x", padx=10)
+        self.voice_box = tk.Frame(live, bg=PANEL)
+        names = list(weechat_voice.LANGUAGES.values())
+        boxes = []
+        for text, values, first in (("Voix de l'avatar", list(weechat_voice.VOICES), next(iter(weechat_voice.VOICES))),
+                                    ("Je parle", names, weechat_voice.LANGUAGES["fr"]),
+                                    ("L'autre entend", names, weechat_voice.LANGUAGES["en"])):
+            r = tk.Frame(self.voice_box, bg=PANEL)
+            r.pack(fill="x", pady=2)
+            lbl(r, text, fg=MUTED).pack(side="left")
+            box = ttk.Combobox(r, values=values, state="readonly", width=20)
+            box.set(first)
+            box.pack(side="right")
+            boxes.append(box)
+        self.voice, self.speak, self.hear = boxes
+        lbl(self.voice_box, "Dans votre application d'appel, choisissez le micro « CABLE Output » : votre interlocuteur "
+                            "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=340,
+            justify="left").pack(anchor="w", pady=(2, 0))
         self.btn = btn(live, "2. Démarrer le Swap Live", self.toggle, bg=OK)
         self.btn.pack(fill="x", padx=10, pady=4)
 
@@ -295,6 +321,26 @@ class App:
             pass
         self.root.after(0, lambda: self.status.config(text=msg))
 
+    def show_voice(self):
+        """Les réglages de voix n'apparaissent que dans le mode Voix & Traduction."""
+        if self.mode.get() == "voice":
+            self.voice_box.pack(fill="x", padx=10, pady=4, before=self.btn)
+        else:
+            self.voice_box.pack_forget()
+
+    def voice_choice(self):
+        """Réglages du mode Voix & Traduction : (langue parlée, langue entendue, voix), ou None s'ils sont incomplets."""
+        codes = {name: code for code, name in weechat_voice.LANGUAGES.items()}
+        source, target = codes.get(self.speak.get()), codes.get(self.hear.get())
+        if not source or not target or source == target:
+            messagebox.showwarning("Weechat", "Choisissez deux langues différentes : celle que vous parlez et celle "
+                                              "que votre interlocuteur entend.")
+            return None
+        if weechat_voice.cable_output() is None:
+            messagebox.showwarning("Weechat", weechat_voice.CABLE_MISSING)
+            return None
+        return source, target, weechat_voice.VOICES[self.voice.get()]
+
     def pick(self):
         path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
         if path:
@@ -324,7 +370,7 @@ class App:
             return False
         return True
 
-    def meter(self, service, stop):
+    def meter(self, service, stop, floor=LOW_POINTS):
         """Débite un bloc de 10 s avant chaque période ; arrête la diffusion si refusé.
         `stop` est l'événement propre à cette session : il est levé dès que le
         moteur s'arrête (clic, erreur ou fin), donc aucun débit sans diffusion."""
@@ -350,7 +396,7 @@ class App:
                 break
             self.root.after(0, self.load_balances)
             # Alerte préventive : moins d'environ 60 s d'appel restantes (120 points).
-            threshold = 60 if service == "studio_diffusion" and getattr(self, "studio_enabled", False) else LOW_POINTS
+            threshold = 60 if service == "studio_diffusion" and getattr(self, "studio_enabled", False) else floor
             low = bal is not None and int(bal) < threshold
             if low and not warned:
                 warned = True
@@ -377,8 +423,46 @@ class App:
         self.stop = threading.Event()
         return self.stop
 
-    def start_meter(self, service, stop):
-        threading.Thread(target=self.meter, args=(service, stop), daemon=True).start()
+    def start_meter(self, service, stop, floor=LOW_POINTS):
+        threading.Thread(target=self.meter, args=(service, stop, floor), daemon=True).start()
+
+    def start_call(self, call, voice):
+        """Première image d'avatar reçue : le débit démarre, puis la voix traduite si ce mode est choisi."""
+        self.start_meter("swap_live", call, LOW_VOICE_POINTS if voice else LOW_POINTS)
+        if voice:
+            threading.Thread(target=self.run_voice, args=(call, voice), daemon=True).start()
+
+    VOICE_STOPPED = "La voix traduite s'est interrompue : appel arrêté, le débit des points est stoppé."
+
+    def run_voice(self, call, voice):
+        """Voix traduite d'un appel. Sans elle, l'appel est arrêté : jamais de tarif voix sans voix."""
+        import asyncio
+        source, target, voice_id = voice
+        ticket = None
+        for _ in range(8):  # l'accès n'est remis qu'une fois le premier bloc de l'appel payé
+            if call.is_set():
+                return
+            try:
+                ticket = weechat_account.voice_session(self.live())
+                break
+            except weechat_account.ChargeError as exc:
+                if exc.code != "not_in_call":
+                    break
+                call.wait(2)
+        message = self.VOICE_STOPPED
+        if ticket and ticket.get("ok"):
+            try:
+                asyncio.run(weechat_voice.run(
+                    ticket, source, target, voice_id, call,
+                    on_text=lambda kind, text: kind == "heard" and self.log("Votre interlocuteur entend : " + text),
+                    on_ready=lambda: self.log("Voix traduite active : parlez, votre interlocuteur vous entend dans sa langue.")))
+            except weechat_voice.VoiceError as exc:
+                message = f"{exc} Appel arrêté, le débit des points est stoppé."
+            except Exception:
+                pass
+        if not call.is_set():
+            call.set()
+            self.log(message)
 
     def busy(self):
         return self.worker is not None and self.worker.is_alive()
@@ -478,14 +562,15 @@ class App:
         "busy": "Toutes les lignes vidéo sont occupées : réessayez dans une minute. Aucun point n'a été débité.",
         "avatar": "Cette photo d'avatar a été refusée : choisissez un portrait net, d'une seule personne.",
         "offline": "Connexion Internet indisponible : démarrage annulé, aucun point débité.",
+        "voice_unavailable": "Le mode Voix & Traduction n'est pas encore ouvert sur votre compte. Choisissez Swap Live Visuel. Aucun point n'a été débité.",
     }
     CLOUD_UNAVAILABLE = "Le Swap Live est momentanément indisponible. Réessayez dans quelques minutes, aucun point n'a été débité."
     RENEW_AFTER = 600  # un appel coupé par le service après ce délai est rouvert tout seul
 
-    def open_live(self, sid, avatar):
+    def open_live(self, sid, avatar, mode="visual"):
         """Demande au site d'ouvrir la session vidéo de ce compte. Aucun point n'est débité ici."""
         try:
-            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar)
+            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar, mode=mode)
         except weechat_account.ChargeError as exc:
             self.log(self.CLOUD_REFUSED.get(exc.code, self.CLOUD_UNAVAILABLE))
             return None
@@ -504,6 +589,12 @@ class App:
         threading.Thread(target=job, daemon=True).start()
 
     def toggle_cloud(self):
+        voice = None
+        if self.mode.get() == "voice":
+            voice = self.voice_choice()
+            if not voice:
+                return
+        mode = "voice" if voice else "visual"
         stop = self.new_session()
         self.log("Connexion au Swap Live… (environ 10 à 20 secondes, aucun point débité avant l'image)")
         self.btn.config(text="Arrêter")
@@ -517,7 +608,7 @@ class App:
                 import weechat_cloud, weechat_vidu
                 avatar = weechat_cloud.encode_avatar(avatar_file)
                 while not stop.is_set():
-                    live = self.open_live(sid, avatar)
+                    live = self.open_live(sid, avatar, mode)
                     if not live:
                         break
                     opened = True
@@ -530,7 +621,7 @@ class App:
                     try:
                         # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
                         outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
-                                                               on_live=lambda c=call: self.start_meter("swap_live", c)))
+                                                               on_live=lambda c=call: self.start_call(c, voice)))
                     finally:
                         halted = call.is_set()
                         call.set()

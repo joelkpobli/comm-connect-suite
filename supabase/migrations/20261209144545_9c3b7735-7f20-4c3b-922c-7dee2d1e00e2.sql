@@ -1,0 +1,1 @@
+ALTER TABLE public.vidu_lives ADD COLUMN IF NOT EXISTS voice_session text;

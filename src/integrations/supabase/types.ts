@@ -499,6 +499,7 @@ export type Database = {
           session_id: string
           settled_at: string | null
           user_id: string
+          voice_session: string | null
         }
         ComputedFields: never
         Insert: {
@@ -515,6 +516,7 @@ export type Database = {
           session_id: string
           settled_at?: string | null
           user_id: string
+          voice_session?: string | null
         }
         Update: {
           billed_seconds?: number | null
@@ -530,6 +532,7 @@ export type Database = {
           session_id?: string
           settled_at?: string | null
           user_id?: string
+          voice_session?: string | null
         }
         Relationships: []
       }
