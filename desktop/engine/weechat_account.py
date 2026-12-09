@@ -212,18 +212,22 @@ def charge_block(session, service, session_id, block):
         raise ChargeError("offline")
 
 
-def cloud_session(session, session_id, action="start"):
-    """Demande (ou libère) une ligne vidéo auprès de Weechat.
+def cloud_session(session, session_id, action="start", avatar=None):
+    """Ouvre (ou libère) la session Swap Live du compte auprès de Weechat.
 
-    Renvoie {status, phase, url, position}. Aucun point n'est débité par cet appel.
+    `avatar` : portrait JPEG en base64. Renvoie {status, live} ; `live` contient les accès de courte
+    durée de cet appel uniquement. Aucun point n'est débité par cet appel.
     Lève ChargeError si le compte ne peut pas démarrer (licence, solde, session, réseau).
     """
-    body = json.dumps({"sessionId": session_id, "action": action}).encode()
+    payload = {"sessionId": session_id, "action": action}
+    if action == "start":
+        payload.update({"engine": "vidu", "avatar": avatar})
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(SITE + "/api/public/cloud-endpoint", data=body, method="POST",
                                  headers={"Content-Type": "application/json",
                                           "Authorization": f"Bearer {session['access_token']}"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         try:

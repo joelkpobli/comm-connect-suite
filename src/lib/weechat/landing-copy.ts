@@ -146,7 +146,7 @@ const fr = {
   faq: [
     ['Comment fonctionnent les points ?', 'Vous achetez des points prépayés, consommés selon vos actions : 2 points par seconde de Swap Live ou de Restyle, 2 points par photo. Les points ne correspondent pas à des minutes d’appel.'],
     ['Comment utiliser Weechat sur WhatsApp, Zoom ou Discord ?', 'Weechat se présente comme une caméra et un micro virtuels que vous sélectionnez dans votre application d’appel.'],
-    ['Faut-il un ordinateur puissant ou une carte graphique (GPU) ?', 'Le Swap Live Windows est calculé sur votre PC. Les performances dépendent du matériel ; aucune fluidité n’est garantie sans test.'],
+    ['Faut-il un ordinateur puissant ou une carte graphique (GPU) ?', 'Non. Le Swap Live est calculé en ligne : une carte graphique n’est pas nécessaire. Il faut une connexion Internet stable ; la fluidité dépend de votre connexion.'],
     ['Puis-je utiliser Weechat sur mon téléphone ?', 'Le Studio fonctionne dans le navigateur mobile pour les essais.'],
     ['Est-ce que Weechat est disponible sur Mac ?', 'Le module caméra virtuelle vise d’abord Windows. Une version Mac est à l’étude, sans date confirmée.'],
     ['Que se passe-t-il si je n’ai plus de points en plein live ?', 'Le live s’arrête proprement à la fin de vos points. Rechargez en quelques secondes par Mobile Money ou carte pour continuer.'],
@@ -207,7 +207,7 @@ const en: typeof fr = {
   faq: [
     ['How do points work?', 'You buy prepaid points consumed by your actions: 2 points per second of Swap Live or Restyle, 2 points per photo. Points are not call minutes.'],
     ['How do I use Weechat on WhatsApp, Zoom or Discord?', 'Weechat appears as a virtual camera and microphone that you select in your calling app.'],
-    ['Do I need a powerful computer or a GPU?', 'Windows Swap Live runs on your PC. Performance depends on hardware; no frame rate is guaranteed without testing.'],
+    ['Do I need a powerful computer or a GPU?', 'No. Swap Live is computed online, so no graphics card is needed. You need a stable Internet connection; smoothness depends on your connection.'],
     ['Can I use Weechat on my phone?', 'The Studio works in a mobile browser for trials.'],
     ['Is Weechat available on Mac?', 'The virtual camera module targets Windows first. A Mac version is under consideration, with no confirmed date.'],
     ['What happens if I run out of points during a live?', 'The live stops cleanly when your points run out. Top up in seconds by Mobile Money or card to continue.'],

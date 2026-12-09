@@ -1,22 +1,26 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { DEFAULT_POD_ID, podUrl } from '@/lib/weechat/runpod.server';
-import { releaseSession, requestSession, type PoolRpc } from '@/lib/weechat/gpu-pool.server';
-import { fixedPods as pods, poolDeps } from '@/lib/weechat/gpu-pool-deps.server';
 import { desktopBlockCost } from '@/lib/weechat/desktop-billing';
+import { releaseLive, startLive } from '@/lib/weechat/vidu.server';
+import { liveDeps } from '@/lib/weechat/vidu-deps.server';
 
-// GET (public, read-only): default gateway address for old Windows builds, no user data.
-// POST (signed-in Weechat users only): asks the pool for a video line, or releases it.
-// Nothing is debited here: billing starts in desktop-charge once the call really runs.
-const gatewayUrl = () => (process.env['WEECHAT_CLOUD_URL'] || podUrl(pods()[0] ?? DEFAULT_POD_ID)).replace(/\/+$/, '');
+// POST (signed-in Weechat users only): opens the caller's own Swap Live video session, or releases it.
+// Nothing is debited here: billing starts in desktop-charge once the avatar picture really reaches the camera.
+// The provider key stays on the server; the app only receives the short-lived credentials of its own call.
 const noStore = { 'Cache-Control': 'no-store' };
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: noStore });
-const Body = z.object({ sessionId: z.string().uuid().optional(), action: z.enum(['start', 'release']).optional() });
+const MAX_AVATAR = 4 * 1024 * 1024; // base64 characters of the JPEG portrait
+const Body = z.object({
+  sessionId: z.string().uuid().optional(),
+  action: z.enum(['start', 'release']).optional(),
+  engine: z.literal('vidu').optional(),
+  avatar: z.string().min(1000).max(MAX_AVATAR).regex(/^[A-Za-z0-9+/=]+$/).optional(),
+});
+const REFUSED: Record<string, number> = { insufficient: 402, busy: 429, avatar: 422, provider_balance: 503, failed: 502 };
 
 export const Route = createFileRoute('/api/public/cloud-endpoint')({
   server: {
     handlers: {
-      GET: async () => json({ url: gatewayUrl() }),
       POST: async ({ request }) => {
         const token = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
         if (!token) return json({ error: 'unauthorized' }, 401);
@@ -26,24 +30,22 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         const { data, error } = await supabaseAdmin.auth.getUser(token);
         if (error || !data.user) return json({ error: 'unauthorized' }, 401);
         const user = data.user;
-        const key = process.env['RUNPOD_API_KEY'];
+        const key = process.env['VIDU_API_KEY'];
         if (!key) return json({ error: 'not_configured', status: 'unavailable' }, 503);
-        const rpc = ((name, args) => (supabaseAdmin as unknown as { rpc: PoolRpc }).rpc(name, args)) as PoolRpc;
-        const deps = poolDeps(key, rpc);
+        const deps = liveDeps(key, supabaseAdmin);
         if (parsed.data.action === 'release') {
-          await releaseSession(deps, user.id, parsed.data.sessionId ?? null);
+          await releaseLive(deps, user.id);
           return json({ ok: true });
         }
-        // Builds that send no session id ask once and never poll again: their call can never be served, so no
-        // server is started (it would be paid for nothing) and the app is told to update.
-        if (!parsed.data.sessionId) return json({ error: 'update_required', status: 'unavailable' }, 426);
+        // Earlier Windows builds speak to video servers that no longer exist: they are told to update, nothing is opened.
+        if (parsed.data.engine !== 'vidu' || !parsed.data.sessionId || !parsed.data.avatar) return json({ error: 'update_required', status: 'unavailable' }, 426);
         if (!user.app_metadata?.['camera_license']) return json({ error: 'license_required' }, 403);
-        await rpc('expire_balances', { p_user_id: user.id });
-        const bal = await rpc('gpu_credit_balance', { p_user_id: user.id });
+        await supabaseAdmin.rpc('expire_balances', { p_user_id: user.id });
+        const bal = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> }).rpc('gpu_credit_balance', { p_user_id: user.id });
         if (bal.error || Number(bal.data ?? 0) < desktopBlockCost('swap_live')) return json({ error: bal.error ? 'failed' : 'insufficient' }, bal.error ? 500 : 402);
-        const sessionId = parsed.data.sessionId;
-        const reply = await requestSession(deps, user.id, sessionId);
-        return json({ ...reply, url: reply.url ?? gatewayUrl(), sessionId });
+        const reply = await startLive(deps, user.id, parsed.data.sessionId, `data:image/jpeg;base64,${parsed.data.avatar}`);
+        if (reply.status === 'refused') return json({ error: reply.error, status: 'unavailable' }, REFUSED[reply.error] ?? 502);
+        return json({ status: 'ready', engine: 'vidu', sessionId: parsed.data.sessionId, live: reply.live });
       },
     },
   },

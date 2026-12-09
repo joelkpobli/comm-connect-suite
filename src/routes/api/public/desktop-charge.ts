@@ -48,14 +48,15 @@ export const Route = createFileRoute('/api/public/desktop-charge')({
           p_reason: `${label} — ${from}-${from + BLOCK_SECONDS} s`,
           p_reference: `desktop:${service}:${user.id}:${input.sessionId}:${input.block}`,
         });
-        const { data: rows } = await supabaseAdmin.from('credit_transactions').select('amount').eq('user_id', user.id);
-        const balance = (rows ?? []).reduce((s, r) => s + Number(r.amount), 0);
+        // Same server-side total as the one that admits a call, so the low-balance warning cannot drift from it.
+        const total = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown }> }).rpc('gpu_credit_balance', { p_user_id: user.id });
+        const balance = Number(total.data ?? 0);
         const { maybeSendLowBalance } = await import('@/lib/weechat/low-balance.server');
         await maybeSendLowBalance('swap_live', user.id, balance, user.email);
-        // A paid block proves the call is alive: keeps its video line and its worker reserved.
+        // A paid block proves the call is alive: the safety pass ends a call that stops paying.
         if (!error && service === 'swap_live') {
-          const beat = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ error: { message: string } | null }> }).rpc('gpu_heartbeat', { p_user_id: user.id });
-          if (beat.error) console.error('gpu_heartbeat', beat.error.message);
+          const beat = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ error: { message: string } | null }> }).rpc('vidu_paid', { p_user_id: user.id, p_seconds: BLOCK_SECONDS });
+          if (beat.error) console.error('vidu_paid', beat.error.message);
         }
         if (error) {
           const insufficient = /insufficient/i.test(error.message);

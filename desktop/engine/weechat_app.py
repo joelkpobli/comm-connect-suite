@@ -470,58 +470,32 @@ class App:
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()
 
-    CLOUD_MSG = {
-        "preparing": "Démarrage du serveur vidéo : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Avatar en direct ».",
-        "connecting": "Serveur vidéo en cours de démarrage : 1 à 6 minutes. Gardez Weechat ouvert, WhatsApp reste vert jusqu'à « Avatar en direct ».",
-        "reconnecting": "Reconnexion en cours…",
-    }
     CLOUD_REFUSED = {
         "license_required": "Licence Weechat Camera requise.",
         "insufficient": "Solde de points insuffisant pour démarrer. Rechargez votre compte Weechat.",
         "unauthorized": "Session expirée : reconnectez-vous.",
         "update_required": "Cette version de Weechat est trop ancienne : fermez puis rouvrez Weechat pour installer la mise à jour.",
+        "busy": "Toutes les lignes vidéo sont occupées : réessayez dans une minute. Aucun point n'a été débité.",
+        "avatar": "Cette photo d'avatar a été refusée : choisissez un portrait net, d'une seule personne.",
+        "offline": "Connexion Internet indisponible : démarrage annulé, aucun point débité.",
     }
+    CLOUD_UNAVAILABLE = "Le Swap Live est momentanément indisponible. Réessayez dans quelques minutes, aucun point n'a été débité."
+    RENEW_AFTER = 600  # un appel coupé par le service après ce délai est rouvert tout seul
 
-    def acquire_cloud(self, sid, stop, limit=900):
-        """Attend une ligne vidéo prête. Aucun point n'est débité pendant l'attente."""
-        t0, last, errors = time.time(), None, 0
-        while not stop.is_set() and time.time() - t0 < limit:
-            try:
-                r = weechat_account.cloud_session(self.live(), sid)
-                errors = 0
-            except weechat_account.ChargeError as exc:
-                if exc.code in self.CLOUD_REFUSED:
-                    self.log(self.CLOUD_REFUSED[exc.code])
-                    return None
-                errors += 1
-                if errors >= 6:
-                    self.log("Connexion Internet instable : démarrage annulé, aucun point débité.")
-                    return None
-                stop.wait(5)
-                continue
-            status, phase = r.get("status"), r.get("phase")
-            if status == "ready" and r.get("url"):
-                self.log("Serveur vidéo prêt : connexion de votre avatar… Aucun point débité avant l'image.")
-                return r["url"]
-            if status in ("unavailable", "ended"):
-                self.log("Erreur temporaire : le studio vidéo n'a pas pu démarrer. Réessayez dans quelques minutes, aucun point n'a été débité.")
-                return None
-            if status == "queued":
-                msg = f"Ressources momentanément occupées : vous êtes n°{r.get('position', 1)} dans la file d'attente."
-            else:
-                msg = self.CLOUD_MSG.get(phase, self.CLOUD_MSG["preparing"])
-            if msg != last:
-                self.log(msg + " Aucun point débité pendant l'attente.")
-                last = msg
-            else:
-                self.log(f"{msg} ({int(time.time() - t0)} s)")
-            stop.wait(5)
-        if not stop.is_set():
-            self.log("Le studio vidéo met trop de temps à démarrer. Réessayez dans quelques minutes, aucun point n'a été débité.")
-        return None
+    def open_live(self, sid, avatar):
+        """Demande au site d'ouvrir la session vidéo de ce compte. Aucun point n'est débité ici."""
+        try:
+            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar)
+        except weechat_account.ChargeError as exc:
+            self.log(self.CLOUD_REFUSED.get(exc.code, self.CLOUD_UNAVAILABLE))
+            return None
+        live = r.get("live") if r.get("status") == "ready" else None
+        if not live:
+            self.log(self.CLOUD_UNAVAILABLE)
+        return live
 
     def release_cloud(self, sid):
-        """Libère la ligne vidéo dès la fin de l'appel pour que le serveur puisse s'éteindre."""
+        """Ferme la session vidéo côté site dès la fin de l'appel : plus rien n'est compté ensuite."""
         def job():
             try:
                 weechat_account.cloud_session(self.live(), sid, action="release")
@@ -531,30 +505,48 @@ class App:
 
     def toggle_cloud(self):
         stop = self.new_session()
-        self.log("Recherche d'une capacité disponible…")
+        self.log("Connexion au Swap Live… (environ 10 à 20 secondes, aucun point débité avant l'image)")
         self.btn.config(text="Arrêter")
-        avatar_file = self.face
+        avatar_file, camera = self.face, self.cam.get()
         sid = str(uuid.uuid4())
 
         def job():
-            managed = not os.environ.get("WEECHAT_CLOUD_URL")
+            opened = False
             try:
-                url = os.environ.get("WEECHAT_CLOUD_URL") or self.acquire_cloud(sid, stop)
-                if not url or stop.is_set():
-                    return
-                # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
                 import asyncio
-                import weechat_cloud
-                asyncio.run(weechat_cloud.run(url, self.live()["access_token"], camera=self.cam.get(),
-                                              log=self.log, stop=stop, avatar_file=avatar_file, on_frame=self.on_frame,
-                                              on_live=lambda: self.start_meter("swap_live", stop)))
+                import weechat_cloud, weechat_vidu
+                avatar = weechat_cloud.encode_avatar(avatar_file)
+                while not stop.is_set():
+                    live = self.open_live(sid, avatar)
+                    if not live:
+                        break
+                    opened = True
+                    if stop.is_set():
+                        break
+                    # Chaque session a son propre arrêt : son compteur s'arrête avec elle, et un débit refusé l'arrête.
+                    call = threading.Event()
+                    threading.Thread(target=lambda c=call: (stop.wait(), c.set()), daemon=True).start()
+                    t0 = time.time()
+                    try:
+                        # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
+                        outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
+                                                               on_live=lambda c=call: self.start_meter("swap_live", c)))
+                    finally:
+                        halted = call.is_set()
+                        call.set()
+                    if outcome != "ended" or halted:
+                        break
+                    if time.time() - t0 < self.RENEW_AFTER:
+                        self.log("Le service vidéo a mis fin à l'appel. Relancez le Swap Live ; le débit des points est stoppé.")
+                        break
+                    self.log("Renouvellement de la liaison vidéo : l'avatar revient dans quelques secondes…")
             except RuntimeError as exc:
                 self.log(str(exc))
-            except Exception as exc:
-                self.log("Service avatar momentanément indisponible, réessayez dans quelques minutes.")
+            except Exception:
+                self.log(self.CLOUD_UNAVAILABLE)
             finally:
                 stop.set()
-                if managed:
+                if opened:
                     self.release_cloud(sid)
                 self.root.after(0, lambda: self.btn.config(text="2. Démarrer le Swap Live"))
         self.worker = threading.Thread(target=job, daemon=True)
@@ -658,7 +650,7 @@ class App:
             return
         if not self.allowed():
             return
-        if self.session:  # compte connecté : moteur GPU Weechat, invisible pour l'utilisateur
+        if self.session:  # compte connecté : Swap Live en ligne, le fournisseur reste invisible pour l'utilisateur
             self.toggle_cloud()
             return
         stop = self.new_session()

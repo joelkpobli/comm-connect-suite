@@ -1,5 +1,5 @@
 // Founder (admin) server functions. Every handler verifies the admin role through the caller's own session first.
-import { palabraLevel, runpodLevel } from './founder-shared';
+import { palabraLevel } from './founder-shared';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
@@ -168,22 +168,9 @@ export const founderProviderHealth = createServerFn({ method: 'GET' }).middlewar
     check('replicate', Boolean(rep), () => fetch('https://api.replicate.com/v1/account', { headers: { Authorization: `Bearer ${rep}` } })),
     palabraHealth(process.env['PALABRA_API_KEY']),
     check('sebpay', Boolean(process.env['SEBPAY_SECRET_KEY'])),
-    runpodHealth(process.env['RUNPOD_API_KEY']),
+    check('vidu', Boolean(process.env['VIDU_API_KEY'])),
   ]);
 });
-
-async function runpodHealth(key: string | undefined) {
-  const base = { name: 'runpod', configured: Boolean(key), httpStatus: null as number | null, ms: null as number | null, balanceUsd: null as number | null, minutesLeft: null as number | null };
-  if (!key) return { ...base, status: 'missing' as const };
-  const t = Date.now();
-  try {
-    const r = await fetch('https://api.runpod.io/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ query: 'query { myself { clientBalance } }' }) });
-    const j = (await r.json().catch(() => null)) as { data?: { myself?: { clientBalance?: number } } } | null;
-    const bal = j?.data?.myself?.clientBalance;
-    if (!r.ok || typeof bal !== 'number') return { ...base, status: 'error' as const, httpStatus: r.status, ms: Date.now() - t };
-    return { ...base, status: runpodLevel(bal), httpStatus: r.status, ms: Date.now() - t, balanceUsd: Math.round(bal * 100) / 100 };
-  } catch { return { ...base, status: 'error' as const, ms: Date.now() - t }; }
-}
 
 /** Palabra exposes remaining translation minutes at GET /billing/balance. */
 async function palabraHealth(key: string | undefined) {

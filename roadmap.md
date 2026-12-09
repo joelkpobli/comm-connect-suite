@@ -25,18 +25,17 @@
 - [x] Contrôle « moteur prêt » : le proxy RunPod répond 403 aux agents Python par défaut ; le contrôle se fait côté serveur avec un agent nommé.
 - [x] Ancien serveur fixe retiré de la sélection par défaut : démarrage obsolète, ressources d'origine conservées et éteintes, utilisation des remplacements.
 - [x] Moteur et dépendances installés sur l'espace partagé ; ONNX Runtime GPU 1.22.0, chargement et animation vérifiés ; serveur neuf prêt en 99 s, suppression autonome après 384 s ; remplacements activés en base.
-- [ ] Essai réel 3-4 appels simultanés avec le vrai moteur et un PC Windows : reporté à plus tard par l’utilisateur, attend ses comptes et PC Windows.
 - [x] Second filet d'arrêt : accès réel 200/401 vérifié sur le site publié ; appel du planificateur réel reçu en production (200), données de test supprimées et planificateur désarmé ; aucun travail permanent quand tout est éteint.
 - [x] Publication demandée, puis nouvelle fonction d'arrêt vérifiée sur www.weechat.online et l'adresse stable du planificateur.
 - [ ] Nouvelle compilation Windows puis auto-update : déclenchement configuré sur les modifications GPU ; livraison du nouvel installateur à confirmer après synchronisation GitHub (dernière version vérifiée : 32).
 - [x] Image figée du moteur vidéo : GitHub #1 réussi, image publique ghcr.io/joelkpobli/weechat-gpu:1 ; essai RunPod réel le 7 décembre 2026, moteur liveportrait_engine prêt après 234 s, serveur temporaire supprimé, coût observé 0,044 $. RUNPOD_FROZEN_IMAGE enregistré avec ce tag précis ; aucune modification des anciens serveurs éteints.
 - [x] Image figée prise en compte sur le site publié : appel Windows réel du 7 décembre 2026 à 20:27 UTC, serveur prêt en environ 4 minutes et session active.
-- [ ] Publier le remplacement automatique d’un serveur resté figé et la priorité au démarrage rapide par l’espace partagé (attend la publication par l’utilisateur) ; le démarrage rapide n’a pas pu être re-mesuré ce soir, aucun GPU libre dans ce centre.
-- [ ] Nouvelle compilation Windows avec le message d’attente « 1 à 6 minutes » : à confirmer après synchronisation GitHub.
 - [x] 520 points rendus au compte fondateur (26 blocs débités le 7 décembre sans image), référence unique.
 - [x] Liaison vidéo par WebSocket et débit à la première image : essai réel le 7 décembre 2026 sur un serveur de l'espace partagé (prêt en 43 s, avatar reçu 2,3 s après, 15 images/s, compte refusé sans débit), coût 0,01 $ ; espace partagé mis à jour avec le nouveau serveur.
-- [ ] Après la compilation GitHub : image serveur n°2 à enregistrer dans RUNPOD_FROZEN_IMAGE (le repli n°1 parle encore l'ancien protocole : appel refusé sans débit) ; essai sur le PC Windows avec WhatsApp à faire par l'utilisateur.
 
-- [ ] Swap Live par Vidu : session créée côté site, appel dans le logiciel Windows, débit à la première image, arrêt de sécurité ; essai réel court autorisé sur les crédits gratuits.
+- [x] Swap Live par Vidu : session ouverte côté site, liaison dans le logiciel Windows, débit à la première image, arrêt de sécurité. Essai réel du 9 décembre 2026 (webcam simulée) : avatar reçu en 8 à 12 s, environ 15 images/s, 25 crédits Vidu facturés pour 17 s de direct ; suivi en base vérifié de bout en bout sans crédit.
+- [ ] Publier le site (active l'ouverture d'appel Vidu et le contrôle de sécurité) : attend l'utilisateur.
+- [ ] Nouvelle compilation Windows puis appel WhatsApp réel sur le PC de l'utilisateur avec Vidu : attend la publication et l'utilisateur.
+- [ ] Durée maximale d'un appel Vidu : non documentée (accès valables 2 h 20) ; à observer sur un long appel.
 - [x] RunPod : les 4 anciens serveurs et les 3 espaces de stockage supprimés à la demande de l'utilisateur (9 décembre 2026).
-- [ ] Retirer l'ancien code RunPod du projet une fois un appel WhatsApp réussi avec Vidu.
+- [x] Ancien code RunPod retiré du projet (serveurs, file d'attente, image figée, carte de l'espace fondateur remplacée par Vidu).

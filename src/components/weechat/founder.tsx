@@ -114,7 +114,7 @@ function MaintenancePanel() {
 
 function useHealth() { const health = useServerFn(founderProviderHealth); return useQuery({ queryKey: ['founder-health'], queryFn: () => health(), refetchInterval: 120_000 }); }
 
-const NAMES: Record<string, string> = { replicate: 'Replicate (Swap Photo, images, photo parlante)', palabra: 'Palabra (traduction vocale)', runpod: 'RunPod (serveur Swap Live)', sebpay: 'SebPay (Mobile Money)' };
+const NAMES: Record<string, string> = { replicate: 'Replicate (Swap Photo, images, photo parlante)', palabra: 'Palabra (traduction vocale)', vidu: 'Vidu (Swap Live en direct)', sebpay: 'SebPay (Mobile Money)' };
 
 /** Founder-wide alert strip: shown above every tab, plus a toast once per new alert. */
 function ProviderAlerts() {

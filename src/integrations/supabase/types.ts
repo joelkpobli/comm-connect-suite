@@ -484,6 +484,52 @@ export type Database = {
         }
         Relationships: []
       }
+      vidu_lives: {
+        Row: {
+          billed_seconds: number | null
+          client_secret: string | null
+          close_reason: string | null
+          conn_id: string
+          created_at: string
+          ended_at: string | null
+          last_paid_at: string | null
+          live_id: string
+          paid_seconds: number
+          session_id: string
+          settled_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          billed_seconds?: number | null
+          client_secret?: string | null
+          close_reason?: string | null
+          conn_id: string
+          created_at?: string
+          ended_at?: string | null
+          last_paid_at?: string | null
+          live_id: string
+          paid_seconds?: number
+          session_id: string
+          settled_at?: string | null
+          user_id: string
+        }
+        Update: {
+          billed_seconds?: number | null
+          client_secret?: string | null
+          close_reason?: string | null
+          conn_id?: string
+          created_at?: string
+          ended_at?: string | null
+          last_paid_at?: string | null
+          live_id?: string
+          paid_seconds?: number
+          session_id?: string
+          settled_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -589,6 +635,11 @@ export type Database = {
         Returns: number
       }
       studio_hours_ready: { Args: Record<PropertyKey, never>; Returns: boolean }
+      vidu_paid: {
+        Args: { p_seconds: number; p_user_id: string }
+        Returns: undefined
+      }
+      vidu_sweep_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"
