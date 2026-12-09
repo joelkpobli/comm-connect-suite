@@ -3,9 +3,11 @@
 Le micro est envoyé au service de traduction en continu ; la voix traduite revient et est jouée dans
 « CABLE Input », que l'application d'appel écoute comme micro (« CABLE Output »). L'interlocuteur entend
 donc la voix choisie dans sa langue, jamais le micro d'origine. Rien n'est enregistré.
+Sous-titres : le son de l'appel (ce que dit l'interlocuteur, lu sur la sortie audio du PC) est traduit en
+texte dans la langue de l'utilisateur ; ce texte n'est qu'affiché.
 L'accès de courte durée vient du site, qui ne le remet que pendant un appel ouvert dans ce mode.
 """
-import asyncio, base64, json, threading
+import asyncio, base64, json, os, re, threading, wave
 
 import aiohttp, numpy as np
 
@@ -28,6 +30,16 @@ LANGUAGES = {
 }
 # Voix proposées par le service : il choisit la meilleure voix aiguë ou grave pour la langue parlée.
 VOICES = {"Voix féminine": "default_high", "Voix masculine": "default_low"}
+MY_VOICE = "Ma voix importée"
+VOICE_ID = re.compile(r"^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$")  # voix importée du compte, remise par le site
+
+# Échantillon d'une voix importée : règles du service (30 s minimum, 10 Mo maximum, une seule personne, sans bruit).
+SAMPLE_TYPES = {".wav": ("wav", "audio/wav"), ".mp3": ("mp3", "audio/mpeg"), ".m4a": ("m4a", "audio/x-m4a"), ".flac": ("flac", "audio/flac")}
+SAMPLE_MAX_BYTES = 10 * 1024 * 1024
+SAMPLE_MIN_SECONDS = 30
+# Langues acceptées pour l'échantillon (identiques à SAMPLE_LANGS côté site).
+SAMPLE_LANGS = ("ar", "bg", "cs", "cy", "da", "de", "el", "en", "es", "fi", "fil", "fr", "he", "hi", "hr", "hu", "id", "it",
+                "ja", "ko", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sv", "ta", "tr", "uk", "vi", "zh")
 
 
 class VoiceError(RuntimeError):
@@ -39,7 +51,7 @@ def set_task(source, target, voice):
         raise VoiceError("Langue non prise en charge.")
     if source == target:
         raise VoiceError("Choisissez deux langues différentes.")
-    if voice not in VOICES.values():
+    if voice not in VOICES.values() and not VOICE_ID.match(str(voice)):
         raise VoiceError("Voix inconnue.")
     return {"message_type": "set_task", "data": {
         "input_stream": {"content_type": "audio", "source": {"type": "ws", "format": "pcm_s16le", "sample_rate": RATE, "channels": 1}},
@@ -78,6 +90,28 @@ def parse(raw):
         if isinstance(text, str) and text.strip():
             return ("said" if kind == "validated_transcription" else "heard", text.strip())
     return None
+
+
+def check_sample(path):
+    """Fichier audio d'une voix à importer -> (type, format) ; lève VoiceError s'il ne peut pas convenir."""
+    kind = SAMPLE_TYPES.get(os.path.splitext(path)[1].lower())
+    if not kind:
+        raise VoiceError("Format non accepté : choisissez un fichier MP3, WAV, M4A ou FLAC.")
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        raise VoiceError("Fichier illisible.")
+    if size > SAMPLE_MAX_BYTES:
+        raise VoiceError("Fichier trop lourd : 10 Mo maximum.")
+    if kind[0] == "wav":
+        try:
+            with wave.open(path) as w:
+                seconds = w.getnframes() / float(w.getframerate() or 1)
+        except (wave.Error, EOFError, OSError):
+            seconds = None  # WAV particulier : le service décidera
+        if seconds is not None and seconds < SAMPLE_MIN_SECONDS:
+            raise VoiceError(f"Enregistrement trop court ({int(seconds)} s) : 30 secondes minimum.")
+    return kind
 
 
 def to_service(block):
@@ -151,6 +185,61 @@ class Microphone:
             self.stream.stop(); self.stream.close()
         except Exception:
             pass
+
+
+class Loopback:
+    """Son joué par le PC (la voix de l'interlocuteur dans l'application d'appel), par blocs de 100 ms.
+
+    La voix traduite de l'utilisateur sort dans « CABLE Input », pas ici : elle n'est donc pas sous-titrée.
+    """
+
+    def __init__(self, loop, queue):
+        import soundcard as sc
+        self.alive = True
+        device = sc.get_microphone(id=str(sc.default_speaker().name), include_loopback=True)
+        put = lambda data: None if queue.full() else queue.put_nowait(data)
+
+        def work():
+            try:
+                with device.recorder(samplerate=DEVICE_RATE, channels=2) as rec:
+                    while self.alive:
+                        data = rec.record(numframes=DEVICE_RATE // 10)
+                        loop.call_soon_threadsafe(put, to_service(mix(data)))
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
+
+    def close(self):
+        self.alive = False
+
+
+def mix(data):
+    """Bloc stéréo en nombres flottants (-1..1) -> mono 16 bits."""
+    a = np.asarray(data, dtype=np.float32)
+    if a.ndim == 2:
+        a = a.mean(axis=1)
+    return (np.clip(a, -1.0, 1.0) * 32767).astype(np.int16)
+
+
+async def captions(ticket, source, target, stop, on_text, feed=None):
+    """Sous-titre en `target` ce qui est dit en `source` dans le son du PC, jusqu'à `stop`.
+
+    Aucune voix n'est jouée : seul le texte traduit est remis à `on_text`. `feed` remplace le son du PC pendant les essais.
+    """
+    loop = asyncio.get_running_loop()
+    queue = feed or asyncio.Queue(maxsize=50)
+    capture = None
+    if feed is None:
+        try:
+            capture = Loopback(loop, queue)
+        except Exception:
+            raise VoiceError("Le son de l'appel ne peut pas être lu sur ce PC : sous-titres indisponibles.")
+    try:
+        return await run(ticket, source, target, VOICES["Voix masculine"], stop,
+                         on_text=lambda kind, text: kind == "heard" and on_text(text), feed=queue, sink=lambda _pcm: None)
+    finally:
+        if capture:
+            capture.close()
 
 
 async def run(ticket, source, target, voice, stop, log=print, on_text=None, on_ready=None, feed=None, sink=None):

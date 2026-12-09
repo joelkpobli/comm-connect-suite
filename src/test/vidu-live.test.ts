@@ -58,6 +58,12 @@ describe('Swap Live call tracking', () => {
     expect(w.rows[0]?.voice_session).toBeNull();
     expect(w.log.debits).toEqual([{ points: 500, reference: 'vidu:settle:L1' }]);
   });
+  it('closes the subtitles of the other person with the call too', async () => {
+    const w = world([row({ paid_seconds: 10, mode: 'voice', voice_session: 'V1', caption_session: 'C1' })], { L1: { status: 'ended', billedSeconds: 10, closeReason: 'user_hangup' } });
+    await closeLive(w.deps, w.rows[0]!);
+    expect(w.log.revoked).toEqual(['V1', 'C1']);
+    expect(w.rows[0]?.caption_session).toBeNull();
+  });
   it('debits the unpaid seconds once, under a reference tied to the call', async () => {
     const w = world([row({ paid_seconds: 10 })], { L1: { status: 'ended', billedSeconds: 155, closeReason: 'timeout' } });
     expect(await closeLive(w.deps, w.rows[0]!)).toBe('settled');

@@ -62,6 +62,57 @@ def lbl(parent, text="", fg=FG, size=10, bold=False, bg=PANEL, **kw):
     return tk.Label(parent, text=text, bg=bg, fg=fg, font=(FONT, size, "bold" if bold else "normal"), **kw)
 
 
+class Subtitles:
+    """Bandeau de sous-titres toujours visible, par-dessus l'application d'appel ; se déplace à la souris."""
+    HIDE_AFTER = 9000
+
+    def __init__(self, root):
+        self.root, self.win, self.label, self.lines, self.timer, self.moved = root, None, None, [], None, False
+
+    def _build(self):
+        w = tk.Toplevel(self.root, bg="black")
+        w.overrideredirect(True)
+        w.attributes("-topmost", True)
+        try:
+            w.attributes("-alpha", 0.86)
+        except tk.TclError:
+            pass
+        self.label = tk.Label(w, bg="black", fg="white", font=(FONT, 15, "bold"), justify="center",
+                              wraplength=int(self.root.winfo_screenwidth() * 0.6), padx=18, pady=10)
+        self.label.pack()
+        grip = {}
+        self.label.bind("<Button-1>", lambda e: grip.update(x=e.x, y=e.y))
+
+        def drag(e):
+            self.moved = True
+            w.geometry(f"+{w.winfo_x() + e.x - grip.get('x', 0)}+{w.winfo_y() + e.y - grip.get('y', 0)}")
+        self.label.bind("<B1-Motion>", drag)
+        self.win = w
+
+    def show(self, text):
+        if self.win is None:
+            self._build()
+        self.lines = (self.lines + [text])[-2:]
+        self.label.config(text="\n".join(self.lines))
+        self.win.deiconify()
+        if not self.moved:
+            self.win.update_idletasks()
+            x = (self.root.winfo_screenwidth() - self.win.winfo_reqwidth()) // 2
+            y = self.root.winfo_screenheight() - self.win.winfo_reqheight() - 90
+            self.win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        if self.timer:
+            self.root.after_cancel(self.timer)
+        self.timer = self.root.after(self.HIDE_AFTER, self.hide)
+
+    def hide(self):
+        if self.timer:
+            self.root.after_cancel(self.timer)
+            self.timer = None
+        self.lines = []
+        if self.win is not None:
+            self.win.withdraw()
+
+
 class App:
     def __init__(self, root):
         self.root = root
@@ -73,6 +124,7 @@ class App:
         self.video = None
         self.session = None
         self.license = False
+        self.subtitles = Subtitles(root)
         root.title("Weechat")
         try:
             root.tk.call("tk", "scaling", root.winfo_fpixels("1i") / 72.0)
@@ -165,6 +217,20 @@ class App:
             box.pack(side="right")
             boxes.append(box)
         self.voice, self.speak, self.hear = boxes
+        r = tk.Frame(self.voice_box, bg=PANEL)
+        r.pack(fill="x", pady=(4, 2))
+        self.import_btn = btn(r, "Importer ma voix…", self.import_voice, bg="#33406a")
+        self.import_btn.config(padx=8, pady=3)
+        self.import_btn.pack(side="left")
+        self.drop_btn = btn(r, "Supprimer", self.drop_voice, bg="#33406a")
+        self.drop_btn.config(padx=8, pady=3)
+        self.own_lbl = lbl(self.voice_box, "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
+                           fg=MUTED, wraplength=340, justify="left")
+        self.own_lbl.pack(anchor="w")
+        self.captions = tk.BooleanVar(value=True)
+        tk.Checkbutton(self.voice_box, text="Sous-titrer ce que dit mon interlocuteur", variable=self.captions, bg=PANEL,
+                       fg=FG, selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
+                       anchor="w").pack(fill="x", pady=(4, 0))
         lbl(self.voice_box, "Dans votre application d'appel, choisissez le micro « CABLE Output » : votre interlocuteur "
                             "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=340,
             justify="left").pack(anchor="w", pady=(2, 0))
@@ -325,6 +391,7 @@ class App:
         """Les réglages de voix n'apparaissent que dans le mode Voix & Traduction."""
         if self.mode.get() == "voice":
             self.voice_box.pack(fill="x", padx=10, pady=4, before=self.btn)
+            self.load_voice()
         else:
             self.voice_box.pack_forget()
 
@@ -339,7 +406,98 @@ class App:
         if weechat_voice.cable_output() is None:
             messagebox.showwarning("Weechat", weechat_voice.CABLE_MISSING)
             return None
-        return source, target, weechat_voice.VOICES[self.voice.get()]
+        # "custom" : la voix importée du compte, remise par le site à l'ouverture de l'appel.
+        return source, target, weechat_voice.VOICES.get(self.voice.get(), "custom"), bool(self.captions.get())
+
+    # ---------- Voix importée ----------
+    VOICE_NOTES = {
+        "none": "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
+        "pending": "Préparation de votre voix… (une à deux minutes)",
+        "ready": "Votre voix importée est prête : choisissez « Ma voix importée » ci-dessus.",
+        "rejected": "Fichier refusé : il faut 30 s minimum, une seule personne et pas de bruit de fond.",
+    }
+    VOICE_ERRORS = {
+        "full": "Toutes les places de voix importées sont prises pour le moment. Réessayez plus tard.",
+        "license_required": "L'import d'une voix est réservé aux comptes avec la licence Weechat Camera.",
+        "unauthorized": "Session expirée : reconnectez-vous.",
+        "offline": "Connexion Internet perdue.",
+        "upload": "L'envoi du fichier a échoué. Réessayez.",
+    }
+
+    def set_voice(self, status, note=None):
+        """Affiche l'état de la voix importée et l'ajoute (ou la retire) de la liste des voix."""
+        names = list(weechat_voice.VOICES) + ([weechat_voice.MY_VOICE] if status == "ready" else [])
+        self.voice.config(values=names)
+        if self.voice.get() not in names:
+            self.voice.set(names[0])
+        self.own_lbl.config(text=note or self.VOICE_NOTES.get(status, self.VOICE_NOTES["none"]),
+                            fg=OK if status == "ready" else WARN if note or status == "rejected" else MUTED)
+        self.import_btn.config(text="Remplacer ma voix…" if status == "ready" else "Importer ma voix…",
+                               state="disabled" if status == "pending" else "normal")
+        if status == "ready":
+            self.drop_btn.pack(side="left", padx=6)
+        else:
+            self.drop_btn.pack_forget()
+
+    def voice_job(self, work):
+        """Lance `work` hors de la fenêtre ; il renvoie l'état de la voix, ou lève ChargeError."""
+        def job():
+            try:
+                status, note = work(), None
+            except weechat_account.ChargeError as exc:
+                status, note = "none", self.VOICE_ERRORS.get(exc.code, "Le service de voix ne répond pas. Réessayez.")
+            except weechat_account.AuthError as exc:
+                status, note = "none", str(exc)
+            self.root.after(0, lambda: self.set_voice(status, note))
+        threading.Thread(target=job, daemon=True).start()
+
+    def load_voice(self):
+        if self.session:
+            self.voice_job(lambda: weechat_account.voice_clone(self.live(), "status").get("status", "none"))
+
+    def import_voice(self):
+        if not self.session:
+            messagebox.showwarning("Weechat", "Connectez-vous à votre compte Weechat pour importer une voix.")
+            return
+        path = filedialog.askopenfilename(filetypes=[("Audio", "*.mp3 *.wav *.m4a *.flac")])
+        if not path:
+            return
+        try:
+            kind, mime = weechat_voice.check_sample(path)
+        except weechat_voice.VoiceError as exc:
+            messagebox.showwarning("Weechat", str(exc))
+            return
+        lang = {name: code for code, name in weechat_voice.LANGUAGES.items()}[self.speak.get()]
+        if lang not in weechat_voice.SAMPLE_LANGS:
+            messagebox.showwarning("Weechat", f"Une voix ne peut pas être importée en {self.speak.get()}. "
+                                              "Choisissez dans « Je parle » la langue parlée dans le fichier.")
+            return
+        if not messagebox.askyesno("Weechat", f"La personne du fichier parle : {self.speak.get()} (réglage « Je parle »).\n\n"
+                                              "Je confirme avoir l'accord de la personne dont j'importe la voix.\n"
+                                              "Cette voix remplacera celle déjà importée sur mon compte."):
+            return
+        self.set_voice("pending", "Envoi du fichier…")
+
+        def work():
+            reply = weechat_account.voice_clone(self.live(), "import", type=kind, lang=lang)
+            weechat_account.upload_sample(reply["upload"], path, mime)
+            self.root.after(0, lambda: self.set_voice("pending"))
+            for _ in range(60):  # la préparation prend d'ordinaire moins d'une minute
+                time.sleep(3)
+                status = weechat_account.voice_clone(self.live(), "status").get("status", "none")
+                if status != "pending":
+                    return status
+            return "pending"
+        self.voice_job(work)
+
+    def drop_voice(self):
+        if not messagebox.askyesno("Weechat", "Supprimer votre voix importée ?"):
+            return
+
+        def work():
+            weechat_account.voice_clone(self.live(), "delete")
+            return "none"
+        self.voice_job(work)
 
     def pick(self):
         path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
@@ -431,30 +589,65 @@ class App:
         self.start_meter("swap_live", call, LOW_VOICE_POINTS if voice else LOW_POINTS)
         if voice:
             threading.Thread(target=self.run_voice, args=(call, voice), daemon=True).start()
+            if voice[3]:
+                threading.Thread(target=self.run_captions, args=(call, voice), daemon=True).start()
+
+    def note(self, msg):
+        """Message à l'écran seulement : les paroles de l'appel ne sont jamais écrites dans un fichier."""
+        self.root.after(0, lambda: self.status.config(text=msg))
+
+    def voice_ticket(self, call, kind):
+        """Accès remis par le site, une fois le premier bloc de l'appel payé ; None s'il est refusé."""
+        for _ in range(8):
+            if call.is_set():
+                return None
+            try:
+                return weechat_account.voice_session(self.live(), kind)
+            except weechat_account.ChargeError as exc:
+                if exc.code != "not_in_call":
+                    return None
+                call.wait(2)
+        return None
+
+    def run_captions(self, call, voice):
+        """Sous-titres de l'interlocuteur : un confort. S'ils tombent, l'appel et la voix continuent."""
+        import asyncio
+        source, target = voice[0], voice[1]
+        call.wait(3)  # la voix d'abord
+        ticket = self.voice_ticket(call, "captions")
+        try:
+            if not ticket or not ticket.get("ok"):
+                raise weechat_voice.VoiceError("Sous-titres indisponibles pour cet appel.")
+            # L'interlocuteur parle la langue qu'il entend ; ses paroles sont affichées dans la langue de l'utilisateur.
+            asyncio.run(weechat_voice.captions(ticket, target, source, call,
+                                               on_text=lambda text: self.root.after(0, lambda: self.subtitles.show(text))))
+        except weechat_voice.VoiceError as exc:
+            if not call.is_set():
+                self.note(f"{exc} L'appel et la voix traduite continuent.")
+        except Exception:
+            pass
+        finally:
+            self.root.after(0, self.subtitles.hide)
 
     VOICE_STOPPED = "La voix traduite s'est interrompue : appel arrêté, le débit des points est stoppé."
 
     def run_voice(self, call, voice):
         """Voix traduite d'un appel. Sans elle, l'appel est arrêté : jamais de tarif voix sans voix."""
         import asyncio
-        source, target, voice_id = voice
-        ticket = None
-        for _ in range(8):  # l'accès n'est remis qu'une fois le premier bloc de l'appel payé
-            if call.is_set():
-                return
-            try:
-                ticket = weechat_account.voice_session(self.live())
-                break
-            except weechat_account.ChargeError as exc:
-                if exc.code != "not_in_call":
-                    break
-                call.wait(2)
+        source, target, voice_id = voice[:3]
+        ticket = self.voice_ticket(call, "voice")
+        if call.is_set():
+            return
         message = self.VOICE_STOPPED
+        if ticket and ticket.get("ok") and voice_id == "custom":
+            voice_id = ticket.get("voice")
+            if not voice_id:
+                ticket, message = None, "Votre voix importée n'est plus disponible : réimportez-la ou choisissez une autre voix. Appel arrêté, le débit des points est stoppé."
         if ticket and ticket.get("ok"):
             try:
                 asyncio.run(weechat_voice.run(
                     ticket, source, target, voice_id, call,
-                    on_text=lambda kind, text: kind == "heard" and self.log("Votre interlocuteur entend : " + text),
+                    on_text=lambda kind, text: kind == "heard" and self.note("Votre interlocuteur entend : " + text),
                     on_ready=lambda: self.log("Voix traduite active : parlez, votre interlocuteur vous entend dans sa langue.")))
             except weechat_voice.VoiceError as exc:
                 message = f"{exc} Appel arrêté, le débit des points est stoppé."

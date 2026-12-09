@@ -8,6 +8,7 @@ import json
 import os
 import threading
 import time
+import uuid
 import urllib.error
 import urllib.request
 
@@ -212,12 +213,14 @@ def charge_block(session, service, session_id, block):
         raise ChargeError("offline")
 
 
-def voice_session(session):
+def voice_session(session, kind="voice"):
     """Accès de courte durée à la voix traduite de l'appel en cours (mode Voix & Traduction).
 
     Refusé ("not_in_call") tant que l'appel n'est pas ouvert dans ce mode et payé. Aucun point débité ici.
+    `kind="captions"` demande l'accès aux sous-titres de l'interlocuteur, aux mêmes conditions.
+    La réponse de la voix porte `voice` : la voix importée du compte si elle est prête, sinon None.
     """
-    req = urllib.request.Request(SITE + "/api/public/desktop-voice", data=b"{}", method="POST",
+    req = urllib.request.Request(SITE + "/api/public/desktop-voice", data=json.dumps({"kind": kind}).encode(), method="POST",
                                  headers={"Content-Type": "application/json",
                                           "Authorization": f"Bearer {session['access_token']}"})
     try:
@@ -231,6 +234,48 @@ def voice_session(session):
         raise ChargeError(j.get("error") or ("unauthorized" if e.code == 401 else "failed"))
     except (urllib.error.URLError, OSError):
         raise ChargeError("offline")
+
+
+def voice_clone(session, action, **fields):
+    """Voix importée du compte : action "import" (type, lang), "status" ou "delete". Lève ChargeError si refusé."""
+    body = json.dumps(dict(fields, action=action)).encode()
+    req = urllib.request.Request(SITE + "/api/public/desktop-voice-clone", data=body, method="POST",
+                                 headers={"Content-Type": "application/json",
+                                          "Authorization": f"Bearer {session['access_token']}"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            j = json.loads(e.read())
+        except Exception:
+            j = {}
+        raise ChargeError(j.get("error") or ("unauthorized" if e.code == 401 else "failed"))
+    except (urllib.error.URLError, OSError):
+        raise ChargeError("offline")
+
+
+def upload_sample(upload, path, mime):
+    """Envoie le fichier audio directement au service de voix (formulaire signé remis par le site).
+
+    Le fichier ne passe pas par Weechat et n'y est pas conservé. Lève ChargeError("upload") si l'envoi échoue.
+    """
+    mark = "weechat" + uuid.uuid4().hex
+    parts = []
+    for name, value in upload["fields"].items():
+        parts.append(f'--{mark}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+    with open(path, "rb") as fh:
+        data = fh.read()
+    parts.append(f'--{mark}\r\nContent-Disposition: form-data; name="file"; filename="voice"\r\n'
+                 f'Content-Type: {mime}\r\n\r\n'.encode() + data + f"\r\n--{mark}--\r\n".encode())
+    req = urllib.request.Request(upload["url"], data=b"".join(parts), method="POST",
+                                 headers={"Content-Type": f"multipart/form-data; boundary={mark}"})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            if r.status >= 300:
+                raise ChargeError("upload")
+    except (urllib.error.URLError, OSError):
+        raise ChargeError("upload")
 
 
 def cloud_session(session, session_id, action="start", avatar=None, mode="visual"):

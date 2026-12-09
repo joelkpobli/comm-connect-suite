@@ -7,3 +7,4 @@ pillow
 aiohttp==3.9.5
 sounddevice==0.4.7
 imageio-ffmpeg==0.5.1
+soundcard==0.4.4

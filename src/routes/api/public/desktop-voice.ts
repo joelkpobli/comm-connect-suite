@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 // POST (signed-in Weechat users only): access to the translated voice of the caller's own Swap Live call.
+// Body { kind: 'captions' } asks instead for the subtitles of what the other person says, under the same conditions.
 // It is refused unless that call is open in the voice mode and currently paid; nothing is debited here,
 // the call's blocks are charged by desktop-charge at the voice rate.
 const noStore = { 'Cache-Control': 'no-store' };
@@ -18,7 +19,8 @@ export const Route = createFileRoute('/api/public/desktop-voice')({
         const key = process.env['PALABRA_API_KEY'];
         if (!key) return json({ ok: false, error: 'not_configured' }, 503);
         const { openVoice, voiceDeps } = await import('@/lib/weechat/voice-live.server');
-        const reply = await openVoice(voiceDeps(key, supabaseAdmin), data.user.id);
+        const body = (await request.json().catch(() => null)) as { kind?: unknown } | null;
+        const reply = await openVoice(voiceDeps(key, supabaseAdmin), data.user.id, body?.kind === 'captions' ? 'captions' : 'voice');
         return json(reply, reply.ok ? 200 : reply.error === 'not_in_call' ? 409 : 502);
       },
     },

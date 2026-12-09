@@ -89,8 +89,10 @@ export type LiveRow = {
   mode?: SwapMode | null;
   /** Translated-voice session opened for this call, closed with it. */
   voice_session?: string | null;
+  /** Subtitles session (what the other person says) opened for this call, closed with it. */
+  caption_session?: string | null;
 };
-export type LivePatch = Partial<Pick<LiveRow, 'client_secret' | 'ended_at' | 'close_reason' | 'billed_seconds' | 'settled_at' | 'voice_session'>>;
+export type LivePatch = Partial<Pick<LiveRow, 'client_secret' | 'ended_at' | 'close_reason' | 'billed_seconds' | 'settled_at' | 'voice_session' | 'caption_session'>>;
 export type Debit = 'ok' | 'insufficient' | 'failed';
 export type LiveDeps = {
   now(): number;
@@ -126,6 +128,7 @@ export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 
   const ended = row.ended_at ?? iso(d.now());
   // The voice is billed to the owner by the minute: it never outlives the call, whatever happens to the video side.
   if (row.voice_session && (await d.revokeVoice(row.voice_session))) await d.update(row.live_id, { voice_session: null });
+  if (row.caption_session && (await d.revokeVoice(row.caption_session))) await d.update(row.live_id, { caption_session: null });
   let s = await d.state(row.live_id);
   if (s?.status !== 'ended') {
     if (row.client_secret) await d.hangup(row.live_id, row.conn_id, row.client_secret);

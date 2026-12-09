@@ -484,9 +484,35 @@ export type Database = {
         }
         Relationships: []
       }
+      user_voices: {
+        Row: {
+          created_at: string
+          last_used_at: string
+          status: string
+          user_id: string
+          voice_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_used_at?: string
+          status?: string
+          user_id: string
+          voice_id: string
+        }
+        Update: {
+          created_at?: string
+          last_used_at?: string
+          status?: string
+          user_id?: string
+          voice_id?: string
+        }
+        Relationships: []
+      }
       vidu_lives: {
         Row: {
           billed_seconds: number | null
+          caption_session: string | null
           client_secret: string | null
           close_reason: string | null
           conn_id: string
@@ -504,6 +530,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           billed_seconds?: number | null
+          caption_session?: string | null
           client_secret?: string | null
           close_reason?: string | null
           conn_id: string
@@ -520,6 +547,7 @@ export type Database = {
         }
         Update: {
           billed_seconds?: number | null
+          caption_session?: string | null
           client_secret?: string | null
           close_reason?: string | null
           conn_id?: string
