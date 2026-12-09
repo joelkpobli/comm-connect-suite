@@ -44,8 +44,8 @@
 - [x] Deux modes Swap Live côté serveur : Visuel 2 points/s, Voix & Traduction 5 points/s ; mode fixé à l'ouverture de l'appel ; tests automatiques verts.
 - [x] Voix traduite : essai réel Palabra du 9 décembre 2026 (phrase française synthétique, pas de micro réel) — FR→DE voix aiguë ≈ 220 Hz, FR→EN voix grave ≈ 103 Hz, voix environ 1 s après la fin de phrase. Fermeture de session par le serveur vérifiée (204).
 - [x] Application Windows : choix du mode, de la voix (féminine/masculine) et des 48 langues ; fenêtre vérifiée sur écran simulé ; micro, « CABLE Input » et WhatsApp non testés (impossible hors Windows).
-- [ ] Essai réel du mode Voix & Traduction sur le PC de l'utilisateur (compte fondateur seulement tant que SWAP_VOICE_AVAILABLE est faux) : attend la publication, la nouvelle version Windows et VB-CABLE.
-- [ ] Ouvrir le mode Voix à tous (SWAP_VOICE_AVAILABLE) et l'annoncer sur le site : attend l'essai réel réussi.
+- [ ] Essai réel du mode Voix & Traduction sur le PC de l'utilisateur : attend la publication, la nouvelle version Windows et VB-CABLE.
+- [x] Mode Voix ouvert à tous les comptes et affiché sur le site (décision de l'utilisateur du 9 décembre 2026, avant l'essai réel sur PC).
 - [ ] Retour traduit (ce que dit l'interlocuteur, en sous-titres dans Weechat) : pas construit ; attend la validation du routage audio sur le PC de l'utilisateur.
 - [ ] Voix importée par l'utilisateur : pas construit ; le compte Palabra actuel autorise 10 voix clonées au total (vérifié le 9 décembre 2026), échantillon de 30 s minimum ; attend une décision de l'utilisateur.
 - [ ] Solde Palabra : 30 minutes restantes le 9 décembre 2026 ; le mode Voix en consomme une par minute d'appel ; recharge = décision de l'utilisateur.

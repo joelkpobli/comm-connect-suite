@@ -8,8 +8,9 @@ export const SWAP_POINTS_PER_SECOND = 2;
 export type SwapMode = 'visual' | 'voice';
 export const SWAP_VOICE_POINTS_PER_SECOND = 5;
 export const swapRate = (mode: SwapMode) => (mode === 'voice' ? SWAP_VOICE_POINTS_PER_SECOND : SWAP_POINTS_PER_SECOND);
-// Stays false until the voice mode has worked in a real call from the Windows app: the site never advertises it before.
-export const SWAP_VOICE_AVAILABLE = false;
+// Open to every account since the owner's decision of 9 Dec 2026. Setting it back to false hides the voice mode on the site
+// and closes it to non-admin accounts at once, e.g. when the voice provider can no longer be paid.
+export const SWAP_VOICE_AVAILABLE = true;
 export type UsageService = 'audio' | 'swap_live';
 export type UsageUnit = 'points' | 'audio_seconds';
 export const MAX_SESSION_BLOCKS = 6 * 360; // 6 h

@@ -59,12 +59,10 @@ describe('Swap Live session request', () => {
     expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
     expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice');
   });
-  it('keeps the voice mode closed to ordinary accounts until it has been validated', async () => {
+  it('opens the voice mode to an ordinary funded account, not only to the owner', async () => {
     admin = false;
-    const r = await post({ ...call, mode: 'voice' });
-    expect(r.status).toBe(403);
-    expect(await r.json()).toEqual({ error: 'voice_unavailable', status: 'unavailable' });
-    expect(start).not.toHaveBeenCalled();
+    expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice');
   });
   it('asks Windows builds made for the former video servers to update, without opening a session', async () => {
     for (const old of [{}, { sessionId: sid }, { sessionId: sid, action: 'start' }]) {

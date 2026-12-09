@@ -54,7 +54,7 @@
 - A cloud-endpoint request without engine=vidu comes from a Windows build made for the removed video servers: answer update_required and open nothing.
 - Swap Live has two modes on one points wallet (usage-meter swapRate); the mode is fixed when cloud-endpoint opens the call, stored on vidu_lives and read from there by desktop-charge and settlement, so a call cannot pay the lower rate for the dearer mode.
 - The voice mode's translated voice comes from Palabra via /api/public/desktop-voice: a session only for an open, paid voice call, recorded on the call and revoked when it closes, because it is billed to the owner by the minute.
-- SWAP_VOICE_AVAILABLE gates public mentions of the voice mode and its use by non-admin accounts; keep it false until a real call validates it.
+- SWAP_VOICE_AVAILABLE is the single switch for public mentions of the voice mode and its use by non-admin accounts; the owner decides its value, so the mode can be closed at once without touching other code.
 - Pack call durations on the site are derived from pack points and mode rates in landing-copy, never typed, so advertised minutes match what is charged.
 
 - Rules for the Windows engine (account linking, token renewal, updater, Google sign-in, video and voice links) live in desktop/engine/AGENTS.md.

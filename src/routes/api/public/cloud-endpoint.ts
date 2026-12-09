@@ -44,7 +44,7 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         if (parsed.data.engine !== 'vidu' || !parsed.data.sessionId || !parsed.data.avatar) return json({ error: 'update_required', status: 'unavailable' }, 426);
         if (!user.app_metadata?.['camera_license']) return json({ error: 'license_required' }, 403);
         const mode = parsed.data.mode ?? 'visual';
-        // Until the voice mode is validated in real calls, only the owner's admin account can open it: nobody else pays for it.
+        // When the voice mode is switched off, only the owner's admin account can open it: nobody else pays for it.
         if (mode === 'voice' && !SWAP_VOICE_AVAILABLE) {
           const role = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> }).rpc('has_role', { _user_id: user.id, _role: 'admin' });
           if (role.error || role.data !== true) return json({ error: 'voice_unavailable', status: 'unavailable' }, 403);

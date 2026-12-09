@@ -562,7 +562,7 @@ class App:
         "busy": "Toutes les lignes vidéo sont occupées : réessayez dans une minute. Aucun point n'a été débité.",
         "avatar": "Cette photo d'avatar a été refusée : choisissez un portrait net, d'une seule personne.",
         "offline": "Connexion Internet indisponible : démarrage annulé, aucun point débité.",
-        "voice_unavailable": "Le mode Voix & Traduction n'est pas encore ouvert sur votre compte. Choisissez Swap Live Visuel. Aucun point n'a été débité.",
+        "voice_unavailable": "Le mode Voix & Traduction est momentanément fermé. Choisissez Swap Live Visuel. Aucun point n'a été débité.",
     }
     CLOUD_UNAVAILABLE = "Le Swap Live est momentanément indisponible. Réessayez dans quelques minutes, aucun point n'a été débité."
     RENEW_AFTER = 600  # un appel coupé par le service après ce délai est rouvert tout seul
