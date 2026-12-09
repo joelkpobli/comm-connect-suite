@@ -494,6 +494,7 @@ export type Database = {
           ended_at: string | null
           last_paid_at: string | null
           live_id: string
+          mode: string
           paid_seconds: number
           session_id: string
           settled_at: string | null
@@ -509,6 +510,7 @@ export type Database = {
           ended_at?: string | null
           last_paid_at?: string | null
           live_id: string
+          mode?: string
           paid_seconds?: number
           session_id: string
           settled_at?: string | null
@@ -523,6 +525,7 @@ export type Database = {
           ended_at?: string | null
           last_paid_at?: string | null
           live_id?: string
+          mode?: string
           paid_seconds?: number
           session_id?: string
           settled_at?: string | null

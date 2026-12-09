@@ -1,4 +1,5 @@
 import { createLive, hangupLive, liveState, type LiveDeps, type LivePatch, type LiveRow } from './vidu.server';
+import type { SwapMode } from './usage-meter';
 
 // Wires the call tracking to the provider and to the server-only table. Kept apart so the rules stay testable.
 type Res<T> = PromiseLike<{ data: T | null; error: { message: string } | null }>;
@@ -38,4 +39,14 @@ export function liveDeps(key: string, admin: unknown): LiveDeps {
       return 'failed';
     },
   };
+}
+
+type ModeQuery = { from(t: 'vidu_lives'): { select(c: string): { eq(c: string, v: string): { is(c: string, v: null): { order(c: string, o: { ascending: boolean }): { limit(n: number): PromiseLike<{ data: { mode?: string | null }[] | null; error: { message: string } | null }> } } } } } };
+/** Mode of the caller's call in progress, as recorded when it was opened; anything else counts as the avatar-only mode. */
+export async function openMode(admin: unknown, userId: string): Promise<SwapMode> {
+  try {
+    const r = await (admin as ModeQuery).from('vidu_lives').select('mode').eq('user_id', userId).is('ended_at', null).order('created_at', { ascending: false }).limit(1);
+    if (r.error) console.error('vidu_lives mode', r.error.message);
+    return r.data?.[0]?.mode === 'voice' ? 'voice' : 'visual';
+  } catch { return 'visual'; }
 }

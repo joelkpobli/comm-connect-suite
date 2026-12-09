@@ -47,9 +47,17 @@ describe('Swap Live session request', () => {
   it('opens the session of a funded licensed user with their portrait and debits nothing', async () => {
     balance = 20;
     const body = await (await post(call)).json();
-    expect(body).toEqual({ status: 'ready', engine: 'vidu', sessionId: sid, live });
-    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`);
+    expect(body).toEqual({ status: 'ready', engine: 'vidu', mode: 'visual', sessionId: sid, live });
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual');
     expect(rpc.mock.calls.some(c => c[0] === 'post_credit_operation')).toBe(false);
+  });
+  it('requires one 10-second block at 5 points per second (50 points) to open a call with the translated voice', async () => {
+    balance = 49;
+    expect((await post({ ...call, mode: 'voice' })).status).toBe(402);
+    expect(start).not.toHaveBeenCalled();
+    balance = 50;
+    expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice');
   });
   it('asks Windows builds made for the former video servers to update, without opening a session', async () => {
     for (const old of [{}, { sessionId: sid }, { sessionId: sid, action: 'start' }]) {

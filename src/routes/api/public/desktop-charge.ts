@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { BLOCK_SECONDS, MAX_SESSION_BLOCKS, type SwapMode } from '@/lib/weechat/usage-meter';
+import { BLOCK_SECONDS, MAX_SESSION_BLOCKS } from '@/lib/weechat/usage-meter';
 import { desktopBlockCost, type DesktopService } from '@/lib/weechat/desktop-billing';
 import { studioClient, studioReady } from '@/lib/weechat/studio-hours';
 
@@ -40,9 +40,8 @@ export const Route = createFileRoute('/api/public/desktop-charge')({
           return json({ ok: true, balance: Number(r.data ?? 0), wallet: 'studio', cost: BLOCK_SECONDS, license });
         }
         // The rate follows the mode recorded when the call was opened, never a value sent with the charge.
-        const open = await (supabaseAdmin as unknown as { from(t: string): { select(c: string): { eq(c: string, v: string): { is(c: string, v: null): { order(c: string, o: { ascending: boolean }): { limit(n: number): PromiseLike<{ data: { mode?: string | null }[] | null }> } } } } } })
-          .from('vidu_lives').select('mode').eq('user_id', user.id).is('ended_at', null).order('created_at', { ascending: false }).limit(1);
-        const mode: SwapMode = open.data?.[0]?.mode === 'voice' ? 'voice' : 'visual';
+        const { openMode } = await import('@/lib/weechat/vidu-deps.server');
+        const mode = await openMode(supabaseAdmin, user.id);
         const cost = desktopBlockCost(service, mode);
         const from = input.block * BLOCK_SECONDS;
         const label = mode === 'voice' ? 'Swap Live Voix & Traduction (Windows)' : 'Swap Live (Windows)';

@@ -27,6 +27,7 @@ describe('Swap Live call tracking', () => {
     expect(owedPoints(60, 30)).toBe(0);
     expect(owedPoints(75, 30)).toBe(0);
     expect(owedPoints(175, 30)).toBe(200);
+    expect(owedPoints(175, 30, 'voice')).toBe(500);
   });
   it('treats an open call as abandoned after 90 seconds without a paid block', () => {
     const r = row({ last_paid_at: new Date(T0).toISOString() });

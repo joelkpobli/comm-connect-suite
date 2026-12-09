@@ -5,7 +5,7 @@ describe('Grille tarifaire en points (présentation)', () => {
   it('propose les 5 packs Swap Live avec les prix et points exacts', () => {
     expect(swapPlans.map(p => p.id)).toEqual(['decouverte', 'starter', 'standard', 'premium', 'ultimate']);
     expect(swapPlans.map(p => p.price.XOF)).toEqual(['4 999', '19 900', '49 900', '84 900', '150 000']);
-    expect(swapPlans.map(p => p.points)).toEqual([417, 1658, 3960, 5640, 11400]);
+    expect(swapPlans.map(p => p.points)).toEqual([720, 2400, 6000, 12000, 24000]);
     expect(swapPlans.find(p => p.id === 'standard')?.popular).toBe(true);
   });
 
@@ -74,6 +74,7 @@ describe('Studio et licence caméra', () => {
     expect(has('starter', 'Diffusion Vidéo')).toBe(true);
     expect(has('starter', 'Transformation Avatar')).toBe(false);
     for (const id of ['standard', 'premium', 'ultimate']) expect(has(id, 'Transformation Avatar')).toBe(true);
-    for (const id of ['premium', 'ultimate']) expect(has(id, 'voix traduite')).toBe(true);
+    const visual = swapPlans.map(p => p.lines.fr[0]);
+    expect(visual).toEqual(['Swap Live Visuel : 6 min', 'Swap Live Visuel : 20 min', 'Swap Live Visuel : 50 min', 'Swap Live Visuel : 1 h 40 min', 'Swap Live Visuel : 3 h 20 min']);
   });
 });
