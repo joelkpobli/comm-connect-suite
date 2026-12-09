@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, Download, FileDown, MousePointerClick, Play, ShieldCheck, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { WHATSAPP_DISPLAY } from '@/lib/weechat/contact';
 
 type Step = { title: string; text: string; tip: string; screen: ReactNode; bar: string };
 
@@ -42,7 +43,7 @@ export function CameraGuide({ fr }: { fr: boolean }) {
     <div id="guide-depannage" className="cg-help">
       <h3 className="text-lg font-bold">{fr ? 'Dépannage : ça ne marche pas ?' : 'Troubleshooting: not working?'}</h3>
       <div className="cg-help-grid">{help.map(h => <details key={h.q} className="cg-help-item"><summary><AlertTriangle size={16} className="shrink-0" /><span>{h.q}</span></summary><ol>{h.a.map(a => <li key={a}>{a}</li>)}</ol></details>)}</div>
-      <p className="cg-text">{fr ? 'Toujours bloqué ? Écrivez-nous sur WhatsApp au +229 01 57 68 59 35 avec une capture de l’écran.' : 'Still stuck? Message us on WhatsApp at +229 01 57 68 59 35 with a screenshot.'}</p>
+      <p className="cg-text">{fr ? `Toujours bloqué ? Écrivez-nous sur WhatsApp au ${WHATSAPP_DISPLAY} avec une capture de l’écran.` : `Still stuck? Message us on WhatsApp at ${WHATSAPP_DISPLAY} with a screenshot.`}</p>
     </div>
   </section>;
 }

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Hr, Html, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { WHATSAPP_DISPLAY } from '../weechat/contact'
 
 interface Props { packLabel?: string; provider?: string; lines?: string[]; reference?: string }
 
@@ -19,7 +20,7 @@ const Email = ({ packLabel, provider, lines, reference }: Props) => (
         <Button href="https://www.weechat.online/tableau-de-bord" style={button}>Ouvrir mon tableau de bord</Button>
         <Hr style={hr} />
         {reference ? <Text style={small}>Référence : {reference}</Text> : null}
-        <Text style={small}>Une question ? Écrivez-nous sur WhatsApp : +229 01 57 68 59 35</Text>
+        <Text style={small}>Une question ? Écrivez-nous sur WhatsApp : {WHATSAPP_DISPLAY}</Text>
       </Container>
     </Body>
   </Html>

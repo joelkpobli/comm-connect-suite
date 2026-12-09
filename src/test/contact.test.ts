@@ -20,3 +20,11 @@ describe('Contact d’aide réel (WhatsApp)', () => {
     expect(fr).not.toBe(en);
   });
 });
+
+describe('former assistance number', () => {
+  it('appears in no screen or email of the app', async () => {
+    const files = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/test/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(files).length).toBeGreaterThan(50);
+    expect(Object.entries(files).filter(([, text]) => /229\s?01\s?57\s?68\s?59\s?35/.test(text)).map(([path]) => path)).toEqual([]);
+  });
+});

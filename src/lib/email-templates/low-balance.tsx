@@ -1,6 +1,7 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Hr, Html, Preview, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { WHATSAPP_DISPLAY } from '../weechat/contact'
 
 interface Props { service?: 'audio' | 'swap_live'; balanceLabel?: string; minutesLeft?: number }
 
@@ -21,7 +22,7 @@ const Email = ({ service, balanceLabel, minutesLeft }: Props) => {
           <Button href="https://www.weechat.online/credits" style={button}>Recharger mon solde</Button>
           <Hr style={hr} />
           <Text style={small}>Vous recevez ce message au plus une fois par jour, uniquement quand votre solde devient faible.</Text>
-          <Text style={small}>Une question ? Écrivez-nous sur WhatsApp : +229 01 57 68 59 35</Text>
+          <Text style={small}>Une question ? Écrivez-nous sur WhatsApp : {WHATSAPP_DISPLAY}</Text>
         </Container>
       </Body>
     </Html>

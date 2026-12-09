@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { WHATSAPP_DISPLAY } from '../weechat/contact'
 import {
   Body,
   Container,
@@ -34,7 +35,7 @@ export const AuthEmailLayout = ({ siteName, preview, children }: AuthEmailLayout
           Cet e-mail concerne la sécurité de votre compte {siteName}.
         </Text>
         <Text style={footer}>
-          Besoin d’aide ? Contactez-nous sur WhatsApp : +229 01 57 68 59 35
+          Besoin d’aide ? Contactez-nous sur WhatsApp : {WHATSAPP_DISPLAY}
         </Text>
       </Container>
     </Body>
