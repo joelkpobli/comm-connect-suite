@@ -37,3 +37,6 @@
 - [x] Liaison vidéo par WebSocket et débit à la première image : essai réel le 7 décembre 2026 sur un serveur de l'espace partagé (prêt en 43 s, avatar reçu 2,3 s après, 15 images/s, compte refusé sans débit), coût 0,01 $ ; espace partagé mis à jour avec le nouveau serveur.
 - [ ] Après la compilation GitHub : image serveur n°2 à enregistrer dans RUNPOD_FROZEN_IMAGE (le repli n°1 parle encore l'ancien protocole : appel refusé sans débit) ; essai sur le PC Windows avec WhatsApp à faire par l'utilisateur.
 
+- [ ] Swap Live par Vidu : session créée côté site, appel dans le logiciel Windows, débit à la première image, arrêt de sécurité ; essai réel court autorisé sur les crédits gratuits.
+- [x] RunPod : les 4 anciens serveurs et les 3 espaces de stockage supprimés à la demande de l'utilisateur (9 décembre 2026).
+- [ ] Retirer l'ancien code RunPod du projet une fois un appel WhatsApp réussi avec Vidu.
