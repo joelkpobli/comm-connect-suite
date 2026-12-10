@@ -51,3 +51,6 @@
 - [ ] Solde Palabra : 30 minutes restantes le 9 décembre 2026 ; le mode Voix en consomme une par minute d'appel ; recharge = décision de l'utilisateur.
 
 - [ ] Validation sur le PC : import de sa voix et sous-titres du vrai son WhatsApp ; bloqueur = accès Windows physique, publication et nouvel installateur.
+- [x] Studio IA : clé Replicate reconnue, schémas des modèles vérifiés sans dépense ; création d’images ouverte, autres créations bloquées avant débit faute de licence commerciale vérifiée.
+- [ ] Studio IA : création réelle avec compte connecté et crédits fournisseur ; bloqueurs = session externe inaccessible aux tests et aucun traitement payant lancé.
+- [ ] Swap Photo et photo parlante : obtenir la confirmation des licences commerciales avant ouverture.

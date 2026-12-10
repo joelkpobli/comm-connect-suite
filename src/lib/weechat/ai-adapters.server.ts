@@ -1,5 +1,6 @@
 // Provider-neutral async AI adapters (server-only). Replicate is wired when REPLICATE_API_TOKEN is set; otherwise fail closed.
 import type { AiTaskKind } from './ai-pricing';
+import { isAiTaskAvailable } from './ai-availability';
 
 export type TalkingPhotoInput = { imageUrl: string; script: string; voiceId?: string | undefined; seconds: number };
 export type ImageGenInput = { prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; style: 'photo' | 'studio' | 'avatar'; count: number };
@@ -31,7 +32,7 @@ function replicateAdapter(token: string): AsyncAiAdapter {
   const call = async (path: string, body?: unknown, wait = false): Promise<Prediction> => {
     const res = await fetch(`${API}${path}`, {
       method: body ? 'POST' : 'GET',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(wait ? { Prefer: 'wait=60' } : {}) },
+      headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'Weechat/1.0', 'Content-Type': 'application/json', ...(wait ? { Prefer: 'wait=60' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (res.status === 402) throw new ProviderBilling();
@@ -81,6 +82,7 @@ function replicateAdapter(token: string): AsyncAiAdapter {
 
 /** Returns a configured adapter or throws AdapterUnavailable. Reads env inside the call. */
 export function getAdapter(kind: AiTaskKind): AsyncAiAdapter {
+  if (!isAiTaskAvailable(kind)) throw new AdapterUnavailable(kind);
   const token = process.env['REPLICATE_API_TOKEN'];
   if (token) return replicateAdapter(token);
   throw new AdapterUnavailable(kind);

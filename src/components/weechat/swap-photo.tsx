@@ -9,6 +9,7 @@ import { useDemo } from './provider';
 import { creditsQuery, aiTokensQuery, validityQuery, fmtExpiry } from '@/lib/weechat/credits-query';
 import { AI_TASK_PRICES, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, TALKING_PHOTO_MAX_SECONDS, type AiTaskKind } from '@/lib/weechat/ai-pricing';
 import { startFaceSwapTask, startCharacterSwapTask, startImageGenerationTask, startTalkingPhotoTask, getAiTaskStatus } from '@/lib/weechat/ai-tasks.functions';
+import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
 
 type Tab = 'swap' | 'image' | 'talk' | 'body';
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -29,14 +30,11 @@ function Picker({ label, value, onChange }: { label: string; value: string | nul
   </label>;
 }
 
-/** Flip to true once the AI provider account is funded. */
-const AI_STUDIO_AVAILABLE = false;
-
 export function SwapPhotoPage() {
   const { locale } = useDemo(); const fr = locale === 'fr';
   const qc = useQueryClient();
   const points = useQuery(creditsQuery); const tokens = useQuery(aiTokensQuery); const validity = useQuery(validityQuery);
-  const [tab, setTab] = useState<Tab>('body');
+  const [tab, setTab] = useState<Tab>('image');
   const [target, setTarget] = useState<string | null>(null);
   const [face, setFace] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('');
@@ -86,10 +84,11 @@ export function SwapPhotoPage() {
     ['talk', fr ? 'Photo parlante' : 'Talking photo', MessageSquareText, `${AI_TASK_PRICES.talkingPhotoPerSecond} ${fr ? 'jetons / seconde' : 'tokens / second'}`],
   ];
   const cost = tab === 'body' ? (video?.seconds ?? 0) * AI_TASK_PRICES.characterSwapPerSecond : tab === 'swap' ? AI_TASK_PRICES.faceSwapPerPhoto : tab === 'image' ? count * AI_TASK_PRICES.imagePerUnit : seconds * AI_TASK_PRICES.talkingPhotoPerSecond;
+  const available = isAiTaskAvailable(tab === 'body' ? 'character_swap' : tab === 'swap' ? 'face_swap' : tab === 'talk' ? 'talking_photo' : 'image_generation');
 
   return <><PageTitle title={fr ? 'Studio IA' : 'AI Studio'} subtitle={fr ? 'Changez un visage sur une photo, créez des images ou faites parler une photo.' : 'Swap a face in a photo, create images or make a photo talk.'}
       action={<span className="rounded-full border border-border px-3 py-1 text-sm">{tab === 'body' ? points.data?.totals.balance ?? '…' : tokens.data ?? '…'} {tab === 'body' ? 'points' : fr ? 'jetons IA' : 'AI tokens'} · {fmtExpiry(tab === 'body' ? validity.data?.credits : validity.data?.tokens, !fr)}</span>} />
-    {!AI_STUDIO_AVAILABLE && <div role="status" className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm"><strong className="mr-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{fr ? 'Bientôt disponible' : 'Coming soon'}</strong>{fr ? 'Le Studio IA ouvre très bientôt. Aucun point ni jeton IA n’est débité avant l’ouverture.' : 'The AI Studio opens very soon. No points or AI tokens are charged before launch.'}</div>}
+    {!available && <div role="status" className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm"><strong className="mr-2 text-primary">{fr ? 'Indisponible' : 'Unavailable'}</strong>{fr ? 'Cette création attend la validation du fournisseur. Aucun point ni jeton IA n’est débité.' : 'This creation is awaiting provider validation. No points or AI tokens are charged.'}</div>}
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{tabs.map(([id, label, Icon, price]) =>
       <Button key={id} type="button" variant="outline" disabled={busy} aria-pressed={tab === id} onClick={() => { setTab(id); setResults(null); setError(null); }} className={`flex h-auto min-h-11 justify-start whitespace-normal items-center gap-3 rounded-xl border p-3 text-left transition ${tab === id ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}>
         <Icon className="text-primary" size={20} /><span><strong className="block text-sm">{label}</strong><small className="text-muted-foreground">{price}</small></span></Button>)}</div>
@@ -112,7 +111,7 @@ export function SwapPhotoPage() {
         <div className="grid content-start gap-3"><label className="grid gap-2 text-sm font-medium">{fr ? 'Ce que la personne doit dire' : 'What the person should say'}<textarea className="min-h-32 rounded-md border border-input bg-background p-3 text-sm" maxLength={300} value={script} onChange={(e) => setScript(e.target.value)} /></label>
           <label className="grid gap-2 text-sm font-medium">{fr ? `Durée (max ${TALKING_PHOTO_MAX_SECONDS} s)` : `Length (max ${TALKING_PHOTO_MAX_SECONDS} s)`}<Input type="number" min={1} max={TALKING_PHOTO_MAX_SECONDS} value={seconds} onChange={(e) => setSeconds(Math.min(TALKING_PHOTO_MAX_SECONDS, Math.max(1, Number(e.target.value) || 1)))} /></label></div></div>}
       <p className="text-xs text-muted-foreground">{fr ? 'Utilisez uniquement des visages dont vous avez l’accord. Vos photos ne sont pas enregistrées par Weechat ; téléchargez le résultat, il expire au bout d’une heure.' : 'Only use faces you have consent for. Weechat does not store your photos; download the result, it expires after one hour.'}</p>
-      <Button disabled={!AI_STUDIO_AVAILABLE || busy || (tab === 'body' && (!video || !face)) || (tab === 'swap' && (!target || !face)) || (tab === 'image' && prompt.trim().length < 3) || (tab === 'talk' && (!target || !script.trim()))}
+      <Button disabled={!available || busy || (tab === 'body' && (!video || !face)) || (tab === 'swap' && (!target || !face)) || (tab === 'image' && prompt.trim().length < 3) || (tab === 'talk' && (!target || !script.trim()))}
         onClick={() => {
           if (tab === 'body') { if (!video || !face) return; const input = { video: video.data, characterImage: face }; void go('character_swap', () => body({ data: input })); }
           else if (tab === 'swap') { if (!target || !face) return; const input = { targetImage: target, faceImage: face }; void go('face_swap', () => swap({ data: input })); }

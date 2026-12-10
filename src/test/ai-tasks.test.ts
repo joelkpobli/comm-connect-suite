@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { aiTaskCost, aiTaskWallet, aiTaskReference, CHARACTER_SWAP_MAX_SECONDS } from '@/lib/weechat/ai-pricing';
 import { getAdapter, AdapterUnavailable } from '@/lib/weechat/ai-adapters.server';
+import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
 describe('AI async tasks', () => {
+  it('opens only the commercially verified image model', () => {
+    expect(isAiTaskAvailable('image_generation')).toBe(true);
+    for (const kind of ['face_swap', 'talking_photo', 'character_swap'] as const) {
+      expect(isAiTaskAvailable(kind)).toBe(false);
+      expect(() => getAdapter(kind)).toThrow(AdapterUnavailable);
+    }
+  });
   it('image costs 5 tokens each', () => expect(aiTaskCost('image_generation', 2)).toBe(10));
   it('talking photo costs 6 tokens per second', () => expect(aiTaskCost('talking_photo', 5)).toBe(30));
   it('rejects too many images', () => expect(() => aiTaskCost('image_generation', 5)).toThrow());
