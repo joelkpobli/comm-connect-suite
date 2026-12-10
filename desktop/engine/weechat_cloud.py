@@ -22,6 +22,29 @@ def encode_avatar(path):
     return base64.b64encode(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])[1]).decode()
 
 
+def scale(bgr, w, h):
+    """Réduction nette (moyenne des pixels) ou agrandissement doux : jamais de pixels grossis."""
+    shrink = w < bgr.shape[1] or h < bgr.shape[0]
+    return cv2.resize(bgr, (w, h), interpolation=cv2.INTER_AREA if shrink else cv2.INTER_CUBIC)
+
+
+def fill_canvas(bgr, size):
+    """Remplit tout le cadre de la caméra : l'image est agrandie puis recadrée au centre, sans bandes."""
+    W, H = size
+    h, w = bgr.shape[:2]
+    if (w, h) == (W, H):
+        return bgr
+    k = max(W / w, H / h)
+    big = scale(bgr, max(W, int(w * k + 0.5)), max(H, int(h * k + 0.5)))
+    y, x = (big.shape[0] - H) // 2, (big.shape[1] - W) // 2
+    return big[y:y + H, x:x + W]
+
+
+def compose(bgr, size, fill=False):
+    """Weechat Camera est toujours horizontale : soit l'image entière (bords floutés), soit le cadre rempli."""
+    return fill_canvas(bgr, size) if fill else fit_canvas(bgr, size)
+
+
 def fit_canvas(bgr, size):
     """Place l'avatar entier dans un format de caméra standard ; les bords sont remplis par un fond flou du même avatar."""
     W, H = size
@@ -35,5 +58,5 @@ def fit_canvas(bgr, size):
     k = min(W / w, H / h)
     fw, fh = min(W, int(w * k + 0.5)), min(H, int(h * k + 0.5))
     x, y = (W - fw) // 2, (H - fh) // 2
-    canvas[y:y + fh, x:x + fw] = cv2.resize(bgr, (fw, fh), interpolation=cv2.INTER_LINEAR)
+    canvas[y:y + fh, x:x + fw] = scale(bgr, fw, fh)
     return canvas

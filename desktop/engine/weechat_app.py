@@ -49,6 +49,9 @@ import uuid
 BG, PANEL, FG, MUTED, ACCENT, OK, WARN = "#0b1530", "#13214a", "#e6ecff", "#9fb3e6", "#2f6bff", "#2ecc71", "#ffd27a"
 FONT = "Segoe UI"
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
+# Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
+FRAMING_LIVE = ["Avatar entier", "Remplir le cadre"]
+FRAMING_VIDEO = ["Vidéo entière", "Remplir le cadre"]
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 
 
@@ -122,6 +125,7 @@ class App:
         self.frame = None
         self.models = None
         self.video = None
+        self.live_fill = False
         self.session = None
         self.license = False
         self.subtitles = Subtitles(root)
@@ -212,6 +216,13 @@ class App:
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
                              wraplength=300, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
+        row = tk.Frame(live, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(0, 8))
+        lbl(row, "Cadrage :").pack(side="left")
+        self.live_fit = ttk.Combobox(row, values=FRAMING_LIVE, width=22, state="readonly")
+        self.live_fit.set(FRAMING_LIVE[0])
+        self.live_fit.pack(side="left", padx=6)
+        self.live_fit.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_fill", self.live_fit.current() == 1))
         # Deux modes, même solde de points : l'avatar seul, ou l'avatar avec la voix traduite.
         self.mode = tk.StringVar(value="visual")
         for value, text in (("visual", "Swap Live Visuel · 2 points/s"),
@@ -255,23 +266,36 @@ class App:
 
         diff = tk.Frame(nb, bg=PANEL)
         nb.add(diff, text="Studio Diffusion")
-        lbl(diff, "Studio Diffusion Vidéo : diffuse une vidéo prête (MP4) en boucle dans Weechat Camera, avec son.",
-            fg=MUTED, wraplength=360, justify="left").pack(anchor="w", padx=10, pady=(12, 8))
-        btn(diff, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
-        self.video_lbl = lbl(diff, "Aucune vidéo choisie", fg=MUTED, wraplength=360, justify="left")
-        self.video_lbl.pack(anchor="w", padx=10)
-        lbl(diff, "Son de la vidéo :").pack(anchor="w", padx=10, pady=(10, 2))
+        # Bouton et solde fixés en bas : les réglages ajoutés ne peuvent pas les pousser hors d'une petite fenêtre.
+        self.studio_balance_lbl = lbl(diff, "Heures Studio : chargement…", fg=MUTED, wraplength=320, justify="left")
+        self.studio_balance_lbl.pack(side="bottom", anchor="w", padx=10, pady=(2, 8))
+        self.studio_btn = btn(diff, "Diffuser en boucle", self.toggle_studio, bg=OK)
+        self.studio_btn.pack(side="bottom", fill="x", padx=10, pady=4)
+        lbl(diff, "Pour vos appels : « CABLE Input » ici, puis micro « CABLE Output » dans l'application.",
+            fg=MUTED, wraplength=320, justify="left").pack(side="bottom", anchor="w", padx=10, pady=6)
         outs = weechat_audio.outputs() + ["Couper le son"]
         self.audio_out = tk.StringVar(value=outs[0])
         om = tk.OptionMenu(diff, self.audio_out, *outs)
         om.config(bg=BG, fg=FG, relief="flat", highlightthickness=0)
-        om.pack(fill="x", padx=10)
-        lbl(diff, "Pour vos appels : « CABLE Input » ici, puis micro « CABLE Output » dans l'application.",
-            fg=MUTED, wraplength=360, justify="left").pack(anchor="w", padx=10, pady=6)
-        self.studio_btn = btn(diff, "Diffuser en boucle", self.toggle_studio, bg=OK)
-        self.studio_btn.pack(fill="x", padx=10, pady=4)
-        self.studio_balance_lbl = lbl(diff, "Heures Studio : chargement…", fg=MUTED, wraplength=340, justify="left")
-        self.studio_balance_lbl.pack(anchor="w", padx=10, pady=8)
+        om.pack(side="bottom", fill="x", padx=10)
+        lbl(diff, "Son de la vidéo :").pack(side="bottom", anchor="w", padx=10, pady=(10, 2))
+        lbl(diff, "Diffuse une vidéo (MP4) en boucle dans Weechat Camera, avec son.",
+            fg=MUTED, wraplength=320, justify="left").pack(anchor="w", padx=10, pady=(12, 8))
+        btn(diff, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
+        self.video_lbl = lbl(diff, "Aucune vidéo choisie", fg=MUTED, wraplength=320, justify="left")
+        self.video_lbl.pack(anchor="w", padx=10)
+        self.video_tip = lbl(diff, "Appel sur ordinateur : vidéo horizontale 16:9, 1280×720 ou plus, MP4.",
+                             fg=WARN, wraplength=320, justify="left")
+        self.video_tip.pack(anchor="w", padx=10, pady=(4, 0))
+        for text, values, name in (("Cadrage :", FRAMING_VIDEO, "video_fit"), ("Netteté :", list(weechat_studio.SIZES), "video_size")):
+            r = tk.Frame(diff, bg=PANEL)
+            r.pack(fill="x", padx=10, pady=(6, 0))
+            lbl(r, text).pack(side="left")
+            box = ttk.Combobox(r, values=values, width=26, state="readonly")
+            box.set(values[0])
+            box.pack(side="right")
+            setattr(self, name, box)
+        lbl(diff, "Image floue en appel ? Essayez l'autre netteté.", fg=MUTED, wraplength=320, justify="left").pack(anchor="w", padx=10, pady=(4, 0))
 
         tr = tk.Frame(nb, bg=PANEL)
         nb.add(tr, text="Transformation IA")
@@ -546,6 +570,8 @@ class App:
         if path:
             self.video = path
             self.video_lbl.config(text=path)
+            size = weechat_studio.video_size(path)
+            self.video_tip.config(text=weechat_studio.advice(*size) if size else "Vidéo illisible : choisissez un fichier MP4.")
 
     def allowed(self):
         """Connexion + licence obligatoires avant toute diffusion dans Weechat Camera."""
@@ -717,12 +743,13 @@ class App:
         self.start_meter("studio_diffusion", stop)
         self.studio_btn.config(text="Arrêter la diffusion")
         self.btn.config(state="disabled")
+        size, fill = weechat_studio.SIZES[self.video_size.get()], self.video_fit.current() == 1
 
         def job():
             try:
                 out = self.audio_out.get()
                 weechat_studio.play(self.video, stop, log=self.log, on_frame=self.on_frame,
-                                    audio_out=None if out == "Couper le son" else out)
+                                    audio_out=None if out == "Couper le son" else out, size=size, fill=fill)
             except Exception as exc:
                 self.log(f"Erreur : {exc}")
             finally:
@@ -857,7 +884,8 @@ class App:
                     try:
                         # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
                         outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
-                                                               on_live=lambda c=call: self.start_call(c, voice)))
+                                                               on_live=lambda c=call: self.start_call(c, voice),
+                                                               fill=lambda: self.live_fill))
                     finally:
                         halted = call.is_set()
                         call.set()

@@ -9,23 +9,39 @@ import time
 import cv2
 
 import weechat_swap
+from weechat_cloud import compose
 
-OUT_W, OUT_H = 1280, 720
-
-
-def fit(frame, w=OUT_W, h=OUT_H):
-    """Redimensionne sans déformer, bandes noires si besoin."""
-    fh, fw = frame.shape[:2]
-    s = min(w / fw, h / fh)
-    nw, nh = max(1, int(fw * s)), max(1, int(fh * s))
-    img = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_AREA)
-    out = cv2.copyMakeBorder(img, (h - nh) // 2, h - nh - (h - nh) // 2,
-                             (w - nw) // 2, w - nw - (w - nw) // 2,
-                             cv2.BORDER_CONSTANT, value=(0, 0, 0))
-    return out
+# Le pilote de Weechat Camera ne propose que des formats horizontaux aux applications et étire
+# toute autre forme : une vidéo verticale est donc placée dans un cadre 16:9, jamais envoyée telle quelle.
+SIZES = {"Standard 720p": (1280, 720), "Haute définition 1080p": (1920, 1080)}
+OUT_W, OUT_H = SIZES["Standard 720p"]
 
 
-def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, audio_out=None):
+def video_size(path):
+    """Largeur et hauteur réelles de la première image (rotation des vidéos de téléphone comprise)."""
+    cap = cv2.VideoCapture(path)
+    try:
+        ok, frame = cap.read()
+    finally:
+        cap.release()
+    if not ok or frame is None:
+        return None
+    return frame.shape[1], frame.shape[0]
+
+
+def advice(w, h):
+    """Conseil affiché après le choix d'une vidéo, selon sa forme et sa taille."""
+    if h > w:
+        return (f"Vidéo verticale {w}×{h} : « Vidéo entière » la centre dans le cadre horizontal de Weechat Camera, "
+                "« Remplir le cadre » coupe le haut et le bas.")
+    if h < 720:
+        return (f"Vidéo horizontale {w}×{h} : résolution faible, l'image sera peu nette. "
+                "Utilisez une vidéo d'au moins 1280×720.")
+    return f"Vidéo horizontale {w}×{h} : format adapté aux appels sur ordinateur."
+
+
+def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, audio_out=None,
+         size=(OUT_W, OUT_H), fill=False):
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise RuntimeError("Impossible d'ouvrir cette vidéo (format MP4/MOV/AVI/MKV attendu).")
@@ -42,7 +58,7 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
                 player = weechat_audio.Player(pcm, audio_out, log)
         except Exception as exc:
             log(f"Son indisponible : {exc}")
-    vcam = weechat_swap.open_vcam(OUT_W, OUT_H, log) if vcam_on else None
+    vcam = weechat_swap.open_vcam(size[0], size[1], log) if vcam_on else None
     log("Diffusion en cours" + (" dans « Weechat Camera »." if vcam else " (aperçu seulement).")
         + (" Son actif." if player else ""))
     delay, start, n = 1.0 / fps, time.perf_counter(), 0
@@ -59,7 +75,7 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
                 if player:
                     player.restart()
                 start, n = time.perf_counter(), 0
-            out = fit(frame)
+            out = compose(frame, size, fill)
             if vcam is not None:
                 vcam.send(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
             if on_frame:

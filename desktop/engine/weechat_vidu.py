@@ -15,7 +15,7 @@ import aiohttp, cv2, numpy as np
 from aiohttp import web
 
 import weechat_swap
-from weechat_cloud import CAMERA_SIZE, NOT_BILLED, fit_canvas
+from weechat_cloud import CAMERA_SIZE, NOT_BILLED, compose
 
 CONTROL_URL = "wss://api.vidu.com/live/ws/live/connect"
 PAGE_TIMEOUT = 45         # ouverture de la fenêtre + webcam
@@ -88,7 +88,7 @@ def signal(live, seq, payload, kind):
     return {"type": kind, "live_id": str(live["liveId"]), "conn_id": live["connId"], "seq_id": seq, "payload": payload}
 
 
-async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=()):
+async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=(), fill=None):
     """Retourne « stopped » (arrêt demandé) ou « ended » (appel terminé par le service après avoir fonctionné)."""
     stopped = lambda: bool(stop and stop.is_set())
     nonce = secrets.token_urlsafe(18)
@@ -104,7 +104,7 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
             if state["vcam"] is None:
                 state["error"] = "Weechat Camera est introuvable sur ce PC : réinstallez Weechat." + NOT_BILLED
                 return
-        bgr = fit_canvas(bgr, CAMERA_SIZE)
+        bgr = compose(bgr, CAMERA_SIZE, bool(fill and fill()))  # relu à chaque image : le cadrage change en plein appel
         state["vcam"].send(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
         now = time.time()
         gap = max(now - state["prev"], 1e-3)
