@@ -52,6 +52,8 @@
 
 - [ ] Validation sur le PC : import de sa voix et sous-titres du vrai son WhatsApp ; bloqueur = accès Windows physique, publication et nouvel installateur.
 - [x] Studio IA : clé Replicate reconnue, schémas des modèles vérifiés sans dépense ; création d’images ouverte, autres créations bloquées avant débit faute de licence commerciale vérifiée.
+- [x] Transformation vidéo ouverte (site et logiciel Windows) : licence Apache 2.0 de Wan 2.2 vérifiée, qualité 480p car le 720p coûte 0,05 $/s, soit autant que 5 points/s ; choix qualité/prix demandé à l'utilisateur.
+- [ ] Transformation vidéo : aucun traitement réel lancé ; à valider avec une vraie vidéo depuis un compte connecté.
 - [ ] Studio IA : création réelle avec compte connecté et crédits fournisseur ; bloqueurs = session externe inaccessible aux tests et aucun traitement payant lancé.
 - [ ] Swap Photo et photo parlante : obtenir la confirmation des licences commerciales avant ouverture.
 - [x] Cadrage (image entière / remplir le cadre) pour Swap Live et Diffusion en boucle, netteté 720p / 1080p pour la diffusion, conseil selon la forme de la vidéo ; 6 tests, fenêtre vérifiée à 1180×760 et 920×620.

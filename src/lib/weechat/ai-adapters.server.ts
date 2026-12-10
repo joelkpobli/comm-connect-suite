@@ -5,6 +5,8 @@ import { isAiTaskAvailable } from './ai-availability';
 export type TalkingPhotoInput = { imageUrl: string; script: string; voiceId?: string | undefined; seconds: number };
 export type ImageGenInput = { prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; style: 'photo' | 'studio' | 'avatar'; count: number };
 export type FaceSwapInput = { targetImage: string; faceImage: string };
+// The provider bills per output second by resolution; 720 costs about what 5 points/s earns.
+export const CHARACTER_SWAP_RESOLUTION: '480' | '720' = '480';
 export type CharacterSwapInput = { videoUrl: string; characterImage: string };
 export type ProviderJob = { providerJobId: string };
 export type ProviderStatus = { state: 'pending' | 'processing' | 'completed' | 'failed'; resultUrls?: string[] };
@@ -51,7 +53,7 @@ function replicateAdapter(token: string): AsyncAiAdapter {
       return { providerJobId: p.id };
     },
     async submitCharacterSwap(i) {
-      const p = await call('/models/wan-video/wan-2.2-animate-replace/predictions', { input: { video: i.videoUrl, character_image: i.characterImage, resolution: '720', merge_audio: true } });
+      const p = await call('/models/wan-video/wan-2.2-animate-replace/predictions', { input: { video: i.videoUrl, character_image: i.characterImage, resolution: CHARACTER_SWAP_RESOLUTION, merge_audio: true } });
       return { providerJobId: p.id };
     },
     async uploadVideo(bytes) {
