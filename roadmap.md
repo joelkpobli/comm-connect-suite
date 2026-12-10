@@ -54,3 +54,6 @@
 - [x] Studio IA : clé Replicate reconnue, schémas des modèles vérifiés sans dépense ; création d’images ouverte, autres créations bloquées avant débit faute de licence commerciale vérifiée.
 - [ ] Studio IA : création réelle avec compte connecté et crédits fournisseur ; bloqueurs = session externe inaccessible aux tests et aucun traitement payant lancé.
 - [ ] Swap Photo et photo parlante : obtenir la confirmation des licences commerciales avant ouverture.
+- [x] Cadrage (image entière / remplir le cadre) pour Swap Live et Diffusion en boucle, netteté 720p / 1080p pour la diffusion, conseil selon la forme de la vidéo ; 6 tests, fenêtre vérifiée à 1180×760 et 920×620.
+- [ ] Nouvelle version Windows puis essai réel du cadrage et de la netteté dans WhatsApp : attend l'utilisateur (taille demandée par WhatsApp à Weechat Camera non mesurable d'ici).
+- [ ] Mouvements saccadés de l'avatar en Swap Live : cause non établie, à mesurer sur le PC de l'utilisateur (images par seconde affichées, lumière, webcam).

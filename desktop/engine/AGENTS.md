@@ -10,3 +10,5 @@
 - Incoming captions capture the default Windows output through WASAPI loopback with explicit consent; route WhatsApp and Windows to the same headset, never CABLE Input, and show text only in the transient draggable overlay, not logs.
 - Imported voice samples are validated locally and uploaded directly to the provider by weechat_account; the server returns only the caller's ready voice ID, and unavailable custom voice stops the call rather than silently substituting another voice.
 - Keep the Swap Live settings scrollable and the start/stop button outside the scroll area, so added voice settings cannot hide the call control on short screens.
+- Frames sent to Weechat Camera are always landscape in a size the Unity Capture filter offers, composed through weechat_cloud.compose (whole image or filled frame); the filter stretches any other shape, so portrait content is never sent as-is.
+- Studio Diffusion keeps its start button, balance and sound selector pinned to the bottom of the tab, so added settings cannot hide them in a small window.
