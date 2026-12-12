@@ -59,3 +59,7 @@
 - [x] Cadrage (image entière / remplir le cadre) pour Swap Live et Diffusion en boucle, netteté 720p / 1080p pour la diffusion, conseil selon la forme de la vidéo ; 6 tests, fenêtre vérifiée à 1180×760 et 920×620.
 - [ ] Nouvelle version Windows puis essai réel du cadrage et de la netteté dans WhatsApp : attend l'utilisateur (taille demandée par WhatsApp à Weechat Camera non mesurable d'ici).
 - [ ] Mouvements saccadés de l'avatar en Swap Live : cause non établie, à mesurer sur le PC de l'utilisateur (images par seconde affichées, lumière, webcam).
+- [x] Maquette Studio création vidéo et nouvelle grille de jetons séparées des ventes : fichiers locaux, sélection d'extrait jusqu'à 30 s, trois outils présentés sans génération ni débit.
+- [ ] Activer nouvelle grille Jetons IA : attend validation de rentabilité par tâche, montants en devises, nouveaux tarifs Whop et protection des commandes déjà ouvertes ; packs Swap Live inchangés.
+- [ ] Studio Vidu : essai réel autorisé et capacités à valider avant activation ; documentation Motion Control limitée à une personne (3–30 s), multi-personnages non confirmé. Aucun coût payé autorisé.
+- [ ] Comparatif avant/après : attend un vrai résultat validé et les droits des médias ; aucune publicité de résultat fictif.

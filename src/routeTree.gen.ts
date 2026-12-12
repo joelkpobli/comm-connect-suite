@@ -20,6 +20,7 @@ import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as NumerosVirtuelsRouteImport } from './routes/numeros-virtuels'
 import { Route as RecuperationRouteImport } from './routes/recuperation'
 import { Route as ReinitialisationRouteImport } from './routes/reinitialisation'
+import { Route as StudioCreationRouteImport } from './routes/studio-creation'
 import { Route as TelechargerRouteImport } from './routes/telecharger'
 import { Route as UsagesInterditsRouteImport } from './routes/usages-interdits'
 import { Route as AuthenticatedAvatarsRouteImport } from './routes/_authenticated/avatars'
@@ -98,6 +99,11 @@ const RecuperationRoute = RecuperationRouteImport.update({
 const ReinitialisationRoute = ReinitialisationRouteImport.update({
   id: '/reinitialisation',
   path: '/reinitialisation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioCreationRoute = StudioCreationRouteImport.update({
+  id: '/studio-creation',
+  path: '/studio-creation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TelechargerRoute = TelechargerRouteImport.update({
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/numeros-virtuels': typeof NumerosVirtuelsRoute
   '/recuperation': typeof RecuperationRoute
   '/reinitialisation': typeof ReinitialisationRoute
+  '/studio-creation': typeof StudioCreationRoute
   '/telecharger': typeof TelechargerRoute
   '/usages-interdits': typeof UsagesInterditsRoute
   '/avatars': typeof AuthenticatedAvatarsRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/numeros-virtuels': typeof NumerosVirtuelsRoute
   '/recuperation': typeof RecuperationRoute
   '/reinitialisation': typeof ReinitialisationRoute
+  '/studio-creation': typeof StudioCreationRoute
   '/telecharger': typeof TelechargerRoute
   '/usages-interdits': typeof UsagesInterditsRoute
   '/avatars': typeof AuthenticatedAvatarsRoute
@@ -318,6 +326,7 @@ export interface FileRoutesById {
   '/numeros-virtuels': typeof NumerosVirtuelsRoute
   '/recuperation': typeof RecuperationRoute
   '/reinitialisation': typeof ReinitialisationRoute
+  '/studio-creation': typeof StudioCreationRoute
   '/telecharger': typeof TelechargerRoute
   '/usages-interdits': typeof UsagesInterditsRoute
   '/_authenticated/avatars': typeof AuthenticatedAvatarsRoute
@@ -357,6 +366,7 @@ export interface FileRouteTypes {
     | '/numeros-virtuels'
     | '/recuperation'
     | '/reinitialisation'
+    | '/studio-creation'
     | '/telecharger'
     | '/usages-interdits'
     | '/avatars'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/numeros-virtuels'
     | '/recuperation'
     | '/reinitialisation'
+    | '/studio-creation'
     | '/telecharger'
     | '/usages-interdits'
     | '/avatars'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/numeros-virtuels'
     | '/recuperation'
     | '/reinitialisation'
+    | '/studio-creation'
     | '/telecharger'
     | '/usages-interdits'
     | '/_authenticated/avatars'
@@ -471,6 +483,7 @@ export interface RootRouteChildren {
   NumerosVirtuelsRoute: typeof NumerosVirtuelsRoute
   RecuperationRoute: typeof RecuperationRoute
   ReinitialisationRoute: typeof ReinitialisationRoute
+  StudioCreationRoute: typeof StudioCreationRoute
   TelechargerRoute: typeof TelechargerRoute
   UsagesInterditsRoute: typeof UsagesInterditsRoute
   ApiPublicCloudEndpointRoute: typeof ApiPublicCloudEndpointRoute
@@ -563,6 +576,13 @@ declare module '@tanstack/react-router' {
       path: '/reinitialisation'
       fullPath: '/reinitialisation'
       preLoaderRoute: typeof ReinitialisationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio-creation': {
+      id: '/studio-creation'
+      path: '/studio-creation'
+      fullPath: '/studio-creation'
+      preLoaderRoute: typeof StudioCreationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/telecharger': {
@@ -788,6 +808,7 @@ const rootRouteChildren: RootRouteChildren = {
   NumerosVirtuelsRoute: NumerosVirtuelsRoute,
   RecuperationRoute: RecuperationRoute,
   ReinitialisationRoute: ReinitialisationRoute,
+  StudioCreationRoute: StudioCreationRoute,
   TelechargerRoute: TelechargerRoute,
   UsagesInterditsRoute: UsagesInterditsRoute,
   ApiPublicCloudEndpointRoute: ApiPublicCloudEndpointRoute,

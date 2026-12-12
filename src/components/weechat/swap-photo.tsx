@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Image as ImageIcon, Sparkles, MessageSquareText, Loader2, Download, UserRound, Film } from 'lucide-react';
@@ -89,6 +90,7 @@ export function SwapPhotoPage() {
   return <><PageTitle title={fr ? 'Studio IA' : 'AI Studio'} subtitle={fr ? 'Changez un visage sur une photo, créez des images ou faites parler une photo.' : 'Swap a face in a photo, create images or make a photo talk.'}
       action={<span className="rounded-full border border-border px-3 py-1 text-sm">{tab === 'body' ? points.data?.totals.balance ?? '…' : tokens.data ?? '…'} {tab === 'body' ? 'points' : fr ? 'jetons IA' : 'AI tokens'} · {fmtExpiry(tab === 'body' ? validity.data?.credits : validity.data?.tokens, !fr)}</span>} />
     {!available && <div role="status" className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm"><strong className="mr-2 text-primary">{fr ? 'Indisponible' : 'Unavailable'}</strong>{fr ? 'Cette création attend la validation du fournisseur. Aucun point ni jeton IA n’est débité.' : 'This creation is awaiting provider validation. No points or AI tokens are charged.'}</div>}
+    <div className="mb-5"><Button variant="outline" asChild><Link to="/studio-creation">{fr ? 'Découvrir le futur Studio vidéo' : 'Discover the upcoming video Studio'}</Link></Button></div>
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{tabs.map(([id, label, Icon, price]) =>
       <Button key={id} type="button" variant="outline" disabled={busy} aria-pressed={tab === id} onClick={() => { setTab(id); setResults(null); setError(null); }} className={`flex h-auto min-h-11 justify-start whitespace-normal items-center gap-3 rounded-xl border p-3 text-left transition ${tab === id ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}>
         <Icon className="text-primary" size={20} /><span><strong className="block text-sm">{label}</strong><small className="text-muted-foreground">{price}</small></span></Button>)}</div>

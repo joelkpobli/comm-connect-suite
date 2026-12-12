@@ -112,6 +112,8 @@ export function HomePage() {
       <div className="lp-steps">{c.audience.map(([t, d]) => <article key={t}><h3>{t}</h3><p>{d}</p></article>)}</div>
     </section>
 
+    <section className="lp-section"><div className="rounded-2xl border border-border bg-card p-6 sm:p-8"><span className="text-xs font-semibold uppercase tracking-widest text-primary">{locale === 'fr' ? 'En préparation' : 'In preparation'}</span><h2 className="mt-3">{locale === 'fr' ? 'Un nouvel espace pour vos créations vidéo' : 'A new space for your video creations'}</h2><p className="mt-3 max-w-2xl text-muted-foreground">{locale === 'fr' ? 'Photo parlante, texte en vidéo et remplacement de personnage : découvrez la présentation du futur Studio. Les créations et leurs tarifs sont en cours de validation.' : 'Talking photos, text to video and character replacement: discover the upcoming Studio preview. Creations and pricing are being validated.'}</p><Button asChild variant="outline" className="mt-5"><Link to="/studio-creation">{locale === 'fr' ? 'Voir le futur Studio vidéo' : 'Preview the video Studio'} <ArrowRight size={16} /></Link></Button></div></section>
+
     <section id="how" className="lp-section"><h2>{c.howTitle}</h2><p className="lp-lead">{c.howText}</p>
       <div className="lp-steps">{(c.steps ?? []).map(([t, d], n) => <article key={t}><span>0{n + 1}</span><h3>{t}</h3><p>{d}</p></article>)}</div>
     </section>
