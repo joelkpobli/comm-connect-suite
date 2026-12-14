@@ -27,12 +27,8 @@ export async function grantItem(item: CatalogueItem, userId: string, ref: string
     const { error } = await supabaseAdmin.rpc('post_audio_operation', { p_user_id: userId, p_seconds: item.audioSeconds, p_kind: 'purchase', p_reason: reason, p_reference: ref });
     if (error) { console.error('audio failed', error.message); throw new Error('Fulfillment failed'); }
   }
-  if (item.aiTokens > 0) {
-    const { error } = await supabaseAdmin.rpc('post_ai_token_operation', { p_user_id: userId, p_tokens: item.aiTokens, p_kind: 'bonus', p_reason: `Bonus jetons IA — ${item.label}`, p_reference: ref });
-    if (error) { console.error('tokens failed', error.message); throw new Error('Fulfillment failed'); }
-  }
   if (item.validityDays > 0) {
-    const targets = [item.points > 0 && 'credits', item.audioSeconds > 0 && 'audio', item.aiTokens > 0 && 'tokens'].filter(Boolean) as string[];
+    const targets = [item.points > 0 && 'credits', item.audioSeconds > 0 && 'audio'].filter(Boolean) as string[];
     for (const t of targets) {
       const { error } = await supabaseAdmin.rpc('extend_validity', { p_user_id: userId, p_target: t, p_days: item.validityDays });
       if (error) console.error('validity failed', t, error.message);
@@ -68,7 +64,6 @@ async function sendReceipt(item: CatalogueItem, userId: string, ref: string, pro
     if (item.streamKind) lines.push(`${item.streamKind === 'total' ? 'Rediffusion en direct et Direct caméra' : item.streamKind === 'replay' ? 'Rediffusion en direct' : 'Direct caméra'} : ${item.streamDays} jours de diffusion`);
     if (item.points > 0) lines.push(`${item.points.toLocaleString('fr-FR')} points`);
     if (item.audioSeconds > 0) lines.push(`${Math.round(item.audioSeconds / 60)} minutes de traduction`);
-    if (item.aiTokens > 0) lines.push(`${item.aiTokens} jetons IA`);
     if (item.cameraLicense) lines.push('Licence Weechat Camera à vie');
     if (item.cameraLicense) lines.push(`${CAMERA_STREAM_DAYS} jours de diffusion en direct offerts`);
     const { sendTemplateEmail } = await import('@/lib/email-templates/send-email');

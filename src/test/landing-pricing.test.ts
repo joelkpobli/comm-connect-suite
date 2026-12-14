@@ -19,8 +19,8 @@ describe('Grille tarifaire en points (présentation)', () => {
 
   it('propose les 3 packs Audio avec les durées exactes', () => {
     expect(audioPlans.map(p => p.id)).toEqual(['audio-flash', 'audio-pro', 'audio-marathon']);
-    expect(audioPlans.map(p => p.audioMin)).toEqual([10, 60, 120]);
-    expect(audioPlans.map(p => p.price.XOF)).toEqual(['4 999', '22 900', '39 900']);
+    expect(audioPlans.map(p => p.audioMin)).toEqual([30, 120, 300]);
+    expect(audioPlans.map(p => p.price.XOF)).toEqual(['2 900', '8 900', '24 900']);
   });
 
   it('affiche chaque prix dans les trois devises', () => {

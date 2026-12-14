@@ -22,8 +22,6 @@ export type Plan = {
   points?: number;
   audioMin?: number;
   bonusAudioMin?: number;
-  aiTokens?: number;
-  bonusAiTokens?: number;
   validity: number; // days
   lines: { fr: string[]; en: string[] };
 };
@@ -39,42 +37,33 @@ const pack = (p: Omit<Plan, 'lines'> & { points: number }, fr: string[], en: str
 export const swapPlans: Plan[] = [
   pack({ id: 'decouverte', name: 'Pack Découverte', badge: 'Offre découverte', price: { XOF: '3 900', EUR: '5,95', USD: '6,50' }, points: 720, validity: 7 },
     ['Support WhatsApp standard', 'Valable 7 jours'], ['Standard WhatsApp support', 'Valid 7 days']),
-  pack({ id: 'starter', name: 'Starter', price: { XOF: '12 900', EUR: '19,70', USD: '21,50' }, points: 2400, bonusAiTokens: 100, validity: 30 },
-    [`Studio Diffusion Vidéo : ${span(2400, 1)}`, 'Support WhatsApp standard', 'Bonus : 100 jetons IA', 'Valable 30 jours'],
-    [`Studio Video Broadcast: ${span(2400, 1)}`, 'Standard WhatsApp support', 'Bonus: 100 AI tokens', 'Valid 30 days']),
-  pack({ id: 'standard', name: 'Standard', popular: true, price: { XOF: '31 900', EUR: '48,60', USD: '53' }, points: 6000, bonusAudioMin: 30, bonusAiTokens: 200, validity: 90 },
-    [`Studio Diffusion Vidéo : ${span(6000, 1)}`, `Studio Transformation Avatar : ${span(6000, 5)}`, 'Bonus : Traduction 30 min', 'Bonus : 200 jetons IA', 'Support prioritaire', 'Valable 90 jours'],
-    [`Studio Video Broadcast: ${span(6000, 1)}`, `Studio Avatar Transformation: ${span(6000, 5)}`, 'Bonus: 30 min translation', 'Bonus: 200 AI tokens', 'Priority support', 'Valid 90 days']),
-  pack({ id: 'premium', name: 'Premium', price: { XOF: '62 900', EUR: '96', USD: '104,50' }, points: 12000, bonusAudioMin: 60, bonusAiTokens: 450, validity: 365 },
-    [`Studio Diffusion Vidéo : ${span(12000, 1)}`, `Studio Transformation Avatar : ${span(12000, 5)}`, 'Bonus : Traduction 1 h', 'Bonus : 450 jetons IA', 'Caméra virtuelle à vie incluse', 'Support prioritaire 7j/7', 'Valable 365 jours'],
-    [`Studio Video Broadcast: ${span(12000, 1)}`, `Studio Avatar Transformation: ${span(12000, 5)}`, 'Bonus: 1 h translation', 'Bonus: 450 AI tokens', 'Lifetime virtual camera included', 'Priority support 7 days a week', 'Valid 365 days']),
-  pack({ id: 'ultimate', name: 'Ultimate', price: { XOF: '124 900', EUR: '190', USD: '207,50' }, points: 24000, bonusAudioMin: 120, bonusAiTokens: 1000, validity: 365 },
-    [`Studio Diffusion Vidéo : ${span(24000, 1)}`, `Studio Transformation Avatar : ${span(24000, 5)}`, 'Bonus : Traduction 2 h', 'Bonus : 1 000 jetons IA', 'Caméra virtuelle à vie incluse', 'Support très prioritaire 24h/24, 7j/7', 'Valable 365 jours'],
-    [`Studio Video Broadcast: ${span(24000, 1)}`, `Studio Avatar Transformation: ${span(24000, 5)}`, 'Bonus: 2 h translation', 'Bonus: 1,000 AI tokens', 'Lifetime virtual camera included', 'Top priority support 24/7', 'Valid 365 days']),
+  pack({ id: 'starter', name: 'Starter', price: { XOF: '12 900', EUR: '19,70', USD: '21,50' }, points: 2400, validity: 30 },
+    [`Studio Diffusion Vidéo : ${span(2400, 1)}`, 'Support WhatsApp standard', 'Valable 30 jours'],
+    [`Studio Video Broadcast: ${span(2400, 1)}`, 'Standard WhatsApp support', 'Valid 30 days']),
+  pack({ id: 'standard', name: 'Standard', popular: true, price: { XOF: '31 900', EUR: '48,60', USD: '53' }, points: 6000, bonusAudioMin: 30, validity: 90 },
+    [`Studio Diffusion Vidéo : ${span(6000, 1)}`, `Studio Transformation Avatar : ${span(6000, 5)}`, 'Bonus : Traduction 30 min', 'Support prioritaire', 'Valable 90 jours'],
+    [`Studio Video Broadcast: ${span(6000, 1)}`, `Studio Avatar Transformation: ${span(6000, 5)}`, 'Bonus: 30 min translation', 'Priority support', 'Valid 90 days']),
+  pack({ id: 'premium', name: 'Premium', price: { XOF: '62 900', EUR: '96', USD: '104,50' }, points: 12000, bonusAudioMin: 60, validity: 365 },
+    [`Studio Diffusion Vidéo : ${span(12000, 1)}`, `Studio Transformation Avatar : ${span(12000, 5)}`, 'Bonus : Traduction 1 h', 'Caméra virtuelle à vie incluse', 'Support prioritaire 7j/7', 'Valable 365 jours'],
+    [`Studio Video Broadcast: ${span(12000, 1)}`, `Studio Avatar Transformation: ${span(12000, 5)}`, 'Bonus: 1 h translation', 'Lifetime virtual camera included', 'Priority support 7 days a week', 'Valid 365 days']),
+  pack({ id: 'ultimate', name: 'Ultimate', price: { XOF: '124 900', EUR: '190', USD: '207,50' }, points: 24000, bonusAudioMin: 120, validity: 365 },
+    [`Studio Diffusion Vidéo : ${span(24000, 1)}`, `Studio Transformation Avatar : ${span(24000, 5)}`, 'Bonus : Traduction 2 h', 'Caméra virtuelle à vie incluse', 'Support très prioritaire 24h/24, 7j/7', 'Valable 365 jours'],
+    [`Studio Video Broadcast: ${span(24000, 1)}`, `Studio Avatar Transformation: ${span(24000, 5)}`, 'Bonus: 2 h translation', 'Lifetime virtual camera included', 'Top priority support 24/7', 'Valid 365 days']),
 ];
 
 export const audioPlans: Plan[] = [
   {
-    id: 'audio-flash', name: 'Audio Flash', price: { XOF: '4 999', EUR: '7,60', USD: '8,30' }, audioMin: 10, validity: 30,
-    lines: { fr: ['10 min de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Valable 30 jours'], en: ['10 min of voice translation', '50+ languages', 'Choose translation direction', 'Valid 30 days'] },
+    id: 'audio-flash', name: 'Audio Découverte', price: { XOF: '2 900', EUR: '4,40', USD: '4,90' }, audioMin: 30, validity: 30,
+    lines: { fr: ['30 min de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Valable 30 jours'], en: ['30 min of voice translation', '50+ languages', 'Choose translation direction', 'Valid 30 days'] },
   },
   {
-    id: 'audio-pro', name: 'Audio Pro', popular: true, price: { XOF: '22 900', EUR: '35', USD: '38' }, audioMin: 60, validity: 30,
-    lines: { fr: ['1 h de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Voix traduite et sous-titres', 'Valable 30 jours'], en: ['1 h of voice translation', '50+ languages', 'Choose translation direction', 'Translated speech and subtitles', 'Valid 30 days'] },
+    id: 'audio-pro', name: 'Audio Pro', popular: true, price: { XOF: '8 900', EUR: '13,60', USD: '14,90' }, audioMin: 120, validity: 30,
+    lines: { fr: ['2 h de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Voix traduite et sous-titres', 'Valable 30 jours'], en: ['2 h of voice translation', '50+ languages', 'Choose translation direction', 'Translated speech and subtitles', 'Valid 30 days'] },
   },
   {
-    id: 'audio-marathon', name: 'Audio Marathon', price: { XOF: '39 900', EUR: '61', USD: '66' }, audioMin: 120, validity: 60,
-    lines: { fr: ['2 h de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Voix traduite et sous-titres', 'Support prioritaire', 'Valable 60 jours'], en: ['2 h of voice translation', '50+ languages', 'Choose translation direction', 'Translated speech and subtitles', 'Priority support', 'Valid 60 days'] },
+    id: 'audio-marathon', name: 'Audio Marathon', price: { XOF: '24 900', EUR: '38', USD: '41,50' }, audioMin: 300, validity: 60,
+    lines: { fr: ['5 h de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Voix traduite et sous-titres', 'Support prioritaire', 'Valable 60 jours'], en: ['5 h of voice translation', '50+ languages', 'Choose translation direction', 'Translated speech and subtitles', 'Priority support', 'Valid 60 days'] },
   },
-];
-
-// AI token packs (Studio IA: Swap Photo 2, image 5, talking photo 6/s). Separate wallet, not usable for Live or audio.
-const tk = (n: number) => ({ fr: [`${n / 2} Swap Photos`, `ou ${Math.floor(n / 5)} images IA`, `ou ${Math.floor(n / 6)} s de photo parlante`, 'Valable 365 jours'], en: [`${n / 2} Swap Photos`, `or ${Math.floor(n / 5)} AI images`, `or ${Math.floor(n / 6)} s of talking photo`, 'Valid 365 days'] });
-export const tokenPlans: Plan[] = [
-  { id: 'tokens-100', name: 'Mini IA', price: { XOF: '1 000', EUR: '1,50', USD: '1,70' }, aiTokens: 100, validity: 365, lines: tk(100) },
-  { id: 'tokens-260', name: 'Créateur IA', price: { XOF: '2 500', EUR: '3,80', USD: '4,20' }, aiTokens: 260, validity: 365, lines: tk(260) },
-  { id: 'tokens-550', name: 'Studio IA', popular: true, price: { XOF: '5 000', EUR: '7,60', USD: '8,30' }, aiTokens: 550, validity: 365, lines: tk(550) },
-  { id: 'tokens-1200', name: 'Pro IA', price: { XOF: '10 000', EUR: '15,25', USD: '16,70' }, aiTokens: 1200, validity: 365, lines: tk(1200) },
 ];
 
 // Support level per Swap Live pack (higher value packs get faster support).
@@ -139,8 +128,8 @@ const fr = {
   cardTitle: 'International & diaspora', cardText: 'Payez avec votre carte Visa ou Mastercard, où que vous soyez. Conversion automatique vers le FCFA.',
   cardNetworks: 'Réseaux de paiement acceptés', cardNote: 'Devises internationales prises en charge',
   priceEyebrow: 'Paiement à l’utilisation', priceTitle: 'Tarification simple et transparente', priceText: 'Vous ne payez que ce que vous consommez. Sans abonnement, sans frais cachés.',
-  priceModeHint: 'Choisissez votre usage : points vidéo, minutes de traduction ou jetons IA.',
-  modeSwap: 'Swap Live', modeAudio: 'Audio', modeTokens: 'Jetons IA', tokensTitle: 'Jetons IA', tokensSub: 'Pour le Studio IA : Swap Photo, images IA et photo parlante. Ne servent pas au Live ni à la traduction.', showPricesIn: 'Afficher les prix en :',
+  priceModeHint: 'Choisissez votre usage : points vidéo, minutes de traduction ou diffusion en direct.',
+  modeSwap: 'Swap Live', modeAudio: 'Audio', showPricesIn: 'Afficher les prix en :',
   swapTitle: 'Swap Live', swapSub: 'Transformez votre visage et votre apparence en temps réel.',
   audioTitle: 'Traduction audio', audioSub: 'Parlez. On traduit votre voix en temps réel.',
   points: 'points', bonusLabel: 'Bonus inclus', choose: 'Choisir', popular: 'Meilleur choix', days: 'jours',
@@ -202,8 +191,8 @@ const en: typeof fr = {
   cardTitle: 'International & diaspora', cardText: 'Pay with your Visa or Mastercard, wherever you are. Automatic conversion to FCFA.',
   cardNetworks: 'Accepted payment networks', cardNote: 'International currencies supported',
   priceEyebrow: 'Pay as you go', priceTitle: 'Simple, transparent pricing', priceText: 'You only pay for what you use. No subscription, no hidden fees.',
-  priceModeHint: 'Pick your use: video points, translation minutes or AI tokens.',
-  modeSwap: 'Swap Live', modeAudio: 'Audio', modeTokens: 'AI tokens', tokensTitle: 'AI tokens', tokensSub: 'For the AI Studio: Swap Photo, AI images and talking photo. Not used for Live or translation.', showPricesIn: 'Show prices in:',
+  priceModeHint: 'Pick your use: video points, translation minutes or live broadcasting.',
+  modeSwap: 'Swap Live', modeAudio: 'Audio', showPricesIn: 'Show prices in:',
   swapTitle: 'Swap Live', swapSub: 'Transform your face and appearance in real time.',
   audioTitle: 'Audio translation', audioSub: 'Speak. We translate your voice in real time.',
   points: 'points', bonusLabel: 'Included bonus', choose: 'Choose', popular: 'Best choice', days: 'days',
@@ -239,7 +228,7 @@ export function classifyLine(line: string): { kind: LineKind; bonus: boolean } {
     : l.includes('restyle') ? 'restyle'
     : l.includes('studio') ? 'live'
     : l.includes('photo') ? 'photo'
-    : l.includes('point') || l.includes('jeton') || l.includes('token') ? 'points'
+    : l.includes('point') ? 'points'
     : l.startsWith('live') || l.startsWith('swap live') || l.includes('en direct') || l.includes('live face') ? 'live'
     : l.includes('langue') || l.includes('language') ? 'languages'
     : l.includes('rapide') || l.includes('fast') ? 'speed'

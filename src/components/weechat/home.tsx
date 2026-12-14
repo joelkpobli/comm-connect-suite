@@ -12,7 +12,7 @@ import 'flag-icons/css/flag-icons.min.css';
 import { PaymentLogo } from './payment-logos';
 import { Button } from '@/components/ui/button';
 import { useDemo } from './provider';
-import { landingCopy, landingFaces, swapPlans, audioPlans, tokenPlans, momoCountries, momoOperators, classifyLine, cameraLicense, type LineKind, type Currency, type Plan } from '@/lib/weechat/landing-copy';
+import { landingCopy, landingFaces, swapPlans, audioPlans, momoCountries, momoOperators, classifyLine, cameraLicense, type LineKind, type Currency, type Plan } from '@/lib/weechat/landing-copy';
 import { whatsappLink } from '@/lib/weechat/contact';
 import { CameraNotaBene, PlanCompare } from './pricing-extras';
 import { SwapDemo, TranslateDemo, BroadcastDemo, TransformDemo, RestyleDemo, StreamDemo } from './live-demos';
@@ -71,7 +71,6 @@ export function PlanCard({ plan, cur, locale, c, action }: { plan: Plan; cur: Cu
     {plan.popular && <span className="lp-pop">{c.popular}</span>}
     <header><h3>{plan.name}</h3>{plan.badge && <span className="lp-badge">{plan.badge}</span>}<span className="lp-validity">{plan.validity} {c.days}</span></header>
     <strong>{plan.price[cur]}<small>{sym}</small></strong>
-    {plan.aiTokens && <p className="lp-pts">{new Intl.NumberFormat('fr-FR').format(plan.aiTokens)} {locale === 'fr' ? 'jetons IA' : 'AI tokens'}</p>}
     {plan.points && <p className="lp-pts">{new Intl.NumberFormat('fr-FR').format(plan.points)} {c.points} · ≈ {Math.round(plan.points / 2 / 60)} min Swap Live</p>}
     <PlanLines plan={plan} locale={locale} c={c} />
     {action ?? <Button asChild variant={plan.popular ? 'default' : 'outline'}><Link to="/credits">{c.choose} {plan.name}</Link></Button>}
@@ -88,12 +87,12 @@ function HeroFaces({ fallback }: { fallback: string }) {
 export function HomePage() {
   const { locale } = useDemo(); const c = landingCopy(locale);
   const [tab, setTab] = useState(0);
-  const [mode, setMode] = useState<'swap' | 'audio' | 'tokens' | 'studio' | 'stream'>('swap');
+  const [mode, setMode] = useState<'swap' | 'audio' | 'studio' | 'stream'>('swap');
   const [formula, setFormula] = useState<StreamFormula>('duo');
   const { data: studioEnabled } = useQuery({ queryKey: ['studio-availability'], queryFn: () => getStudioAvailability(), staleTime: 60000 });
   const [cur, setCur] = useState<Currency>('XOF');
   const [open, setOpen] = useState<number | null>(0);
-  const plans = mode === 'swap' ? withStudioBonuses(swapPlans, studioEnabled === true) : mode === 'audio' ? audioPlans : mode === 'studio' ? studioPlans : mode === 'stream' ? streamPlans(formula, locale) : tokenPlans;
+  const plans = mode === 'swap' ? withStudioBonuses(swapPlans, studioEnabled === true) : mode === 'audio' ? audioPlans : mode === 'studio' ? studioPlans : streamPlans(formula, locale);
   return <div className="lp">
 
     <section className="lp-hero">
@@ -150,7 +149,7 @@ export function HomePage() {
       <span className="lp-eyebrow">{c.priceEyebrow}</span><h2>{c.priceTitle}</h2><p className="lp-lead">{c.priceText}</p>
       <div className="recharge-toolbar">
         <div className="offer-categories" role="group" aria-label={locale === 'fr' ? 'Service' : 'Service'}>
-          {([['swap', c.modeSwap], ['audio', c.modeAudio], ['tokens', c.modeTokens], ...(studioEnabled ? [['studio', locale === 'fr' ? 'Diffusion Studio' : 'Studio broadcasting']] : []), ['stream', locale === 'fr' ? 'Diffusion en direct' : 'Live broadcasting']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
+          {([['swap', c.modeSwap], ['audio', c.modeAudio], ...(studioEnabled ? [['studio', locale === 'fr' ? 'Diffusion Studio' : 'Studio broadcasting']] : []), ['stream', locale === 'fr' ? 'Diffusion en direct' : 'Live broadcasting']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
         </div>
         <div className="offer-currencies" role="group" aria-label={locale === 'fr' ? 'Devise' : 'Currency'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
       </div>

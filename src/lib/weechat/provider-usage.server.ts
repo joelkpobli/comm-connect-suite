@@ -16,7 +16,7 @@ export async function recordProviderEvent(provider: string, kind: string, status
     if (status !== 'billing') return;
     const { data } = await supabaseAdmin.from('provider_usage_events').select('status').eq('provider', provider).order('created_at', { ascending: false }).limit(AUTO_PAUSE_AFTER);
     if ((data ?? []).length >= AUTO_PAUSE_AFTER && data!.every((r) => r.status === 'billing')) {
-      await supabaseAdmin.from('maintenance_modules').update({ active: true, message: `Maintenance technique en cours sur ce service. Aucun jeton n'est débité. Retour imminent.`, updated_at: new Date().toISOString() }).eq('module', module);
+      await supabaseAdmin.from('maintenance_modules').update({ active: true, message: `Maintenance technique en cours sur ce service. Rien n'est débité. Retour imminent.`, updated_at: new Date().toISOString() }).eq('module', module);
     }
   } catch (e) { console.error('recordProviderEvent', e instanceof Error ? e.message : e); }
 }

@@ -32,7 +32,6 @@ export function PlanCompare({ locale, cur, studioEnabled = false }: { locale: 'f
     [fr ? 'Studio Diffusion Vidéo' : 'Studio Video Broadcast', p => studioEnabled ? `${studioBonusHours[p.id] ?? 0} h` : has(p.id, 'decouverte') ? null : mins(p.points ?? 0, 1)],
     [fr ? 'Studio Transformation Avatar' : 'Studio Avatar Transformation', p => has(p.id, 'decouverte', 'starter') ? null : mins(p.points ?? 0, 5)],
     [fr ? 'Bonus traduction vocale' : 'Voice translation bonus', p => p.bonusAudioMin ? `${p.bonusAudioMin} min` : null],
-    [fr ? 'Bonus jetons IA' : 'AI token bonus', p => p.bonusAiTokens ? `${fmt(p.bonusAiTokens)} ${fr ? 'jetons' : 'tokens'}` : null],
     [fr ? 'Licence Weechat Camera à vie' : 'Lifetime Weechat Camera licence', p => has(p.id, 'premium', 'ultimate') ? (fr ? 'Offerte' : 'Included') : null],
     [fr ? 'Support WhatsApp' : 'WhatsApp support', p => supportTier[p.id]?.[fr ? 'fr' : 'en'] ?? true],
   ];

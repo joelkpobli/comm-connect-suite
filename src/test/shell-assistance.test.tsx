@@ -49,7 +49,6 @@ vi.mock('@/lib/weechat/profile.functions', () => ({
 vi.mock('@/lib/weechat/credits-query', () => ({
   creditsQuery: { queryKey: ['credits'], queryFn: async () => ({ totals: { balance: 100 } }) },
   audioQuery: { queryKey: ['audio'], queryFn: async () => 60 },
-  aiTokensQuery: { queryKey: ['ai'], queryFn: async () => 10 },
   validityQuery: { queryKey: ['validity'], queryFn: async () => null },
   fmtExpiry: () => '—',
 }));

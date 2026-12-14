@@ -5,7 +5,7 @@ import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
 import { StreamFormulaPicker } from './stream-offers';
 import { useEffect, useState } from 'react';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { creditsQuery, audioQuery, aiTokensQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
+import { creditsQuery, audioQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
 import { Link, useLocation } from '@tanstack/react-router';
 import { ArrowRight, AudioLines, Check, Clock, Coins, History, ShieldCheck, CreditCard, Smartphone, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import { cameraLicense, landingCopy } from '@/lib/weechat/landing-copy';
 import { PageTitle } from './shared';
 import { useDemo } from './provider';
 import { formatCredits } from '@/lib/weechat/demo-data';
-import { swapPlans, audioPlans, tokenPlans, type Currency, type Plan } from '@/lib/weechat/landing-copy';
+import { swapPlans, audioPlans, type Currency, type Plan } from '@/lib/weechat/landing-copy';
 
 /** Audio minutes come from the separate audio-time ledger (stored in seconds). */
 const fmtAudio = (sec: number | undefined) => sec === undefined ? '…' : sec % 60 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec / 60} min`;
@@ -36,9 +36,9 @@ export function BalanceChips() {
 export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { locale } = useDemo();
   const en = locale === 'en';
-  const { data: real } = useSuspenseQuery(creditsQuery); const { data: audio } = useQuery(audioQuery); const { data: tokens } = useQuery(aiTokensQuery); const { data: v } = useQuery(validityQuery);
+  const { data: real } = useSuspenseQuery(creditsQuery); const { data: audio } = useQuery(audioQuery); const { data: v } = useQuery(validityQuery);
   const [cur, setCur] = useState<Currency>('XOF');
-  const [kind, setKind] = useState<'swap' | 'audio' | 'tokens' | 'studio' | 'stream' | 'camera'>('swap');
+  const [kind, setKind] = useState<'swap' | 'audio' | 'studio' | 'stream' | 'camera'>('swap');
   const [formula, setFormula] = useState<StreamFormula>('duo');
   const hash = useLocation({ select: location => location.hash });
   useEffect(() => { if (hash === 'camera') setKind('camera'); if (hash === 'diffusion') setKind('stream'); }, [hash]);
@@ -62,7 +62,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
   };
   const c = landingCopy(locale);
   const buy = (p: Plan) => <Button size="lg" className="w-full text-base font-semibold" variant={p.popular ? 'default' : 'outline'} disabled={busy !== null || needsCamera} onClick={() => pay(p.id)}>{busy === p.id ? '…' : (needsCamera ? (en ? 'Activate your camera licence first' : 'Activez d’abord votre licence caméra') : (en ? 'Continue to payment' : 'Continuer vers le paiement'))}</Button>;
-  const list = kind === 'swap' ? withStudioBonuses(swapPlans, studio?.enabled === true) : kind === 'audio' ? audioPlans : kind === 'studio' ? studioPlans : kind === 'stream' ? streamPlans(formula, locale) : tokenPlans;
+  const list = kind === 'swap' ? withStudioBonuses(swapPlans, studio?.enabled === true) : kind === 'audio' ? audioPlans : kind === 'studio' ? studioPlans : kind === 'stream' ? streamPlans(formula, locale) : [];
 
   return <>
     {!embedded && <>
@@ -71,12 +71,11 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
       <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><Coins size={26} /></span><div><span>{en ? 'Points · Swap Live, Restyle, Photo' : 'Points · Swap Live, Restyle, Photo'}</span><strong>{formatCredits(real.totals.balance)} <small>pts</small></strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.credits, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
       <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><AudioLines size={26} /></span><div><span>{en ? 'Audio translation minutes' : 'Minutes de traduction audio'}</span><strong>{fmtAudio(audio)}</strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.audio, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
       {studio?.enabled && <div className="credits-balance"><div><span>{en ? 'Studio broadcasting' : 'Diffusion Studio'}</span><strong>{Math.floor(studio.seconds / 3600)} h {Math.floor(studio.seconds % 3600 / 60)} min</strong><small>{fmtExpiry(studio.expiresAt, en)}</small></div></div>}
-      <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><Coins size={26} /></span><div><span>{en ? 'AI tokens (Studio AI)' : 'Jetons IA (Studio IA)'}</span><strong>{formatCredits(tokens ?? 0)}</strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.tokens, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
     </div>
     </>}
     <div className="recharge-toolbar">
       <div className="offer-categories" role="group" aria-label={en ? 'Service' : 'Service'}>
-        {(['swap', 'audio', 'tokens', ...(studio?.enabled ? ['studio'] as const : []), 'stream', 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? 'Swap Live' : k === 'audio' ? (en ? 'Translation' : 'Traduction') : k === 'tokens' ? 'Studio IA' : k === 'studio' ? (en ? 'Studio broadcasting' : 'Diffusion Studio') : k === 'stream' ? (en ? 'Live broadcasting' : 'Diffusion en direct') : 'Weechat Camera'}</Button>)}
+        {(['swap', 'audio', ...(studio?.enabled ? ['studio'] as const : []), 'stream', 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? 'Swap Live' : k === 'audio' ? (en ? 'Translation' : 'Traduction') : k === 'studio' ? (en ? 'Studio broadcasting' : 'Diffusion Studio') : k === 'stream' ? (en ? 'Live broadcasting' : 'Diffusion en direct') : 'Weechat Camera'}</Button>)}
       </div>
       <div className="offer-currencies" role="group" aria-label={en ? 'Currency' : 'Devise'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
     </div>

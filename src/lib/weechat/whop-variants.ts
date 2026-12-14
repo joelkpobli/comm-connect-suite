@@ -6,13 +6,6 @@ export const whopVariants: Record<string, string> = {
   "standard": "plan_Z3qegbcYRQvsg",
   "premium": "plan_obc0cgtdhGA02",
   "ultimate": "plan_GVzUgh637tZHe",
-  "audio-flash": "plan_hVyFjuifxBbc7",
-  "audio-pro": "plan_YcJqfERAN32K3",
-  "audio-marathon": "plan_DyUpK5dD33kDs",
-  "tokens-100": "plan_54kfrAzY3O5gs",
-  "tokens-260": "plan_5rsUlV6cF54zc",
-  "tokens-550": "plan_F7rOPKAFbFefP",
-  "tokens-1200": "plan_FNExQM8UQXr3H",
   "camera-license": "plan_u4zoIXAzCbbcl",
   "studio-week": "plan_AKKEDOkFZp4py",
   "studio-month": "plan_QPFsVAEAabT7O",
@@ -25,5 +18,8 @@ export const whopVariants: Record<string, string> = {
   "stream-live-365": "plan_FvOIo8swlavgG",
   "stream-duo-7": "plan_PApfGtFW3YSf7",
   "stream-duo-30": "plan_IAuUbn6LLEsjA",
-  "stream-duo-365": "plan_B8EWEx2f8ylRo"
+  "stream-duo-365": "plan_B8EWEx2f8ylRo",
+  "audio-flash": "plan_IouHwcUR0uLNA",
+  "audio-pro": "plan_Rpk4VN7WOqY6F",
+  "audio-marathon": "plan_eMvOSwXR7OkE7"
 };

@@ -738,7 +738,6 @@ class App:
         btn(actions, "←", lambda: self.gallery_canvas.xview_scroll(-2, "units"), bg=PANEL, padx=5, pady=4).pack(side="left")
         btn(actions, "→", lambda: self.gallery_canvas.xview_scroll(2, "units"), bg=PANEL, padx=5, pady=4).pack(side="left")
         btn(actions, "+ Importer", self.import_library, bg=PANEL, padx=7, pady=4).pack(side="right")
-        btn(actions, "Créer avec IA ↗", self.open_image_studio, bg=PANEL, padx=7, pady=4).pack(side="right")
         self.gallery_canvas = tk.Canvas(parent, bg=BG, height=112, highlightthickness=0)
         self.gallery_inner = tk.Frame(self.gallery_canvas, bg=BG)
         self.gallery_canvas.create_window(0, 0, window=self.gallery_inner, anchor="nw")
@@ -849,10 +848,6 @@ class App:
     def clear_background(self):
         self.background = None
         self.status.config(text="Fond réel conservé ; les bordures utilisent l'image floutée.")
-
-    def open_image_studio(self):
-        messagebox.showinfo("Weechat", "La création IA s'ouvre sur le site, avec vos jetons IA (5 par image). Téléchargez votre résultat puis importez-le ici. Aucun jeton n'est débité par ce bouton.")
-        webbrowser.open(weechat_account.SITE + "/swap-photo")
 
     def import_library(self):
         if self.library_kind == "avatars":

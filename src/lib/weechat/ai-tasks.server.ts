@@ -1,5 +1,5 @@
 import { mp4DurationSeconds } from './mp4-duration';
-import { aiTaskCost, aiTaskWallet, aiTaskReference, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type AiTaskKind } from './ai-pricing';
+import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type AiTaskKind } from './ai-pricing';
 import type { AiTaskResult } from './ai-tasks.functions';
 
 // Job tickets bind a provider job id to its owner so one user cannot poll another user's results.
@@ -27,12 +27,10 @@ export async function run(kind: AiTaskKind, userId: string, units: number, submi
   const cost = aiTaskCost(kind, units);
   const taskId = crypto.randomUUID();
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const label = kind === 'talking_photo' ? 'Photo parlante' : kind === 'face_swap' ? 'Swap Photo' : kind === 'character_swap' ? 'Transformation totale' : "Génération d'image";
+  const label = 'Transformation totale';
   const postOperation = (amount: number, refund = false) => {
     const common = { p_user_id: userId, p_kind: refund ? 'refund' : 'usage', p_reason: refund ? `Remboursement — ${label}` : label, p_reference: aiTaskReference(kind, userId, taskId, refund) };
-    return aiTaskWallet(kind) === 'points'
-      ? supabaseAdmin.rpc('post_credit_operation', { ...common, p_amount: amount })
-      : supabaseAdmin.rpc('post_ai_token_operation', { ...common, p_tokens: amount });
+    return supabaseAdmin.rpc('post_credit_operation', { ...common, p_amount: amount });
   };
   const debit = await postOperation(-cost);
   if (debit.error) return { ok: false, error: /insufficient/i.test(debit.error.message) ? 'insufficient' : 'failed' };
@@ -53,7 +51,7 @@ export async function run(kind: AiTaskKind, userId: string, units: number, submi
 
 export type CharacterSwapResult = AiTaskResult | { ok: false; error: 'video_too_long' | 'video_unreadable' };
 
-// Shared by the web Studio IA and the Windows app: duration is measured here, never trusted from the caller.
+// Shared by the website and the Windows app: duration is measured here, never trusted from the caller.
 export async function startCharacterSwap(userId: string, raw: Uint8Array, characterImage: string): Promise<CharacterSwapResult> {
   if (raw.byteLength > CHARACTER_SWAP_MAX_BYTES) return { ok: false, error: 'video_too_long' };
   const dur = mp4DurationSeconds(raw);

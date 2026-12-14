@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
-import { Coins, Languages, Sparkles, X } from 'lucide-react';
+import { Coins, Languages, X } from 'lucide-react';
 
 const KEY = 'weechat-guide-hidden';
 
@@ -19,7 +19,6 @@ export function DashboardWelcome({ fr, name }: { fr: boolean; name: string }) {
   const steps = [
     { icon: Coins, title: fr ? 'Points' : 'Points', desc: fr ? 'Pour vos appels vidéo et la webcam Swap Live, sur ordinateur.' : 'For video calls and Swap Live webcam, on computer.', to: '/telecharger' as const, cta: fr ? 'Installer l’application' : 'Install the app' },
     { icon: Languages, title: 'Minutes', desc: fr ? 'Pour traduire votre voix en direct pendant un appel.' : 'To translate your voice live during a call.', to: '/traduction' as const, cta: fr ? 'Essayer la traduction' : 'Try translation' },
-    { icon: Sparkles, title: fr ? 'Jetons IA' : 'AI tokens', desc: fr ? 'Pour créer des images ou échanger des visages sur photo, sur le web.' : 'To create images or swap faces on photos, on the web.', to: '/avatars' as const, cta: fr ? 'Choisir un avatar' : 'Pick an avatar' },
   ];
   return <section className="space-y-5">
     <div>
@@ -31,7 +30,7 @@ export function DashboardWelcome({ fr, name }: { fr: boolean; name: string }) {
         <h2 className="text-xl font-semibold">{fr ? 'Démarrage rapide : à quoi sert chaque solde ?' : 'Quick start: what is each balance for?'}</h2>
         <Button variant="ghost" size="icon" type="button" aria-label={fr ? 'Masquer le guide' : 'Hide guide'} onClick={() => { localStorage.setItem(KEY, '1'); setHidden(true); }} className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"><X size={20} /></Button>
       </div>
-      <ol className="grid gap-4 md:grid-cols-3">
+      <ol className="grid gap-4 md:grid-cols-2">
         {steps.map((s, i) => <li key={s.title} className="flex flex-col gap-2 min-w-0">
           <div className="flex items-center gap-2 font-semibold text-foreground"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">{i + 1}</span><s.icon size={18} className="text-primary" />{s.title}</div>
           <p className="text-base text-muted-foreground">{s.desc}</p>

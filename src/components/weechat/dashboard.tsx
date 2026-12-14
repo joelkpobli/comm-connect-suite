@@ -1,8 +1,8 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, AudioLines, Camera, Coins, Radio, Globe, Image, Monitor, Sparkles, Users, Video, Languages, FolderOpen } from 'lucide-react';
+import { ArrowRight, AudioLines, Camera, Coins, Radio, Globe, Image, Monitor, Users, Video, Languages, FolderOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { creditsQuery, audioQuery, aiTokensQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
+import { creditsQuery, audioQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
 import { profileQuery } from '@/lib/weechat/profile-query';
 import { getCameraLicense } from '@/lib/weechat/payments.functions';
 import { formatCredits } from '@/lib/weechat/demo-data';
@@ -18,7 +18,7 @@ export function DashboardPage() {
   const { locale } = useDemo(); const fr = locale === 'fr';
   const { data: credits } = useSuspenseQuery(creditsQuery);
   const { data: profile } = useSuspenseQuery(profileQuery);
-  const { data: audio } = useQuery(audioQuery); const { data: tokens } = useQuery(aiTokensQuery); const { data: v } = useQuery(validityQuery);
+  const { data: audio } = useQuery(audioQuery); const { data: v } = useQuery(validityQuery);
   const { data: hasLicense } = useQuery({ queryKey: ['camera-license'], queryFn: () => getCameraLicense() });
   const { data: studio } = useQuery(studioQuery); const { data: pass } = useQuery(streamQuery);
   const pts = credits.totals.balance;
@@ -27,13 +27,12 @@ export function DashboardPage() {
   const balances = [
     { icon: Coins, label: fr ? 'Points · Swap Live & Studio' : 'Points · Swap Live & Studio', value: `${formatCredits(pts)} pts`, hint: `≈ ${mmss(Math.floor(pts / 2))} Swap Live`, exp: fmtExpiry(v?.credits, !fr) },
     { icon: AudioLines, label: fr ? 'Minutes · Traduction vocale' : 'Minutes · Voice translation', value: audio === undefined ? '…' : mmss(audio), hint: fr ? 'Appels et lives traduits' : 'Translated calls and lives', exp: fmtExpiry(v?.audio, !fr) },
-    { icon: Sparkles, label: fr ? 'Jetons IA · Studio photo' : 'AI tokens · Photo studio', value: formatCredits(tokens ?? 0), hint: fr ? 'Swap Photo, images, photo parlante' : 'Swap Photo, images, talking photo', exp: fmtExpiry(v?.tokens, !fr) },
   ];
   if (studio?.enabled) balances.push({ icon: Monitor, label: fr ? 'Heures · Diffusion Studio' : 'Hours · Studio broadcasting', value: `${Math.floor(studio.seconds / 3600)} h ${Math.floor(studio.seconds % 3600 / 60)} min`, hint: fr ? 'Vidéos en boucle' : 'Looping videos', exp: fmtExpiry(studio.expiresAt, !fr) });
   const features = [
     { icon: Video, title: 'Swap Live & Studio', desc: fr ? 'Changez de visage ou diffusez une vidéo dans vos appels.' : 'Swap your face or broadcast a video in your calls.', badge: fr ? 'Application Windows requise' : 'Windows app required', badgeIcon: Monitor, to: '/telecharger' as const, cta: fr ? 'Télécharger / Lancer' : 'Download / Launch' },
     { icon: Languages, title: fr ? 'Traduction vocale live' : 'Live voice translation', desc: fr ? 'Parlez votre langue, votre interlocuteur entend la sienne.' : 'Speak your language, they hear theirs.', badge: fr ? 'Directement sur le Web' : 'Right on the web', badgeIcon: Globe, to: '/traduction' as const, cta: fr ? 'Démarrer un appel' : 'Start a call' },
-    { icon: Image, title: fr ? 'Swap Photo & Studio IA' : 'Swap Photo & AI Studio', desc: fr ? 'Changez un visage sur photo, créez des images.' : 'Swap faces on photos, create images.', badge: fr ? 'Directement sur le Web' : 'Right on the web', badgeIcon: Globe, to: '/swap-photo' as const, cta: fr ? 'Créer une image / Swap' : 'Create / Swap' },
+    { icon: Image, title: fr ? 'Transformation vidéo' : 'Video transformation', desc: fr ? 'Remplacez la personne d’une vidéo de 15 s par celle d’une photo.' : 'Replace the person in a 15 s video with the one in a photo.', badge: fr ? 'Directement sur le Web' : 'Right on the web', badgeIcon: Globe, to: '/swap-photo' as const, cta: fr ? 'Transformer une vidéo' : 'Transform a video' },
     { icon: Users, title: fr ? 'Catalogue d’avatars' : 'Avatar catalogue', desc: fr ? 'Visages HD prêts à importer dans l’application.' : 'HD faces ready to import into the app.', badge: fr ? 'Téléchargement libre' : 'Free download', badgeIcon: FolderOpen, to: '/avatars' as const, cta: fr ? 'Voir les avatars' : 'View avatars' },
   ];
 

@@ -23,7 +23,7 @@ const grid = [
 describe('Live broadcasting passes', () => {
   it.each(grid)('%s opens %s for %i days at %i FCFA, payable by card too', (id, kind, days, xof) => {
     const item = findItem(id);
-    expect(item).toMatchObject({ amountXOF: xof, streamKind: kind, streamDays: days, points: 0, audioSeconds: 0, aiTokens: 0, cameraLicense: false });
+    expect(item).toMatchObject({ amountXOF: xof, streamKind: kind, streamDays: days, points: 0, audioSeconds: 0, cameraLicense: false });
     expect(item?.amountUSD).toBeGreaterThan(0);
     expect(whopVariants[id]).toMatch(/^plan_/);
   });

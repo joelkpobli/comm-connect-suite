@@ -83,20 +83,20 @@ describe('prepaid translation authorization', () => {
 });
 
 describe('founder self-credit restrictions', () => {
-  it.each(['audio_minutes', 'tokens'])('rejects positive self-grants in %s', async wallet => {
+  it.each(['audio_minutes'])('rejects positive self-grants in %s', async wallet => {
     expect(await invoke(founderAdjustBalance, { userId: owner, wallet, amount: 100, reason: 'Test adjustment' })).toMatchObject({ ok: false });
     expect(write).not.toHaveBeenCalled();
   });
-  it.each(['audio_minutes', 'tokens'])('preserves authorized adjustments for other users in %s', async wallet => {
+  it.each(['audio_minutes'])('preserves authorized adjustments for other users in %s', async wallet => {
     expect(await invoke(founderAdjustBalance, { userId: other, wallet, amount: 100, reason: 'Support adjustment' })).toMatchObject({ ok: true });
-    expect(write).toHaveBeenCalledWith(wallet === 'tokens' ? 'post_ai_token_operation' : 'post_audio_operation', expect.objectContaining({ p_user_id: other }));
+    expect(write).toHaveBeenCalledWith('post_audio_operation', expect.objectContaining({ p_user_id: other }));
   });
-  it.each(['audio_minutes', 'tokens'])('preserves self-withdrawals in %s', async wallet => {
+  it.each(['audio_minutes'])('preserves self-withdrawals in %s', async wallet => {
     expect(await invoke(founderAdjustBalance, { userId: owner, wallet, amount: -1, reason: 'Correction' })).toMatchObject({ ok: true });
     expect(write).toHaveBeenCalledOnce();
   });
   it('still denies non-administrators attempting other-account adjustments', async () => {
-    await expect(invoke(founderAdjustBalance, { userId: other, wallet: 'tokens', amount: 100, reason: 'Test' }, context(null, false, false))).rejects.toThrow('Forbidden');
+    await expect(invoke(founderAdjustBalance, { userId: other, wallet: 'audio_minutes', amount: 100, reason: 'Test' }, context(null, false, false))).rejects.toThrow('Forbidden');
     expect(write).not.toHaveBeenCalled();
   });
 });

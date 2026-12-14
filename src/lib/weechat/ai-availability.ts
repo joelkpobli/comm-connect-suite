@@ -1,7 +1,7 @@
 import type { AiTaskKind } from './ai-pricing';
 
-// FLUX Schnell and Wan 2.2 (character transformation) permit commercial use under
-// Apache 2.0. Other model licences must be verified before exposing paid creations.
+// Wan 2.2 (character transformation) permits commercial use under Apache 2.0.
+// Any other model licence must be verified before a paid creation is exposed.
 export function isAiTaskAvailable(kind: AiTaskKind): boolean {
-  return kind === 'image_generation' || kind === 'character_swap';
+  return kind === 'character_swap';
 }

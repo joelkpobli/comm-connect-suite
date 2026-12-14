@@ -35,25 +35,23 @@ const day = (iso: string) => iso.slice(0, 10);
 export const getFounderOverview = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = await admin(context);
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const [credits, audio, tokens, users, provider] = await Promise.all([
+  const [credits, audio, users, provider] = await Promise.all([
     all<{ user_id: string; amount: number; kind: string; reason: string; reference: string; created_at: string }>((a, b) => db.from('credit_transactions').select('user_id, amount, kind, reason, reference, created_at').range(a, b)),
     all<{ user_id: string; seconds: number; kind: string; reference: string; created_at: string }>((a, b) => db.from('audio_time_transactions').select('user_id, seconds, kind, reference, created_at').range(a, b)),
-    all<{ user_id: string; tokens: number; kind: string; reference: string; created_at: string }>((a, b) => db.from('ai_token_transactions').select('user_id, tokens, kind, reference, created_at').range(a, b)),
     db.auth.admin.listUsers({ perPage: 1000 }),
     db.from('provider_usage_events').select('provider, kind, status, cost_usd, error, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
   ]);
   // Packs bought = distinct verified provider payments, labelled by the ledger reason.
   const packs = new Map<string, { label: string; at: string }>();
   for (const r of credits) if (/^(paydunya|whop|sebpay):/.test(r.reference)) packs.set(r.reference.split(':').slice(0, 2).join(':'), { label: r.reason.replace(/^Achat\s+/i, '').replace(/\s*\((PayDunya|Whop|SebPay)\)$/, ''), at: r.created_at });
-  for (const r of [...audio, ...tokens]) { const k = r.reference.split(':').slice(0, 2).join(':'); if (/^(paydunya|whop|sebpay):/.test(r.reference) && !packs.has(k)) packs.set(k, { label: 'Pack audio / jetons', at: r.created_at }); }
+  for (const r of audio) { const k = r.reference.split(':').slice(0, 2).join(':'); if (/^(paydunya|whop|sebpay):/.test(r.reference) && !packs.has(k)) packs.set(k, { label: 'Pack audio', at: r.created_at }); }
   const packCounts: Record<string, number> = {};
   for (const p of packs.values()) packCounts[p.label] = (packCounts[p.label] ?? 0) + 1;
 
-  const days: Record<string, { day: string; points: number; audioMin: number; tokens: number; signups: number; packs: number }> = {};
-  for (let i = 29; i >= 0; i--) { const d = day(new Date(Date.now() - i * 86400_000).toISOString()); days[d] = { day: d.slice(5), points: 0, audioMin: 0, tokens: 0, signups: 0, packs: 0 }; }
+  const days: Record<string, { day: string; points: number; audioMin: number; signups: number; packs: number }> = {};
+  for (let i = 29; i >= 0; i--) { const d = day(new Date(Date.now() - i * 86400_000).toISOString()); days[d] = { day: d.slice(5), points: 0, audioMin: 0, signups: 0, packs: 0 }; }
   for (const r of credits) if (r.kind === 'usage' && days[day(r.created_at)]) days[day(r.created_at)]!.points += -r.amount;
   for (const r of audio) if (r.kind === 'usage' && days[day(r.created_at)]) days[day(r.created_at)]!.audioMin += Math.round(-r.seconds / 6) / 10;
-  for (const r of tokens) if (r.kind === 'usage' && days[day(r.created_at)]) days[day(r.created_at)]!.tokens += -r.tokens;
   for (const p of packs.values()) if (days[day(p.at)]) days[day(p.at)]!.packs += 1;
   const list = users.data?.users ?? [];
   for (const u of list) if (days[day(u.created_at)]) days[day(u.created_at)]!.signups += 1;
@@ -72,7 +70,6 @@ export const getFounderOverview = createServerFn({ method: 'GET' }).middleware([
       cameraLicenses: list.filter((u) => (u.app_metadata as Record<string, unknown>)?.['camera_license'] === true).length,
       pointsConsumed: -sum(credits.filter((r) => r.kind === 'usage'), (r) => r.amount),
       audioMinutesConsumed: Math.round(-sum(audio.filter((r) => r.kind === 'usage'), (r) => r.seconds) / 60),
-      tokensConsumed: -sum(tokens.filter((r) => r.kind === 'usage'), (r) => r.tokens),
     },
     packCounts: Object.entries(packCounts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
     daily: Object.values(days),
@@ -84,34 +81,32 @@ export const getFounderOverview = createServerFn({ method: 'GET' }).middleware([
 
 export const listFounderUsers = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = await admin(context);
-  const [users, credits, audio, tokens] = await Promise.all([
+  const [users, credits, audio] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 1000 }),
     all<{ user_id: string; amount: number }>((a, b) => db.from('credit_transactions').select('user_id, amount').range(a, b)),
     all<{ user_id: string; seconds: number }>((a, b) => db.from('audio_time_transactions').select('user_id, seconds').range(a, b)),
-    all<{ user_id: string; tokens: number }>((a, b) => db.from('ai_token_transactions').select('user_id, tokens').range(a, b)),
   ]);
   const bal = (rows: { user_id: string }[], f: (r: never) => number) => { const m: Record<string, number> = {}; for (const r of rows) m[r.user_id] = (m[r.user_id] ?? 0) + f(r as never); return m; };
-  const p = bal(credits, (r: { amount: number }) => r.amount), a = bal(audio, (r: { seconds: number }) => r.seconds), t = bal(tokens, (r: { tokens: number }) => r.tokens);
+  const p = bal(credits, (r: { amount: number }) => r.amount), a = bal(audio, (r: { seconds: number }) => r.seconds);
   return (users.data?.users ?? []).map((u) => ({
     id: u.id, email: u.email ?? '', createdAt: u.created_at, lastSignIn: u.last_sign_in_at ?? null,
     confirmed: Boolean(u.email_confirmed_at), suspended: Boolean((u as { banned_until?: string | null }).banned_until && new Date((u as { banned_until?: string }).banned_until!) > new Date()),
     cameraLicense: (u.app_metadata as Record<string, unknown>)?.['camera_license'] === true,
-    points: p[u.id] ?? 0, audioSeconds: a[u.id] ?? 0, tokens: t[u.id] ?? 0,
+    points: p[u.id] ?? 0, audioSeconds: a[u.id] ?? 0,
   })).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
 });
 
 export const founderAdjustBalance = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ userId: z.string().uuid(), wallet: z.enum(['points', 'audio_minutes', 'tokens']), amount: z.number().int().min(-1_000_000).max(1_000_000).refine((v) => v !== 0), reason: z.string().trim().min(3).max(150) }).parse(d))
+  .inputValidator((d) => z.object({ userId: z.string().uuid(), wallet: z.enum(['points', 'audio_minutes']), amount: z.number().int().min(-1_000_000).max(1_000_000).refine((v) => v !== 0), reason: z.string().trim().min(3).max(150) }).parse(d))
   .handler(async ({ data, context }) => {
-    if (data.userId === context.userId && data.amount > 0 && (data.wallet === 'audio_minutes' || data.wallet === 'tokens')) {
-      return { ok: false as const, error: 'Vous ne pouvez pas vous attribuer des minutes audio ou des jetons IA.' };
+    if (data.userId === context.userId && data.amount > 0 && data.wallet === 'audio_minutes') {
+      return { ok: false as const, error: 'Vous ne pouvez pas vous attribuer des minutes audio.' };
     }
     const db = await admin(context);
     const ref = `founder:${context.userId}:${crypto.randomUUID()}`;
     const reason = `Ajustement fondateur — ${data.reason}`;
     const r = data.wallet === 'points' ? await db.rpc('post_credit_operation', { p_user_id: data.userId, p_amount: data.amount, p_kind: 'adjustment', p_reason: reason, p_reference: ref })
-      : data.wallet === 'audio_minutes' ? await db.rpc('post_audio_operation', { p_user_id: data.userId, p_seconds: data.amount * 60, p_kind: 'adjustment', p_reason: reason, p_reference: ref })
-      : await db.rpc('post_ai_token_operation', { p_user_id: data.userId, p_tokens: data.amount, p_kind: 'adjustment', p_reason: reason, p_reference: ref });
+      : await db.rpc('post_audio_operation', { p_user_id: data.userId, p_seconds: data.amount * 60, p_kind: 'adjustment', p_reason: reason, p_reference: ref });
     if (r.error) return { ok: false as const, error: /insufficient/i.test(r.error.message) ? 'Solde insuffisant pour ce retrait.' : 'Opération refusée.' };
     return { ok: true as const };
   });
