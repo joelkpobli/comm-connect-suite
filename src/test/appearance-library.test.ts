@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { APPEARANCE_PRICE_TOKENS, BG_CATEGORIES, libraryAvatars, libraryBackgrounds, parsePrefs, placeAvatar } from '@/lib/weechat/appearance-library';
-import { personas, backgrounds } from '@/lib/weechat/persona-catalog';
+import { backgrounds } from '@/lib/weechat/persona-catalog';
 
 describe('appearance library', () => {
-  it('keeps every existing avatar and background', () => {
-    for (const p of personas) expect(libraryAvatars.some(a => a.id === p.id)).toBe(true);
+  it('offers 20 to 30 real portraits of women and men, with no cut-out figure left', () => {
+    expect(libraryAvatars.length).toBeGreaterThanOrEqual(20); expect(libraryAvatars.length).toBeLessThanOrEqual(30);
+    expect(libraryAvatars.filter(a => a.g === 'f').length).toBeGreaterThanOrEqual(8);
+    expect(libraryAvatars.filter(a => a.g === 'm').length).toBeGreaterThanOrEqual(8);
+    expect(libraryAvatars.some(a => ['f1', 'f2', 'm1'].includes(a.id) || a.pose === 'stand')).toBe(false);
+    expect(libraryAvatars.every(a => a.credit.includes('Pexels') && a.src.includes('/portrait-'))).toBe(true);
+  });
+  it('keeps every existing background', () => {
     for (const b of backgrounds) expect(libraryBackgrounds.some(x => x.id === b.id)).toBe(true);
   });
   it('every category has backgrounds and every item has a licence credit', () => {
@@ -17,8 +23,8 @@ describe('appearance library', () => {
   });
   it('is free', () => { expect(APPEARANCE_PRICE_TOKENS).toBe(0); });
   it('restores saved prefs and clamps bad values', () => {
-    const p = parsePrefs(JSON.stringify({ avatarId: 'm1', backgroundId: 'office-4', scale: 9, x: 0.2 }));
-    expect(p).toMatchObject({ avatarId: 'm1', backgroundId: 'office-4', scale: 1.6, x: 0.2 });
+    const p = parsePrefs(JSON.stringify({ avatarId: 'p7237041', backgroundId: 'office-4', scale: 9, x: 0.2 }));
+    expect(p).toMatchObject({ avatarId: 'p7237041', backgroundId: 'office-4', scale: 1.6, x: 0.2 });
     expect(parsePrefs('not json').scale).toBe(1);
   });
   it('size and position move the figure', () => {

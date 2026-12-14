@@ -13,10 +13,12 @@ class LibraryTests(unittest.TestCase):
     def test_same_avatars_backgrounds_and_licence_credits(self):
         data = L.source_catalogue(ROOT)
         web = ROOT / 'src/lib/weechat'
-        self.assertEqual(len(data['avatars']), 3 + len(json.loads((web / 'library-avatars.json').read_text())))
+        self.assertEqual(len(data['avatars']), len(json.loads((web / 'library-avatars.json').read_text())))
+        self.assertGreaterEqual(len(data['avatars']), 20)
         self.assertEqual(len(data['backgrounds']), 5 + len(json.loads((web / 'library-backgrounds.json').read_text())))
         self.assertTrue(all(e['credit'] for rows in data.values() for e in rows))
-        self.assertEqual(data['avatars'][0]['id'], 'f1')
+        self.assertFalse(any(e.get('local') for e in data['avatars']))  # real portraits only, no cut-out figures
+        self.assertTrue({'f', 'm'} <= {e['g'] for e in data['avatars']})
 
     def test_category_filter_matches_only_selected_group(self):
         data = L.source_catalogue(ROOT)

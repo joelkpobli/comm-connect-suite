@@ -10,29 +10,23 @@ import urllib.request
 
 SITE = "https://www.weechat.online"
 BG_NAMES = {"home": "Salons", "office": "Bureaux", "hotel": "Hôtels", "outdoor": "Extérieurs", "other": "Autres"}
-AV_NAMES = {"all": "Tous", "f": "Femmes", "m": "Hommes", "stand": "Debout", "sit": "Assis", "half": "Mi-corps"}
+AV_NAMES = {"all": "Tous", "f": "Femmes", "m": "Hommes", "half": "Portrait", "sit": "Assis"}
 
 
 def source_catalogue(root):
-    """Read the web JSON and legacy TS literals; keep licence credits and IDs unchanged."""
+    """Read the web JSON and the legacy background literals; keep licence credits and IDs unchanged."""
     root = Path(root)
     folder = root / "src/lib/weechat"
     text = (folder / "persona-catalog.ts").read_text(encoding="utf-8")
     imports = dict(re.findall(r"import (\w+) from '@/([^']+)';", text))
-    legacy = {}
-    for section in ("personas", "backgrounds"):
-        block = text.split(f"export const {section} = [", 1)[1].split("];" if section == "personas" else "] as const", 1)[0]
-        legacy[section] = []
-        for ident, var, tail in re.findall(r"\{ id: '([^']+)', src: (\w+), (.*?) \}", block):
-            credit = re.search(r"credit: '([^']+)'", tail).group(1)
-            entry = {"id": ident, "url": imports[var], "credit": credit, "local": True}
-            if section == "personas":
-                entry.update(g=re.search(r"g: '([^']+)'", tail).group(1), pose="stand")
-            else:
-                entry["cat"] = "home" if ident in ("salon", "villa") else "outdoor"
-            legacy[section].append(entry)
-    avatars = legacy["personas"] + json.loads((folder / "library-avatars.json").read_text())
-    backgrounds = legacy["backgrounds"] + json.loads((folder / "library-backgrounds.json").read_text())
+    block = text.split("export const backgrounds = [", 1)[1].split("] as const", 1)[0]
+    legacy = []
+    for ident, var, tail in re.findall(r"\{ id: '([^']+)', src: (\w+), (.*?) \}", block):
+        legacy.append({"id": ident, "url": imports[var], "credit": re.search(r"credit: '([^']+)'", tail).group(1), "local": True,
+                       "cat": "home" if ident in ("salon", "villa") else "outdoor"})
+    # Avatars: only the normalised real portraits of the web catalogue (no cut-out figures).
+    avatars = json.loads((folder / "library-avatars.json").read_text(encoding="utf-8"))
+    backgrounds = legacy + json.loads((folder / "library-backgrounds.json").read_text(encoding="utf-8"))
     for entry in backgrounds:
         if "credit" not in entry:
             entry["credit"] = " · ".join(str(entry.get(k, "")) for k in ("source", "title", "author", "license") if entry.get(k))
@@ -51,6 +45,9 @@ def image_path(entry):
     if entry.get("local"):
         base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2] / "src"))
         return str(base / entry["url"])
+    packed = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "library/avatars" / (entry["id"] + ".webp")
+    if packed.exists():  # portraits shipped with the installer: shown at once, even offline
+        return str(packed)
     cache = Path(os.environ.get("APPDATA", str(Path.home()))) / "Weechat/catalogue"
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / (entry["id"] + ".webp")
@@ -78,8 +75,9 @@ def filtered(entries, category, kind):
     return [e for e in entries if e.get(field) == category]
 
 
-def bundle(destination):
-    """CI packaging: JSON + the same local images, no duplicated source-of-truth catalogue."""
+def bundle(destination, download=False):
+    """CI packaging: JSON + the same local images, no duplicated source-of-truth catalogue.
+    `download` also ships the catalogue portraits (free site assets) so the app shows them without waiting."""
     import shutil
     root = Path(__file__).resolve().parents[2]
     data = source_catalogue(root)
@@ -92,7 +90,17 @@ def bundle(destination):
                 out = dest / entry["url"]
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(root / "src" / entry["url"], out)
+    if download:
+        folder = dest / "library/avatars"
+        folder.mkdir(parents=True, exist_ok=True)
+        for entry in data["avatars"]:
+            try:
+                request = urllib.request.Request(SITE + entry["url"], headers={"User-Agent": "Weechat/1.0"})
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    (folder / (entry["id"] + ".webp")).write_bytes(response.read())
+            except Exception as error:  # not fatal: the app downloads a missing portrait on first use
+                print("portrait non embarqué :", entry["id"], error)
 
 
 if __name__ == "__main__":
-    bundle(sys.argv[1])
+    bundle(sys.argv[1], download=True)

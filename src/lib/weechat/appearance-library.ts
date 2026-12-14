@@ -1,5 +1,5 @@
-// Free appearance library: real photographs only (Wikimedia Commons + Pexels), no AI imagery, no token cost.
-import { personas, backgrounds as legacyBackgrounds, type Gender } from './persona-catalog';
+// Free appearance library: real photographs only (Pexels portraits kept with their own setting, Wikimedia + Pexels backgrounds), no AI imagery, no token cost.
+import { backgrounds as legacyBackgrounds, type Gender } from './persona-catalog';
 import newAvatars from './library-avatars.json';
 import newBackgrounds from './library-backgrounds.json';
 
@@ -10,8 +10,8 @@ export interface LibBackground { id: string; src: string; cat: BgCategory; credi
 
 const legacyBgCat: Record<string, BgCategory> = { salon: 'home', villa: 'home', piscine: 'outdoor', piscine2: 'outdoor', jardin: 'outdoor' };
 
+// One normalised 3:4 portrait per person, with its real setting; 'stand' is kept for personal cut-out imports only.
 export const libraryAvatars: LibAvatar[] = [
-  ...personas.map(p => ({ id: p.id, src: p.src, g: p.g, pose: 'stand' as const, credit: p.credit })),
   ...newAvatars.map(a => ({ id: a.id, src: a.url, g: a.g as Gender, pose: a.pose as AvatarPose, credit: a.credit, page: a.page })),
 ];
 export const libraryBackgrounds: LibBackground[] = [
@@ -41,9 +41,9 @@ export function parsePrefs(raw: string | null): AppearancePrefs {
 
 /** Figure rectangle in the frame. Feet stay on the floor line; scale/offsets are user adjustments. */
 export function placeAvatar(W: number, H: number, iw: number, ih: number, pose: AvatarPose, p: Pick<AppearancePrefs, 'scale' | 'x' | 'y'>) {
-  const base = pose === 'stand' ? 0.86 : pose === 'sit' ? 0.7 : 0.78;
+  const base = pose === 'stand' ? 0.86 : 1; // catalogue portraits fill the frame height
   const h = H * base * p.scale; const w = h * (iw / ih);
-  const bottom = pose === 'half' ? H : H * 0.97;
+  const bottom = pose === 'stand' ? H * 0.97 : H;
   const floor = bottom + p.y * H;
   return { x: (W - w) / 2 + p.x * W, y: floor - h, w, h, floor };
 }

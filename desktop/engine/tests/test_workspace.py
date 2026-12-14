@@ -4,9 +4,11 @@ Run: xvfb-run python desktop/engine/tests/test_workspace.py
 import os
 from pathlib import Path
 import sys
+import tempfile
 import types
 import unittest
 from unittest.mock import patch
+from PIL import Image
 
 
 @unittest.skipUnless(os.environ.get('DISPLAY') or sys.platform == 'win32', 'requires a Tk display')
@@ -14,7 +16,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_pages_keep_settings_independent_and_stop_mode_changes_during_call(self):
         import tkinter as tk
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        # Use the real catalogue and local avatar, but never fetch remote images in this offline test.
+        # Use the real catalogue with a local stand-in portrait: never fetch remote images in this offline test.
         with patch.dict(sys.modules, {'weechat_swap': types.ModuleType('weechat_swap')}):
             import weechat_app as A
         with patch.object(A.weechat_account, 'restore', return_value=None), \
@@ -25,8 +27,9 @@ class WorkspaceTests(unittest.TestCase):
             root.report_callback_exception = lambda kind, exc, tb: failures.append(exc)
             app = A.App(root)
             try:
-                avatar = A.weechat_library.catalogue()['avatars'][0]
-                path = A.weechat_library.image_path(avatar)
+                self.assertGreaterEqual(len(A.weechat_library.catalogue()['avatars']), 20)
+                path = os.path.join(tempfile.mkdtemp(), 'portrait.jpg')
+                Image.new('RGB', (900, 1200), (90, 120, 150)).save(path)
                 app.set_avatar(path, A.weechat_cloud.read_image(path))
                 for width, height in ((1280, 820), (920, 620)):
                     root.geometry(f'{width}x{height}')

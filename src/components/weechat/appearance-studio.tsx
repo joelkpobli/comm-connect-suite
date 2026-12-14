@@ -9,13 +9,13 @@ import { BG_CATEGORIES, DEFAULT_PREFS, PREFS_KEY, libraryAvatars, libraryBackgro
 import { deleteImage, listImages, saveImage, type StoredImage } from '@/lib/weechat/appearance-store';
 
 const T = {
-  fr: { avatars: 'Avatars', bgs: 'Arrière-plans', all: 'Tous', f: 'Femmes', m: 'Hommes', stand: 'En pied', sit: 'Assis', half: 'Mi-corps', mine: 'Mes images',
+  fr: { avatars: 'Avatars', bgs: 'Arrière-plans', all: 'Tous', f: 'Femmes', m: 'Hommes', stand: 'En pied', sit: 'Assis', half: 'Portrait', mine: 'Mes images',
     cats: { home: 'Résidences', office: 'Bureaux', hotel: 'Hôtels et prestige', outdoor: 'Extérieurs', other: 'Cafés et bibliothèques' } as Record<BgCategory, string>,
     importAvatar: 'Importer mon avatar', importBg: 'Importer mon arrière-plan', rights: 'En important, vous certifiez détenir les droits sur l’image et l’accord de la personne représentée.',
     preview: 'Aperçu de votre apparence', size: 'Taille', posX: 'Position horizontale', posY: 'Position verticale', blur: 'Flou du décor', shadow: 'Ombre au sol', reset: 'Réinitialiser le cadrage', remove: 'Supprimer',
     saved: 'Enregistré automatiquement sur cet appareil', free: 'Gratuit : aucun jeton n’est utilisé.', noAlpha: 'Votre photo garde son fond d’origine. Pour un rendu naturel, importez un PNG détouré (fond transparent).',
     errType: 'Format non accepté (JPG, PNG ou WebP).', errSize: 'Fichier trop lourd (8 Mo max).', errStore: 'Impossible d’enregistrer l’image sur cet appareil.', still: 'Image fixe : le suivi des mouvements fera l’objet d’une étape ultérieure.', credit: 'Crédit photo' },
-  en: { avatars: 'Avatars', bgs: 'Backgrounds', all: 'All', f: 'Women', m: 'Men', stand: 'Full body', sit: 'Seated', half: 'Half body', mine: 'My images',
+  en: { avatars: 'Avatars', bgs: 'Backgrounds', all: 'All', f: 'Women', m: 'Men', stand: 'Full body', sit: 'Seated', half: 'Portrait', mine: 'My images',
     cats: { home: 'Homes', office: 'Offices', hotel: 'Hotels & prestige', outdoor: 'Outdoors', other: 'Cafés & libraries' } as Record<BgCategory, string>,
     importAvatar: 'Upload my avatar', importBg: 'Upload my background', rights: 'By uploading, you confirm you hold the rights to the image and consent of the person shown.',
     preview: 'Your appearance preview', size: 'Size', posX: 'Horizontal position', posY: 'Vertical position', blur: 'Background blur', shadow: 'Floor shadow', reset: 'Reset framing', remove: 'Delete',
@@ -59,7 +59,7 @@ export function AppearanceStudio() {
       const k = prefs.blur * 2; const s = Math.max((W + k * 2) / b.width, (H + k * 2) / b.height);
       ctx.save(); ctx.filter = prefs.blur ? `blur(${prefs.blur}px)` : 'none'; ctx.drawImage(b, (W - b.width * s) / 2, (H - b.height * s) / 2, b.width * s, b.height * s); ctx.restore();
       const p = placeAvatar(W, H, f.width, f.height, avatar.pose, prefs);
-      if (prefs.shadow && avatar.pose !== 'half') { ctx.save(); const cx = p.x + p.w / 2; const g = ctx.createRadialGradient(cx, p.floor, 0, cx, p.floor, p.w * 0.55); g.addColorStop(0, `rgba(0,0,0,${prefs.shadow / 12})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.translate(cx, p.floor); ctx.scale(1, 0.16); ctx.beginPath(); ctx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      if (prefs.shadow && avatar.pose === 'stand') { ctx.save(); const cx = p.x + p.w / 2; const g = ctx.createRadialGradient(cx, p.floor, 0, cx, p.floor, p.w * 0.55); g.addColorStop(0, `rgba(0,0,0,${prefs.shadow / 12})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.translate(cx, p.floor); ctx.scale(1, 0.16); ctx.beginPath(); ctx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       // light ambient match: slight edge softening so the figure does not look pasted
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 12; ctx.drawImage(f, p.x, p.y, p.w, p.h); ctx.restore();
       setOpaque(Boolean(avatar.personal) && !hasAlpha(f));
@@ -93,7 +93,7 @@ export function AppearanceStudio() {
       <Tabs defaultValue="avatars">
         <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="avatars">{c.avatars} ({allAvatars.length})</TabsTrigger><TabsTrigger value="bgs">{c.bgs} ({allBgs.length})</TabsTrigger></TabsList>
         <TabsContent value="avatars" className="grid gap-3 pt-3">
-          <div className="flex flex-wrap gap-2">{(['all', 'f', 'm'] as const).map(k => <Button key={k} size="sm" variant={chip(gender === k)} onClick={() => setGender(k)}>{c[k]}</Button>)}<span className="mx-1 w-px bg-border" />{(['all', 'stand', 'sit', 'half'] as const).map(k => <Button key={k} size="sm" variant={chip(pose === k)} onClick={() => setPose(k)}>{c[k]}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{(['all', 'f', 'm'] as const).map(k => <Button key={k} size="sm" variant={chip(gender === k)} onClick={() => setGender(k)}>{c[k]}</Button>)}<span className="mx-1 w-px bg-border" />{(['all', 'half', 'sit'] as const).map(k => <Button key={k} size="sm" variant={chip(pose === k)} onClick={() => setPose(k)}>{c[k]}</Button>)}</div>
           <div className="grid max-h-[520px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">{avatarList.map(a => <div key={a.id} role="button" tabIndex={0} aria-pressed={avatar.id === a.id} onClick={() => set({ avatarId: a.id })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set({ avatarId: a.id }); } }} className={tile(avatar.id === a.id)}><img src={a.src} alt={a.personal ? a.credit : `${c[a.g]} · ${c[a.pose]}`} loading="lazy" className="aspect-[3/4] w-full object-contain" />{a.personal && <Remove id={a.id} />}</div>)}</div>
           <Picker kind="avatar" label={c.importAvatar} />
         </TabsContent>
