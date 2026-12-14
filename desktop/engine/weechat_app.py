@@ -52,6 +52,7 @@ BG, PANEL, FG, MUTED, ACCENT, OK, WARN = "#070B12", "#101C2E", "#e6ecff", "#9fb3
 FONT = "Segoe UI"
 SUCCESS = "#6ed7a6"
 GOLD = "#ffb020"
+LOCKED = "#b8630a"
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
 FRAMING_LIVE = ["Image entière", "Remplir (recadrer)"]
@@ -149,6 +150,7 @@ class App:
         self.library_photos = []
         self.session = None
         self.license = False
+        self.previewing = False
         self.subtitles = Subtitles(root)
         self.caption_call = None
         root.title("Weechat")
@@ -226,6 +228,9 @@ class App:
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
         self.status.bind("<Configure>", lambda e: self.status.config(wraplength=max(120, e.width - 8)))
+        # État de la licence à côté de l'écran : sans elle, ce bouton mène à l'achat ; rien ne démarre et rien n'est débité.
+        self.license_btn = btn(left, "Activer Weechat Camera", self.activate_camera, bg=LOCKED, pady=5)
+        self.license_btn.pack(anchor="w", padx=12, pady=(2, 4))
         self.camera_hint = lbl(left, "Dans votre application d'appel, choisissez « Weechat Camera ». Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé.",
                                fg=MUTED, wraplength=500, justify="left", size=9)
         self.camera_hint.pack(fill="x", padx=12, pady=(0, 8))
@@ -328,6 +333,10 @@ class App:
         self.studio_btn.pack(side="bottom", fill="x", padx=10, pady=4)
         lbl(studio_footer, "Pour vos appels : « CABLE Input » ici, puis micro « CABLE Output » dans l'application.",
             fg=MUTED, wraplength=295, justify="left").pack(side="bottom", anchor="w", padx=10, pady=6)
+        self.listen = tk.BooleanVar(value=True)
+        tk.Checkbutton(studio_footer, text="Entendre aussi le son sur ce PC", variable=self.listen, bg=PANEL, fg=FG,
+                       selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
+                       anchor="w").pack(side="bottom", fill="x", padx=10, pady=(4, 0))
         outs = weechat_audio.outputs() + ["Couper le son"]
         self.audio_out = tk.StringVar(value=outs[0])
         om = tk.OptionMenu(studio_footer, self.audio_out, *outs)
@@ -335,11 +344,13 @@ class App:
         om.pack(side="bottom", fill="x", padx=10)
         lbl(studio_footer, "Son de la vidéo :").pack(side="bottom", anchor="w", padx=10, pady=(10, 2))
         studio_settings = self.scroll_settings(diff)
-        lbl(studio_settings, "Diffuse une vidéo (MP4) en boucle dans Weechat Camera, avec son.",
+        lbl(studio_settings, "Diffuse une vidéo (MP4) en boucle dans Weechat Camera, avec son. L'aperçu vous montre l'image et le son ici, sans rien diffuser.",
             fg=MUTED, wraplength=295, justify="left").pack(anchor="w", padx=10, pady=(12, 8))
         btn(studio_settings, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
         self.video_lbl = lbl(studio_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=295, justify="left")
         self.video_lbl.pack(anchor="w", padx=10)
+        self.preview_btn = btn(studio_settings, "Aperçu avec le son (gratuit)", self.toggle_preview, bg="#33406a")
+        self.preview_btn.pack(fill="x", padx=10, pady=(6, 0))
         self.video_tip = lbl(studio_settings, "Appel sur ordinateur : vidéo horizontale 16:9, 1280×720 ou plus, MP4.",
                              fg=WARN, wraplength=295, justify="left")
         self.video_tip.pack(anchor="w", padx=10, pady=(4, 0))
@@ -435,6 +446,7 @@ class App:
             button.config(bg=ACCENT if key == page else PANEL)
         self.btn.config(text="Démarrer avec la voix" if page == "voice" else "Démarrer le Swap Live")
         self.update_video_preview()
+        self.update_license()
         if page == "voice":
             self.status.config(text="Choisissez vos langues et une voix proposée ou importée. Les lèvres suivent vos mouvements, pas le son traduit.")
         elif page == "visual":
@@ -656,7 +668,30 @@ class App:
             self.session = s
             self.load_balances()
 
+    def update_license(self):
+        """Bouton sous l'écran : licence active, ou accès direct à son achat."""
+        if self.page == "transform":       # la transformation enregistre un fichier, sans caméra
+            self.license_btn.pack_forget()
+            return
+        if not self.license_btn.winfo_manager():
+            self.license_btn.pack(anchor="w", padx=12, pady=(2, 4), before=self.camera_hint)
+        if self.session and self.license:
+            self.license_btn.config(text="✔ Weechat Camera activée à vie", bg=OK)
+        else:
+            self.license_btn.config(text="Activer Weechat Camera · 10 000 FCFA à vie", bg=LOCKED)
+
+    def activate_camera(self):
+        if not self.session:
+            messagebox.showwarning("Weechat", "Connectez-vous à votre compte Weechat pour activer la caméra.")
+            self.login_dialog()
+        elif self.license:
+            messagebox.showinfo("Weechat", "Weechat Camera est activée à vie sur votre compte.\n\nElle s'allume quand vous démarrez "
+                                           "le Swap Live ou la diffusion : choisissez « Weechat Camera » dans votre application d'appel.")
+        else:
+            webbrowser.open(weechat_account.SITE + "/credits#camera")
+
     def render_account(self, points=None, seconds=None):
+        self.update_license()
         for w in self.account.winfo_children():
             w.destroy()
         if not self.session:
@@ -1088,6 +1123,7 @@ class App:
         if not self.allowed():
             return
         stop = self.new_session()
+        self.previewing = False
         self.start_meter("studio_diffusion", stop)
         self.studio_btn.config(text="Arrêter la diffusion")
         self.btn.config(state="disabled")
@@ -1097,7 +1133,8 @@ class App:
             try:
                 out = self.audio_out.get()
                 weechat_studio.play(self.video, stop, log=self.log, on_frame=self.on_frame,
-                                    audio_out=None if out == "Couper le son" else out, size=size, fill=fill,
+                                    audio_out=None if out == "Couper le son" else weechat_audio.targets(out, self.listen.get()),
+                                    size=size, fill=fill,
                                     orientation="portrait" if self.video_format.current() == 1 else "landscape")
             except Exception as exc:
                 self.log(f"Erreur : {exc}")
@@ -1105,6 +1142,35 @@ class App:
                 stop.set()  # arrête le débit dès que la diffusion s'arrête
                 self.root.after(0, lambda: (self.studio_btn.config(text="Diffuser en boucle"),
                                             self.btn.config(state="normal" if self.models else "disabled")))
+        self.worker = threading.Thread(target=job, daemon=True)
+        self.worker.start()
+
+    def toggle_preview(self):
+        """Lit la vidéo et son son sur ce PC seulement : rien n'entre dans Weechat Camera, aucun solde n'est débité."""
+        if self.busy():
+            if self.previewing:
+                self.stop.set()
+            else:
+                messagebox.showinfo("Weechat", "La diffusion est en cours : l'image et le son sont déjà joués ici.")
+            return
+        if not self.video:
+            messagebox.showwarning("Weechat", "Choisissez d'abord une vidéo.")
+            return
+        stop = self.new_session()
+        self.previewing = True
+        self.preview_btn.config(text="Arrêter l'aperçu")
+        size, fill = weechat_studio.SIZES[self.video_size.get()], self.video_fit.current() == 1
+        orientation = "portrait" if self.video_format.current() == 1 else "landscape"
+
+        def job():
+            try:
+                weechat_studio.play(self.video, stop, log=self.log, on_frame=self.on_frame, vcam_on=False,
+                                    audio_out=[weechat_audio.DEFAULT], size=size, fill=fill, orientation=orientation)
+            except Exception as exc:
+                self.log(f"Erreur : {exc}")
+            finally:
+                stop.set()
+                self.root.after(0, lambda: self.preview_btn.config(text="Aperçu avec le son (gratuit)"))
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()
 
@@ -1287,7 +1353,8 @@ class App:
             self.view.image = photo
             if live is not None:
                 self.root.title(f"Weechat — {fps:.1f} img/s")
-                self.badge.config(text=f"● Weechat Camera active · {fps:.0f} img/s", fg=SUCCESS)
+                self.badge.config(text="● APERÇU sur ce PC · rien n'est diffusé" if self.previewing else f"● Weechat Camera active · {fps:.0f} img/s",
+                                  fg=WARN if self.previewing else SUCCESS)
         if img is None:
             self.view.config(image="", text="Choisissez une vidéo" if self.page == "studio" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
             self.view.image = None
@@ -1298,6 +1365,7 @@ class App:
             else:
                 self.ready.place_forget()
         if not self.busy():
+            self.previewing = False
             self.root.title("Weechat")
             self.badge.config(text="● VEILLE · avatar prêt" if ready else "● VEILLE", fg=MUTED)
         self.root.after(40, self.refresh)

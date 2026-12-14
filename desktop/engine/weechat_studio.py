@@ -46,20 +46,25 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
         raise RuntimeError("Impossible d'ouvrir cette vidéo (format MP4/MOV/AVI/MKV attendu).")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     fps = fps if 1 <= fps <= 60 else 30.0
-    player = None
-    if audio_out:
+    players = []
+    # Une ou plusieurs sorties : celle de l'appel et, pour s'entendre, celle du PC. L'une peut manquer sans couper l'autre.
+    outs = [audio_out] if isinstance(audio_out, str) else list(audio_out or [])
+    if outs:
         try:
             import weechat_audio
             pcm = weechat_audio.decode(path)
             if pcm is None:
                 log("Cette vidéo ne contient pas de son.")
-            else:
-                player = weechat_audio.Player(pcm, audio_out, log)
+            for name in outs if pcm is not None else []:
+                try:
+                    players.append(weechat_audio.Player(pcm, name, log))
+                except Exception as exc:
+                    log(f"Son indisponible sur {name} : {exc}")
         except Exception as exc:
             log(f"Son indisponible : {exc}")
     vcam = weechat_swap.open_vcam(size[0], size[1], log) if vcam_on else None
     log("Diffusion en cours" + (" dans « Weechat Camera »." if vcam else " (aperçu seulement).")
-        + (" Son actif." if player else ""))
+        + (" Son actif." if players else ""))
     delay, start, n = 1.0 / fps, time.perf_counter(), 0
     try:
         while not stop_event.is_set():
@@ -71,7 +76,7 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
                 ok, frame = cap.read()
                 if not ok:
                     raise RuntimeError("La vidéo ne contient aucune image lisible.")
-                if player:
+                for player in players:
                     player.restart()
                 start, n = time.perf_counter(), 0
             out = present(frame, size, orientation, fill, background)
@@ -87,7 +92,7 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
                 start, n = time.perf_counter(), 0
     finally:
         cap.release()
-        if player:
+        for player in players:
             player.close()
         if vcam is not None:
             vcam.close()

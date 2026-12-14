@@ -28,6 +28,28 @@ def outputs():
     return cable[:1] + [DEFAULT] + [n for n in names if n not in cable[:1]]
 
 
+def default_name():
+    """Nom de la sortie audio par défaut de Windows, ou None s'il est inconnu."""
+    try:
+        import sounddevice as sd
+        return sd.query_devices(kind="output")["name"]
+    except Exception:
+        return None
+
+
+def targets(out, listen=True):
+    """Sorties à alimenter : celle choisie, plus celle du PC pour entendre ce qui est diffusé.
+
+    Sans cette seconde sortie, un son envoyé dans « CABLE Input » part vers l'appel mais reste muet ici.
+    """
+    if not out:
+        return [DEFAULT] if listen else []
+    chosen = [out]
+    if listen and out != DEFAULT and out != default_name():
+        chosen.append(DEFAULT)
+    return chosen
+
+
 def decode(path):
     """Renvoie la piste audio en int16 (N, 2), ou None si la vidéo n'a pas de son."""
     import imageio_ffmpeg

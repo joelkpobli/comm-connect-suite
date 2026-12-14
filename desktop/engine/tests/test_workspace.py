@@ -67,6 +67,34 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertEqual(app.page, 'voice')
                 self.assertEqual(app.mode.get(), 'voice')
                 app.worker = None
+                # Without the licence the camera button leads to its purchase page; with it, nothing is sold again.
+                app.select_page('studio')
+                app.session, app.license = {'user': {'id': 'u'}}, False
+                app.update_license(); root.update()
+                self.assertTrue(app.license_btn.winfo_viewable())
+                self.assertIn('10 000 FCFA', app.license_btn.cget('text'))
+                with patch.object(A.webbrowser, 'open') as opened:
+                    app.license_btn.invoke()
+                opened.assert_called_once_with(A.weechat_account.SITE + '/credits#camera')
+                app.license = True
+                app.update_license()
+                self.assertIn('activée', app.license_btn.cget('text'))
+                with patch.object(A.webbrowser, 'open') as opened, patch.object(A.messagebox, 'showinfo'):
+                    app.license_btn.invoke()
+                opened.assert_not_called()
+                # The sound preview plays on this PC only: no virtual camera, no licence check, no debit.
+                app.session, app.license, app.video = None, False, path
+                played = {}
+                with patch.object(A.weechat_studio, 'play', side_effect=lambda *a, **k: played.update(k)), \
+                     patch.object(app, 'start_meter') as meter, patch.object(app, 'allowed') as allowed:
+                    app.toggle_preview()
+                    app.worker.join(5)
+                meter.assert_not_called()
+                allowed.assert_not_called()
+                self.assertIs(played['vcam_on'], False)
+                self.assertEqual(played['audio_out'], [A.weechat_audio.DEFAULT])
+                app.video = None
+                root.update()
                 # A file selected for transformation must not silently replace the live avatar or loop video.
                 with patch.object(A.filedialog, 'askopenfilename', return_value=path):
                     app.pick_transform_photo()
