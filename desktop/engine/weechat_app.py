@@ -505,7 +505,7 @@ class App:
                         thumb.thumbnail((76, 76), Image.Resampling.LANCZOS)
                     def apply(image=thumb, b=button):
                         if self.library_generation == generation and b.winfo_exists():
-                            photo = ImageTk.PhotoImage(image)
+                            photo = ImageTk.PhotoImage(image, master=self.root)
                             self.library_photos.append(photo)
                             b.config(image=photo, text="", width=80, height=90)
                     self.root.after(0, apply)
@@ -1255,7 +1255,7 @@ class App:
             if small is not None:
                 img = weechat_cloud.inset(img, small)
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-            photo = ImageTk.PhotoImage(Image.fromarray(rgb))
+            photo = ImageTk.PhotoImage(Image.fromarray(rgb), master=self.root)
             self.view.config(image=photo)
             self.view.image = photo
             if live is not None:

@@ -18,3 +18,5 @@
 - Desktop catalogue comes from weechat_library reading the web JSON and legacy local media; CI bundles that data with its licence credits, so desktop and web do not diverge.
 - Background images may fill unoccupied camera borders only; do not advertise person/background segmentation until a validated live pipeline exists.
 - Transformation photo/video selections are separate from live avatar and loop video selections; only a completed transformation populates the loop video.
+
+- Avatars come only from library-avatars.json (normalised real portraits with their setting), bundled by CI for offline first use; no legacy cut-outs, so Windows and web share the same catalogue.

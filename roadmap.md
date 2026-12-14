@@ -72,3 +72,6 @@
 - [ ] Essai physique Windows des quatre modes et transformation réelle : attend le PC et une génération autorisée.
 
 - [ ] Livraison du nouvel installateur Windows : attend la compilation GitHub après synchronisation ; aucune livraison vérifiée dans cette conversation.
+
+- [x] Remplacer les silhouettes rejetées par 30 portraits réels au format 3:4, avec leur décor, dans le catalogue partagé SaaS / Windows.
+- [ ] Vérifier le catalogue sur la version Windows livrée au propriétaire : attend la nouvelle compilation et son PC.
