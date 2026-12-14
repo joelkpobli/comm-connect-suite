@@ -75,3 +75,7 @@
 
 - [x] Remplacer les silhouettes rejetées par 30 portraits réels au format 3:4, avec leur décor, dans le catalogue partagé SaaS / Windows.
 - [ ] Vérifier le catalogue sur la version Windows livrée au propriétaire : attend la nouvelle compilation et son PC.
+
+- [x] Avatars style selfie / appel vidéo (14 décembre 2026) : 29 photos réelles au format paysage, site et logiciel ; anciens portraits posés retirés.
+- [x] Écran Swap Live Windows : vraie caméra dans son cadre à gauche (avant et pendant l'appel), avatar en grand, carrousel carré avec avatar actif entouré ; vérifié sur écran simulé.
+- [ ] Retour de la vraie caméra pendant un appel réel : à confirmer sur le PC de l'utilisateur (deuxième lecture de la webcam par la fenêtre de liaison, non essayée avec le service vidéo réel).

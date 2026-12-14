@@ -51,6 +51,7 @@ import uuid
 BG, PANEL, FG, MUTED, ACCENT, OK, WARN = "#070B12", "#101C2E", "#e6ecff", "#9fb3ce", "#0885bd", "#237a55", "#ffd27a"
 FONT = "Segoe UI"
 SUCCESS = "#6ed7a6"
+GOLD = "#ffb020"
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
 FRAMING_LIVE = ["Image entière", "Remplir (recadrer)"]
@@ -128,7 +129,9 @@ class App:
         self.face = None
         self.frame = None
         self.avatar = None       # photo choisie, affichée en grand dès le choix
-        self.mirror = None       # webcam réelle, vignette de l'aperçu avant l'appel
+        self.mirror = None       # webcam réelle, affichée dans son cadre à gauche (avant et pendant l'appel), jamais envoyée
+        self.selected = None     # avatar du catalogue choisi, entouré dans le carrousel
+        self.library_buttons = {}
         self.mirror_stop = threading.Event()
         self.mirror_thread = None
         self.models = None
@@ -194,7 +197,16 @@ class App:
         self.page_rate = lbl(right, "2 points / seconde · sans voix traduite", fg=WARN, wraplength=285, justify="left")
         self.page_rate.pack(anchor="w", padx=12, pady=(0, 8))
         self.page_rate.bind("<Configure>", lambda e: self.page_rate.config(wraplength=max(120, e.width)))
+        # Cadre de la vraie webcam : l'utilisateur se voit ici, l'avatar occupe le grand écran.
+        self.cam_box = tk.Frame(right, bg="black", height=150)
+        self.cam_box.pack_propagate(False)
+        self.cam_view = tk.Label(self.cam_box, bg="black", fg=MUTED, text="Votre caméra", font=(FONT, 9))
+        self.cam_view.pack(fill="both", expand=True)
+        self.cam_view.image = None
+        self.cam_btn = btn(self.cam_box, "Activer ma caméra", self.check_camera, bg=ACCENT, padx=10, pady=5)
+        self.cam_btn.place(relx=0.5, rely=0.5, anchor="center")
         nb = tk.Frame(right, bg=PANEL)
+        self.settings_host = nb
         nb.pack(fill="both", expand=True)
 
         left = tk.Frame(body, bg=PANEL)
@@ -209,11 +221,12 @@ class App:
         box.pack_propagate(False)
         self.view = tk.Label(box, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11))
         self.view.pack(fill="both", expand=True)
+        self.ready = tk.Label(box, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
         self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
         self.status.bind("<Configure>", lambda e: self.status.config(wraplength=max(120, e.width - 8)))
-        self.camera_hint = lbl(left, "Dans votre application d'appel, choisissez « Weechat Camera ». La webcam en vignette reste privée avant le direct.",
+        self.camera_hint = lbl(left, "Dans votre application d'appel, choisissez « Weechat Camera ». Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé.",
                                fg=MUTED, wraplength=500, justify="left", size=9)
         self.camera_hint.pack(fill="x", padx=12, pady=(0, 8))
         self.camera_hint.bind("<Configure>", lambda e: self.camera_hint.config(wraplength=max(120, e.width - 8)))
@@ -249,8 +262,7 @@ class App:
         self.cam.set("auto")
         self.cam.pack(side="left", padx=6)
         self.cam.bind("<<ComboboxSelected>>", lambda e: self.reset_check())
-        self.check_btn = btn(live, "Vérifier ma webcam (aperçu)", self.check_camera)
-        self.check_btn.pack(fill="x", padx=10, pady=4)
+        self.check_btn = self.cam_btn  # un seul bouton, dans le cadre de la caméra
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
                              wraplength=285, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
@@ -400,7 +412,7 @@ class App:
             messagebox.showinfo("Weechat", "Arrêtez la session en cours avant de changer de fonction.")
             return
         self.page = page
-        self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. La vignette webcam est privée avant le direct." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
+        self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
         for frame in (self.live_tab, self.studio_tab, self.transform_tab):
             frame.pack_forget()
         frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.transform_tab
@@ -414,7 +426,10 @@ class App:
         self.page_rate.config(text=rate)
         self.mode.set("voice" if page == "voice" else "visual")
         self.show_voice()
-        if page not in ("visual", "voice"):
+        self.cam_box.pack_forget()
+        if page in ("visual", "voice"):
+            self.cam_box.pack(fill="x", padx=12, pady=(0, 8), before=self.settings_host)
+        else:
             self.stop_mirror()
         for key, button in self.nav_buttons.items():
             button.config(bg=ACCENT if key == page else PANEL)
@@ -481,6 +496,7 @@ class App:
         for widget in self.gallery_inner.winfo_children():
             widget.destroy()
         self.library_photos = []
+        self.library_buttons = {}
         category = next((key for key, text in self.library_categories.items() if text == self.library_cat.get()), "all")
         entries = weechat_library.filtered(self.catalogue[kind], category, kind)
         self.gallery_canvas.xview_moveto(0)
@@ -490,7 +506,9 @@ class App:
         for entry in entries:
             b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=10, height=4, padx=4, pady=4)
             b.pack(side="left", padx=4, pady=4)
-            b.configure(highlightthickness=2, highlightcolor="#19B5FE", highlightbackground=PANEL)
+            b.configure(highlightthickness=3, highlightcolor="#19B5FE", highlightbackground=GOLD if kind == "avatars" and entry.get("id") == self.selected else BG, bg=BG, activebackground=BG, bd=0)
+            if kind == "avatars":
+                self.library_buttons[entry.get("id")] = b
             b.bind("<FocusIn>", lambda event, button=b: self.reveal_library_button(button))
             b.bind("<Return>", lambda event, button=b: button.invoke())
             buttons.append((entry, b))
@@ -501,13 +519,12 @@ class App:
                 try:
                     path = weechat_library.image_path(entry)
                     with Image.open(path) as source:
-                        thumb = source.convert("RGB")
-                        thumb.thumbnail((76, 76), Image.Resampling.LANCZOS)
+                        thumb = weechat_library.tile(source)
                     def apply(image=thumb, b=button):
                         if self.library_generation == generation and b.winfo_exists():
                             photo = ImageTk.PhotoImage(image, master=self.root)
                             self.library_photos.append(photo)
-                            b.config(image=photo, text="", width=80, height=90)
+                            b.config(image=photo, text="", width=88, height=88, padx=0, pady=0)
                     self.root.after(0, apply)
                 except Exception:
                     def fail(b=button):
@@ -541,6 +558,7 @@ class App:
                         return
                     if kind == "avatars":
                         self.set_avatar(path, image)
+                        self.mark_selected(entry.get("id"))
                     else:
                         self.background = image
                         self.status.config(text="Fond des bordures choisi. Il ne remplace pas le décor derrière la personne dans le direct.")
@@ -549,6 +567,13 @@ class App:
             except Exception:
                 self.root.after(0, lambda: messagebox.showwarning("Weechat", "Image indisponible. Importez une image de votre appareil ou réessayez."))
         threading.Thread(target=job, daemon=True).start()
+
+    def mark_selected(self, key):
+        """Entoure l'avatar actif dans le carrousel."""
+        self.selected = key
+        for ident, button in self.library_buttons.items():
+            if button.winfo_exists():
+                button.configure(highlightbackground=GOLD if ident == key else BG)
 
     def clear_background(self):
         self.background = None
@@ -1210,6 +1235,7 @@ class App:
                         # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
                         outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
                                                                on_live=lambda c=call: self.start_call(c, voice),
+                                                               on_local=lambda img, c=call: None if c.is_set() else setattr(self, "mirror", img),
                                                                fill=lambda: self.live_fill,
                                                                layout=lambda: (self.live_orientation, self.background)))
                     finally:
@@ -1227,6 +1253,7 @@ class App:
                 self.log(self.CLOUD_UNAVAILABLE)
             finally:
                 stop.set()
+                self.mirror = None  # l'appel est terminé : la liaison vidéo a rendu la webcam
                 if opened:
                     self.release_cloud(sid)
                 self.root.after(0, lambda: self.btn.config(text="2. Démarrer le Swap Live"))
@@ -1240,20 +1267,20 @@ class App:
         if not self.busy():
             self.frame = None  # appel terminé : l'écran revient à l'avatar choisi, pas à une image figée
         live, small = self.frame, self.mirror
-        img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.avatar if self.page in ("visual", "voice") and self.avatar is not None else small if self.page in ("visual", "voice") else None
+        self.show_camera(small)
+        img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.avatar if self.page in ("visual", "voice") else None
         if live is None and img is self.avatar and img is not None:
-            img = weechat_cloud.present(img, (960, 540), self.live_orientation, self.live_fill, self.background)
+            key = (id(img), self.live_orientation, self.live_fill, id(self.background))
+            if getattr(self, "still_key", None) != key:   # recomposer seulement quand l'avatar ou son cadrage change
+                self.still, self.still_key = weechat_cloud.present(img, (960, 540), self.live_orientation, self.live_fill, self.background), key
+            img = self.still
         if img is not None:
             fps = live[1] if live is not None else 0
-            if live is not None or img is small:
-                small = None
             h, w = img.shape[:2]
             s = min(max(1, self.view.winfo_width() - 8) / w, max(1, self.view.winfo_height() - 8) / h)
             if s != 1.0:
                 img = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))),
                                  interpolation=cv2.INTER_AREA if s < 1.0 else cv2.INTER_LANCZOS4)
-            if small is not None:
-                img = weechat_cloud.inset(img, small)
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             photo = ImageTk.PhotoImage(Image.fromarray(rgb), master=self.root)
             self.view.config(image=photo)
@@ -1264,10 +1291,39 @@ class App:
         if img is None:
             self.view.config(image="", text="Choisissez une vidéo" if self.page == "studio" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
             self.view.image = None
+        ready = live is None and not self.busy() and self.avatar is not None and self.page in ("visual", "voice")
+        if ready != bool(self.ready.winfo_manager()):
+            if ready:
+                self.ready.place(relx=0.5, rely=0.9, anchor="center")
+            else:
+                self.ready.place_forget()
         if not self.busy():
             self.root.title("Weechat")
-            self.badge.config(text="● VEILLE · avatar prêt" if self.avatar is not None and self.page in ("visual", "voice") else "● VEILLE", fg=MUTED)
+            self.badge.config(text="● VEILLE · avatar prêt" if ready else "● VEILLE", fg=MUTED)
         self.root.after(40, self.refresh)
+
+    def show_camera(self, small):
+        """Cadre de la vraie webcam : image privée, jamais envoyée à Weechat Camera."""
+        if small is None:
+            if self.cam_view.image is not None:
+                self.cam_view.config(image="")
+                self.cam_view.image = None
+            waiting = self.busy() and self.page in ("visual", "voice")
+            self.cam_view.config(text="Votre caméra s'affiche dès que l'avatar est en direct…" if waiting else "")
+            if waiting == bool(self.cam_btn.winfo_manager()):
+                if waiting:
+                    self.cam_btn.place_forget()
+                else:
+                    self.cam_btn.place(relx=0.5, rely=0.5, anchor="center")
+            return
+        if self.cam_btn.winfo_manager():
+            self.cam_btn.place_forget()
+        h, w = small.shape[:2]
+        s = min(max(1, self.cam_box.winfo_width()) / w, max(1, self.cam_box.winfo_height()) / h)
+        shown = cv2.resize(small, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
+        photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(shown, cv2.COLOR_BGR2RGB)), master=self.root)
+        self.cam_view.config(image=photo, text="")
+        self.cam_view.image = photo
 
     CAMERA_HELP = ("Comment débloquer la webcam :\n\n"
                    "1. Windows : Paramètres > Confidentialité et sécurité > Caméra.\n"
@@ -1314,7 +1370,7 @@ class App:
                         "La webcam répond mais l'image reste noire."))
                     return
                 self.root.after(0, lambda: self._camera_passed(index))
-                # Aperçu continu : votre image reste visible en vignette jusqu'au démarrage d'un appel.
+                # Aperçu continu : votre image reste visible dans son cadre jusqu'au démarrage d'un appel.
                 while not stop.is_set():
                     ok, f = cap.read()
                     if ok and f is not None:
@@ -1354,7 +1410,7 @@ class App:
             return
         if getattr(self, "cam_ok", None) != self.cam.get():
             messagebox.showwarning("Weechat", "Vérifiez d'abord votre webcam avec le bouton "
-                                              "« Vérifier ma webcam (aperçu) ».")
+                                              "« Activer ma caméra ».")
             return
         if not self.face:
             messagebox.showwarning("Weechat", "Choisissez d'abord une photo de visage.")

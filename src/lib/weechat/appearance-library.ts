@@ -10,7 +10,7 @@ export interface LibBackground { id: string; src: string; cat: BgCategory; credi
 
 const legacyBgCat: Record<string, BgCategory> = { salon: 'home', villa: 'home', piscine: 'outdoor', piscine2: 'outdoor', jardin: 'outdoor' };
 
-// One normalised 3:4 portrait per person, with its real setting; 'stand' is kept for personal cut-out imports only.
+// One normalised 16:9 webcam-style photo per person (facing the camera, at home), with its real setting; 'stand' is kept for personal cut-out imports only.
 export const libraryAvatars: LibAvatar[] = [
   ...newAvatars.map(a => ({ id: a.id, src: a.url, g: a.g as Gender, pose: a.pose as AvatarPose, credit: a.credit, page: a.page })),
 ];

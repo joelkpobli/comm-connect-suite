@@ -12,11 +12,11 @@
 - Keep the Swap Live settings scrollable and the start/stop button outside the scroll area, so added voice settings cannot hide the call control on short screens.
 - Frames sent to Weechat Camera are always landscape in a size the Unity Capture filter offers, composed through weechat_cloud.present (portrait/paysage content, whole image or filled frame); the filter stretches any other shape, so portrait content is never sent as-is.
 - Studio Diffusion keeps its start button, balance and sound selector pinned to the bottom of the tab, so added settings cannot hide them in a small window.
-- The big preview shows the chosen avatar at once and the real webcam as a corner inset (weechat_cloud.inset) only before a call; new_session stops that capture first, because the live video link needs the webcam to itself. The inset is never sent to Weechat Camera.
+- The big preview shows only the chosen avatar; the real webcam has its own frame (cam_box) fed by the local capture before a call and, during a call, by the live window's private monitor frames (0x01-prefixed, weechat_vidu on_local). new_session stops the local capture first because the live link needs the webcam; monitor frames never reach Weechat Camera, never start billing and never keep a call alive.
 
 - Desktop navigation selects one scenario at a time; refuse scenario changes while a worker is running, preserving the mode fixed on the paid server session.
 - Desktop catalogue comes from weechat_library reading the web JSON and legacy local media; CI bundles that data with its licence credits, so desktop and web do not diverge.
 - Background images may fill unoccupied camera borders only; do not advertise person/background segmentation until a validated live pipeline exists.
 - Transformation photo/video selections are separate from live avatar and loop video selections; only a completed transformation populates the loop video.
 
-- Avatars come only from library-avatars.json (normalised real portraits with their setting), bundled by CI for offline first use; no legacy cut-outs, so Windows and web share the same catalogue.
+- Avatars come only from library-avatars.json (normalised 16:9 webcam-style real photos with their setting), bundled by CI for offline first use; no legacy cut-outs, so Windows and web share the same catalogue.

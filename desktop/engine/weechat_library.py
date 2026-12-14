@@ -10,7 +10,7 @@ import urllib.request
 
 SITE = "https://www.weechat.online"
 BG_NAMES = {"home": "Salons", "office": "Bureaux", "hotel": "Hôtels", "outdoor": "Extérieurs", "other": "Autres"}
-AV_NAMES = {"all": "Tous", "f": "Femmes", "m": "Hommes", "half": "Portrait", "sit": "Assis"}
+AV_NAMES = {"all": "Tous", "f": "Femmes", "m": "Hommes"}
 
 
 def source_catalogue(root):
@@ -104,3 +104,14 @@ def bundle(destination, download=False):
 
 if __name__ == "__main__":
     bundle(sys.argv[1], download=True)
+
+
+def tile(source, size=84, radius=14, corner=(7, 11, 18)):
+    """Vignette carrée aux coins arrondis du carrousel, cadrée sur le haut du portrait (le visage)."""
+    from PIL import Image, ImageDraw, ImageOps
+    square = ImageOps.fit(source.convert("RGB"), (size, size), Image.Resampling.LANCZOS, centering=(0.5, 0.2))
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius, fill=255)
+    out = Image.new("RGB", (size, size), corner)
+    out.paste(square, (0, 0), mask)
+    return out

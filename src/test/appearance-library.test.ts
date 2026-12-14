@@ -23,8 +23,8 @@ describe('appearance library', () => {
   });
   it('is free', () => { expect(APPEARANCE_PRICE_TOKENS).toBe(0); });
   it('restores saved prefs and clamps bad values', () => {
-    const p = parsePrefs(JSON.stringify({ avatarId: 'p7237041', backgroundId: 'office-4', scale: 9, x: 0.2 }));
-    expect(p).toMatchObject({ avatarId: 'p7237041', backgroundId: 'office-4', scale: 1.6, x: 0.2 });
+    const p = parsePrefs(JSON.stringify({ avatarId: 'p36713031', backgroundId: 'office-4', scale: 9, x: 0.2 }));
+    expect(p).toMatchObject({ avatarId: 'p36713031', backgroundId: 'office-4', scale: 1.6, x: 0.2 });
     expect(parsePrefs('not json').scale).toBe(1);
   });
   it('size and position move the figure', () => {

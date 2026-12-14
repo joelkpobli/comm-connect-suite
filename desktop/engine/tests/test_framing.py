@@ -82,15 +82,6 @@ class FramingTests(unittest.TestCase):
 
 
 class Apercu(unittest.TestCase):
-    def test_vignette_webcam_en_haut_a_gauche_sans_toucher_l_image_envoyee(self):
-        avatar = np.zeros((540, 720, 3), np.uint8)
-        webcam = np.full((480, 640, 3), 200, np.uint8)
-        out = weechat_cloud.inset(avatar, webcam)
-        self.assertEqual(out.shape, avatar.shape)
-        self.assertEqual(int(avatar.max()), 0)                 # l'image d'origine n'est pas modifiée
-        self.assertGreater(int(out[60, 60].min()), 150)        # vignette en haut à gauche
-        self.assertEqual(int(out[500, 700].max()), 0)          # le reste de l'avatar est intact
-
     def test_photo_illisible_ne_bloque_pas(self):
         self.assertIsNone(weechat_cloud.read_image(str(Path(tempfile.gettempdir()) / "absent-weechat.jpg")))
 

@@ -5,7 +5,7 @@ import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDemo } from './provider';
 import { checkImage } from '@/lib/weechat/persona-catalog';
-import { BG_CATEGORIES, DEFAULT_PREFS, PREFS_KEY, libraryAvatars, libraryBackgrounds, parsePrefs, placeAvatar, type AppearancePrefs, type AvatarPose, type BgCategory, type LibAvatar, type LibBackground } from '@/lib/weechat/appearance-library';
+import { BG_CATEGORIES, DEFAULT_PREFS, PREFS_KEY, libraryAvatars, libraryBackgrounds, parsePrefs, placeAvatar, type AppearancePrefs, type BgCategory, type LibAvatar, type LibBackground } from '@/lib/weechat/appearance-library';
 import { deleteImage, listImages, saveImage, type StoredImage } from '@/lib/weechat/appearance-store';
 
 const T = {
@@ -33,7 +33,7 @@ export function AppearanceStudio() {
   const { locale } = useDemo(); const c = T[locale];
   const [prefs, setPrefs] = useState<AppearancePrefs>(DEFAULT_PREFS); const [ready, setReady] = useState(false);
   const [mine, setMine] = useState<(StoredImage & { url: string })[]>([]);
-  const [gender, setGender] = useState<'all' | 'f' | 'm'>('all'); const [pose, setPose] = useState<'all' | AvatarPose>('all'); const [cat, setCat] = useState<'all' | BgCategory | 'mine'>('all');
+  const [gender, setGender] = useState<'all' | 'f' | 'm'>('all'); const [cat, setCat] = useState<'all' | BgCategory | 'mine'>('all');
   const [err, setErr] = useState(''); const [opaque, setOpaque] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -82,7 +82,7 @@ export function AppearanceStudio() {
 
   const chip = (on: boolean) => on ? 'default' as const : 'outline' as const;
   const tile = (on: boolean) => `relative overflow-hidden rounded-lg border-2 bg-secondary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? 'border-primary' : 'border-transparent hover:border-border'}`;
-  const avatarList = [...myAvatars, ...libraryAvatars.filter(a => (gender === 'all' || a.g === gender) && (pose === 'all' || a.pose === pose))];
+  const avatarList = [...myAvatars, ...libraryAvatars.filter(a => (gender === 'all' || a.g === gender))];
   const bgList = cat === 'mine' ? myBgs : cat === 'all' ? [...myBgs, ...libraryBackgrounds] : libraryBackgrounds.filter(b => b.cat === cat);
   const Remove = ({ id }: { id: string }) => <button type="button" aria-label={c.remove} onClick={e => { e.stopPropagation(); void onRemove(id); }} className="absolute right-1 top-1 rounded-md bg-background/85 p-1 text-destructive"><Trash2 size={16} /></button>;
   const Picker = ({ kind, label }: { kind: 'avatar' | 'background'; label: string }) => <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-secondary focus-within:ring-2 focus-within:ring-ring"><Upload size={16} />{label}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { void onImport(e.target.files?.[0], kind); e.target.value = ''; }} /></label>;
@@ -93,8 +93,8 @@ export function AppearanceStudio() {
       <Tabs defaultValue="avatars">
         <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="avatars">{c.avatars} ({allAvatars.length})</TabsTrigger><TabsTrigger value="bgs">{c.bgs} ({allBgs.length})</TabsTrigger></TabsList>
         <TabsContent value="avatars" className="grid gap-3 pt-3">
-          <div className="flex flex-wrap gap-2">{(['all', 'f', 'm'] as const).map(k => <Button key={k} size="sm" variant={chip(gender === k)} onClick={() => setGender(k)}>{c[k]}</Button>)}<span className="mx-1 w-px bg-border" />{(['all', 'half', 'sit'] as const).map(k => <Button key={k} size="sm" variant={chip(pose === k)} onClick={() => setPose(k)}>{c[k]}</Button>)}</div>
-          <div className="grid auto-rows-max max-h-[520px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">{avatarList.map(a => <div key={a.id} role="button" tabIndex={0} aria-pressed={avatar.id === a.id} onClick={() => set({ avatarId: a.id })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set({ avatarId: a.id }); } }} className={tile(avatar.id === a.id)}><img src={a.src} alt={a.personal ? a.credit : `${c[a.g]} · ${c[a.pose]}`} loading="lazy" className="aspect-[3/4] w-full object-contain" />{a.personal && <Remove id={a.id} />}</div>)}</div>
+          <div className="flex flex-wrap gap-2">{(['all', 'f', 'm'] as const).map(k => <Button key={k} size="sm" variant={chip(gender === k)} onClick={() => setGender(k)}>{c[k]}</Button>)}</div>
+          <div className="grid auto-rows-max max-h-[520px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">{avatarList.map(a => <div key={a.id} role="button" tabIndex={0} aria-pressed={avatar.id === a.id} onClick={() => set({ avatarId: a.id })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set({ avatarId: a.id }); } }} className={tile(avatar.id === a.id)}><img src={a.src} alt={a.personal ? a.credit : `${c[a.g]} · ${c[a.pose]}`} loading="lazy" className="aspect-video w-full object-cover" />{a.personal && <Remove id={a.id} />}</div>)}</div>
           <Picker kind="avatar" label={c.importAvatar} />
         </TabsContent>
         <TabsContent value="bgs" className="grid gap-3 pt-3">

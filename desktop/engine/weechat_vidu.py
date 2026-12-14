@@ -22,6 +22,7 @@ PAGE_TIMEOUT = 45         # ouverture de la fenêtre + webcam
 ACK_TIMEOUT = 120         # préparation de l'avatar côté service
 FIRST_FRAME_TIMEOUT = 60
 STALL_TIMEOUT = 20        # plus aucune image reçue en cours d'appel
+LOCAL_MARK = b"\x01"      # préfixe des images de la vraie webcam (retour privé dans le logiciel)
 PAGE_ERRORS = {
     "camera_denied": "Accès à la webcam refusé : autorisez la caméra dans les réglages Windows.",
     "camera_busy": "La webcam est utilisée par une autre application : fermez-la puis réessayez.",
@@ -88,7 +89,7 @@ def signal(live, seq, payload, kind):
     return {"type": kind, "live_id": str(live["liveId"]), "conn_id": live["connId"], "seq_id": seq, "payload": payload}
 
 
-async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=(), fill=None, layout=None):
+async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=(), fill=None, layout=None, on_local=None):
     """Retourne « stopped » (arrêt demandé) ou « ended » (appel terminé par le service après avoir fonctionné)."""
     stopped = lambda: bool(stop and stop.is_set())
     nonce = secrets.token_urlsafe(18)
@@ -119,6 +120,14 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
         if on_frame:
             on_frame(bgr, state["fps"])
 
+    def local(jpeg):
+        """Retour de la vraie webcam : affiché dans le logiciel seulement, jamais envoyé à Weechat Camera ni compté comme image d'avatar."""
+        if not on_local:
+            return
+        bgr = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+        if bgr is not None:
+            on_local(cv2.flip(bgr, 1))
+
     async def page(_request):
         return web.Response(text=PAGE, content_type="text/html", headers={"Cache-Control": "no-store"})
 
@@ -131,6 +140,9 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
         try:
             async for msg in ws:
                 if msg.type == aiohttp.WSMsgType.BINARY:
+                    if msg.data[:1] == LOCAL_MARK:   # une image d'avatar (JPEG) commence toujours par 0xFF
+                        local(msg.data[1:])
+                        continue
                     show(msg.data)
                     if state["error"]:
                         break
@@ -295,7 +307,7 @@ PAGE = r"""<!doctype html>
   ws.binaryType = "arraybuffer";
   const send = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const fail = (code, detail) => { console.error(code, detail); say("Liaison interrompue.", "bad"); send({ type: "error", code }); };
-  let cfg = null, engine = null, warm = null, pumping = false, deviceId = null;
+  let cfg = null, engine = null, warm = null, pumping = false, deviceId = null, self = null, selfTimer = null;
   const VIRTUAL = /weechat|unity|virtual|obs|droidcam|snap|manycam|\bir\b|infrared|infrarouge/i;
 
   async function openCamera() {
@@ -353,7 +365,32 @@ PAGE = r"""<!doctype html>
     engine.setRemoteViewConfig(video, userId, 1);
     video.play().catch(() => {});
     say("Avatar en direct dans Weechat Camera.", "ok");
-    if (!pumping) { pumping = true; pump(video).catch((e) => fail("join", e)); }
+    if (!pumping) { pumping = true; pump(video).catch((e) => fail("join", e)); selfView(); }
+  }
+
+  // Private monitor: the real webcam, shown only inside Weechat. Started once the avatar is live, and never allowed to end the call.
+  async function selfView() {
+    try {
+      self = await navigator.mediaDevices.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId } } : true, audio: false });
+      const video = document.createElement("video");
+      video.muted = true; video.playsInline = true; video.srcObject = self;
+      await video.play();
+      const canvas = new OffscreenCanvas(320, 180), ctx = canvas.getContext("2d");
+      let busy = false;
+      selfTimer = setInterval(async () => {
+        if (busy || !video.videoWidth || ws.readyState !== 1 || ws.bufferedAmount > 400000) return;
+        busy = true;
+        try {
+          const h = Math.round(320 * video.videoHeight / video.videoWidth);
+          if (canvas.height !== h) canvas.height = h;
+          ctx.drawImage(video, 0, 0, 320, h);
+          const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.6 })).arrayBuffer());
+          const out = new Uint8Array(jpeg.length + 1);
+          out[0] = 1; out.set(jpeg, 1);
+          if (ws.readyState === 1) ws.send(out.buffer);
+        } catch (e) { /* the monitor is optional */ } finally { busy = false; }
+      }, 110);
+    } catch (e) { console.warn("self view unavailable", e); }
   }
 
   // Sends the avatar pictures to Weechat (which feeds Weechat Camera). One picture at a time, never a backlog.
@@ -390,6 +427,8 @@ PAGE = r"""<!doctype html>
   async function leave() {
     try { if (engine) { await optional("stopPreview"); await optional("leaveChannel"); } } catch (e) { /* closing anyway */ }
     if (warm) warm.getTracks().forEach((t) => t.stop());
+    if (selfTimer) clearInterval(selfTimer);
+    if (self) self.getTracks().forEach((t) => t.stop());
   }
 
   ws.onopen = () => send({ type: "hello" });

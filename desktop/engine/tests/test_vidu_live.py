@@ -48,7 +48,7 @@ LIVE = {"liveId": "42", "connId": "wc-test", "clientSecret": "secret", "renderUi
 
 async def local(send_frames, not_ready=1):
     """Fausse fenêtre + faux service. Retourne (résultat ou erreur, on_live appelé ?, images, signaux reçus par le service)."""
-    seen, lived, logs = [], [], []
+    seen, lived, logs, mine = [], [], [], []
 
     async def control(request):
         ws = web.WebSocketResponse()
@@ -83,7 +83,11 @@ async def local(send_frames, not_ready=1):
                 if m["type"] == "config":
                     assert m["renderUid"] == "render" and m["rtc"]["token"] == "t"
                     await ws.send_json({"type": "camera_ok", "label": "test"})
-                elif m["type"] == "join" and send_frames:
+                elif m["type"] == "join":
+                    await ws.send_bytes(b"\x01" + jpeg)   # vraie webcam : retour privé
+                    await asyncio.sleep(0.1)
+                    if not send_frames:
+                        continue
                     for _ in range(12):
                         await ws.send_bytes(jpeg)
                         await asyncio.sleep(0.03)
@@ -103,24 +107,27 @@ async def local(send_frames, not_ready=1):
     weechat_vidu.launch = launch
     swap.vcam = None
     try:
-        out = await weechat_vidu.run(LIVE, log=logs.append, stop=stop, on_live=lambda: lived.append(len(swap.vcam.frames)))
+        out = await weechat_vidu.run(LIVE, log=logs.append, stop=stop, on_live=lambda: lived.append(len(swap.vcam.frames)),
+                                     on_local=lambda img: mine.append((img.shape, swap.vcam is None, len(lived))))
     except RuntimeError as exc:
         out = exc
     await asyncio.sleep(0.2)
     await runner.cleanup()
-    return out, lived, (swap.vcam.frames if swap.vcam else []), seen
+    return out, lived, (swap.vcam.frames if swap.vcam else []), seen, mine
 
 
 async def offline():
-    out, lived, frames, seen = await local(send_frames=True)
+    out, lived, frames, seen, mine = await local(send_frames=True)
     assert out == "stopped", out
+    assert mine == [((540, 960, 3), True, 0)], f"la vraie webcam doit rester dans le logiciel, sans caméra virtuelle ni débit : {mine}"
     assert lived == [1], f"le débit doit démarrer une fois, après la 1re image envoyée à la caméra : {lived}"
     assert len(frames) == 12 and frames[0] == (540, 960, 3), frames[:2]
     assert seen[:2] == [1, 1] and seen[-1] == 5, f"« pas encore prêt » doit être redemandé, puis raccrochage : {seen}"
     print("OK  avatar reçu : 12 images dans la caméra, débit démarré après la 1re, raccrochage envoyé")
 
     weechat_vidu.FIRST_FRAME_TIMEOUT = 1.5
-    out, lived, frames, seen = await local(send_frames=False, not_ready=0)
+    out, lived, frames, seen, mine = await local(send_frames=False, not_ready=0)
+    assert len(mine) == 1, "le retour webcam seul ne doit ni débiter ni maintenir l'appel"
     assert isinstance(out, RuntimeError) and "Aucun point" in str(out), out
     assert lived == [] and frames == [], "aucune image : aucun débit"
     assert seen[-1] == 5, f"le raccrochage doit partir même en cas d'échec : {seen}"

@@ -42,9 +42,24 @@ class WorkspaceTests(unittest.TestCase):
                         self.assertTrue(action.winfo_viewable())
                         self.assertLessEqual(action.winfo_rooty() + action.winfo_height(), root.winfo_rooty() + height)
                         self.assertGreater(app.view.winfo_width(), 200)
+                        # The real webcam has its own frame beside the avatar on live screens only.
+                        self.assertEqual(bool(app.cam_box.winfo_viewable()), page in ('visual', 'voice'))
                         if page == 'studio':
                             self.assertTrue(app.studio_balance_lbl.winfo_viewable())
                             self.assertLessEqual(app.studio_balance_lbl.winfo_rooty() + app.studio_balance_lbl.winfo_height(), root.winfo_rooty() + height)
+                app.select_page('visual')
+                app.mirror = A.weechat_cloud.read_image(path)
+                app.refresh(); root.update()
+                self.assertIsNotNone(app.cam_view.image)      # webcam shown in its own frame
+                self.assertFalse(app.cam_btn.winfo_manager())
+                self.assertTrue(app.ready.winfo_manager())    # big screen: avatar ready, not the webcam
+                app.mirror = None
+                app.refresh(); root.update()
+                self.assertIsNone(app.cam_view.image)
+                self.assertTrue(app.cam_btn.winfo_manager())
+                tile = A.weechat_library.tile(Image.new('RGB', (900, 1200), (200, 10, 10)))
+                self.assertEqual(tile.size, (84, 84))
+                self.assertNotEqual(tile.getpixel((0, 0)), tile.getpixel((42, 42)))   # rounded corner
                 app.select_page('voice')
                 app.worker = types.SimpleNamespace(is_alive=lambda: True)
                 with patch.object(A.messagebox, 'showinfo'):
