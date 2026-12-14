@@ -64,4 +64,3 @@
 - Character transformation resolution is the single CHARACTER_SWAP_RESOLUTION constant in ai-adapters: the provider bills per output second by resolution, so change it only together with the per-second points price.
 - Card price change = new Whop plan in whop-variants (the plan sets the charge).
 
-- Live broadcasting rights: stream_passes end dates (replay, live), extended only by service-role grant_stream_pass with a unique reference; time-based, never points (no provider cost).

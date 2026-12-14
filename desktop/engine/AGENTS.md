@@ -27,3 +27,4 @@
 
 - Live broadcasting to social platforms (replay and direct pages) runs in weechat_stream.py through one local ffmpeg encode fanned out with the tee muxer; it never touches Weechat Camera, points or Studio hours. Stream keys stay in %APPDATA%/Weechat/diffusion.json and are scrubbed from every log line.
 - A live broadcast starts only after allowed() and a get_stream_pass check for that page's right (replay or live), re-checked every ten minutes; the server clock decides, so the app never compares dates itself.
+- Server side of those rights: stream_passes end dates (replay, live) are extended only by the service-role RPC grant_stream_pass with a unique reference (camera activation: cameraStreamGrant, once per account); time-based, never points, since broadcasting has no provider cost.
