@@ -45,6 +45,7 @@ import weechat_voice
 import weechat_updater
 import weechat_library
 import weechat_cloud
+import weechat_stream
 import webbrowser
 import uuid
 
@@ -151,6 +152,11 @@ class App:
         self.session = None
         self.license = False
         self.previewing = False
+        self.streaming = 0        # nombre de destinations du direct en cours
+        self.stream_video = None
+        self.stream_still = None
+        self.destinations = weechat_stream.load()
+        self.pass_state = None
         self.subtitles = Subtitles(root)
         self.caption_call = None
         root.title("Weechat")
@@ -184,11 +190,12 @@ class App:
         lbl(nav, "VOTRE ESPACE", bg=BG, fg=MUTED, size=9, bold=True).pack(anchor="w", pady=(12, 14))
         self.nav_buttons = {}
         for key, text in (("visual", "Swap Live\nVisuel"), ("voice", "Swap Live\nVoix & Traduction"),
-                          ("studio", "Diffusion\nen boucle"), ("transform", "Transformation\nvidéo")):
+                          ("studio", "Diffusion\nen boucle"), ("transform", "Transformation\nvidéo"),
+                          ("replay", "Rediffusion\nen direct"), ("direct", "Direct caméra\net écran")):
             b = btn(nav, text, lambda k=key: self.select_page(k), bg=PANEL, justify="left", anchor="w")
-            b.pack(fill="x", pady=4)
+            b.config(pady=5)
+            b.pack(fill="x", pady=3)
             self.nav_buttons[key] = b
-        lbl(nav, "Un écran par usage.\nVos réglages restent\ndisponibles.", bg=BG, fg=MUTED, justify="left").pack(anchor="w", pady=20)
         btn(nav, "Aide", lambda: webbrowser.open(weechat_account.SITE + "/telecharger"), bg=PANEL).pack(side="bottom", fill="x", pady=8)
 
         right = tk.Frame(body, bg=PANEL, width=330)
@@ -394,11 +401,246 @@ class App:
         self.video_format.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
         self.video_fit.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
         lbl(studio_settings, "Portrait : vidéo verticale centrée. Remplir : recadrage possible. La durée reste limitée à vos heures Studio.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
+        self.build_stream(nb)
         self.select_page("visual")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.render_account()
         self.refresh()
         threading.Thread(target=self._restore, daemon=True).start()
+
+    def build_stream(self, host):
+        """Réglages communs aux deux diffusions en direct ; seule la source change d'un écran à l'autre."""
+        tab = tk.Frame(host, bg=PANEL)
+        self.stream_tab = tab
+        footer = tk.Frame(tab, bg=PANEL)
+        footer.pack(side="bottom", fill="x")
+        self.pass_lbl = lbl(footer, "Diffusion en direct : connectez-vous", fg=MUTED, wraplength=295, justify="left")
+        self.pass_lbl.pack(side="bottom", anchor="w", padx=10, pady=(2, 8))
+        self.stream_btn = btn(footer, "Démarrer le direct", self.toggle_stream, bg=OK)
+        self.stream_btn.pack(side="bottom", fill="x", padx=10, pady=4)
+        box = self.scroll_settings(tab)
+        self.stream_intro = lbl(box, "", fg=MUTED, wraplength=295, justify="left")
+        self.stream_intro.pack(anchor="w", padx=10, pady=(12, 8))
+        self.replay_box = tk.Frame(box, bg=PANEL)
+        btn(self.replay_box, "Choisir la vidéo à rediffuser", self.pick_stream_video).pack(fill="x", pady=4)
+        self.stream_video_lbl = lbl(self.replay_box, "Aucune vidéo choisie", fg=MUTED, wraplength=285, justify="left")
+        self.stream_video_lbl.pack(anchor="w")
+        self.direct_box = tk.Frame(box, bg=PANEL)
+        rows = {}
+        for text, name in (("Image :", "stream_source"), ("Micro :", "stream_mic")):
+            r = tk.Frame(self.direct_box, bg=PANEL)
+            r.pack(fill="x", pady=3)
+            lbl(r, text).pack(side="left")
+            rows[name] = ttk.Combobox(r, values=[], width=26, state="readonly")
+            rows[name].pack(side="right")
+        self.stream_source, self.stream_mic = rows["stream_source"], rows["stream_mic"]
+        btn(self.direct_box, "Actualiser caméras et micros", self.load_devices, bg="#33406a", pady=4).pack(anchor="w", pady=4)
+        self.set_devices([], [])
+        self.stream_common = tk.Frame(box, bg=PANEL)
+        self.stream_common.pack(fill="x", padx=10)
+        for text, values, name in (("Format :", ORIENTATIONS, "stream_format"), ("Netteté :", list(weechat_stream.QUALITY), "stream_quality")):
+            r = tk.Frame(self.stream_common, bg=PANEL)
+            r.pack(fill="x", pady=3)
+            lbl(r, text).pack(side="left")
+            cb = ttk.Combobox(r, values=values, width=26, state="readonly")
+            cb.set(values[0])
+            cb.pack(side="right")
+            setattr(self, name, cb)
+        self.stream_format.bind("<<ComboboxSelected>>", lambda e: self.update_stream_still())
+        lbl(self.stream_common, "Portrait : pour TikTok et les écrans de téléphone. 1080p demande une connexion rapide.",
+            fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", pady=(2, 8))
+        lbl(self.stream_common, "Où diffuser", bold=True).pack(anchor="w")
+        self.dest_list = tk.Frame(self.stream_common, bg=PANEL)
+        self.dest_list.pack(fill="x", pady=(2, 6))
+        lbl(self.stream_common, "Ajouter une destination", fg=MUTED).pack(anchor="w")
+        self.dest_platform = ttk.Combobox(self.stream_common, values=list(weechat_stream.PLATFORMS), state="readonly")
+        self.dest_platform.set("YouTube")
+        self.dest_platform.pack(fill="x", pady=2)
+        self.dest_platform.bind("<<ComboboxSelected>>", lambda e: self.fill_platform())
+        lbl(self.stream_common, "Adresse de diffusion (rtmp://…)", fg=MUTED, size=9).pack(anchor="w")
+        self.dest_url = tk.Entry(self.stream_common, bg=BG, fg=FG, insertbackground=FG, relief="flat")
+        self.dest_url.pack(fill="x", pady=2, ipady=3)
+        lbl(self.stream_common, "Clé de diffusion", fg=MUTED, size=9).pack(anchor="w")
+        self.dest_key = tk.Entry(self.stream_common, bg=BG, fg=FG, insertbackground=FG, relief="flat", show="•")
+        self.dest_key.pack(fill="x", pady=2, ipady=3)
+        btn(self.stream_common, "Ajouter", self.add_destination, bg="#33406a", pady=4).pack(anchor="w", pady=4)
+        lbl(self.stream_common, "L'adresse et la clé se trouvent dans les réglages « direct » de chaque plateforme. "
+                                "Elles restent sur ce PC : ne les montrez à personne.",
+            fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", pady=(0, 10))
+        self.fill_platform()
+        self.render_destinations()
+
+    def fill_platform(self):
+        self.dest_url.delete(0, "end")
+        self.dest_url.insert(0, weechat_stream.PLATFORMS.get(self.dest_platform.get(), ""))
+
+    def add_destination(self):
+        url, key = self.dest_url.get(), self.dest_key.get()
+        try:
+            weechat_stream.endpoint(url, key)
+        except ValueError as exc:
+            messagebox.showwarning("Weechat", str(exc))
+            return
+        self.destinations.append({"name": self.dest_platform.get(), "url": url.strip(), "key": key.strip(), "on": True})
+        weechat_stream.save(self.destinations)
+        self.dest_key.delete(0, "end")
+        self.render_destinations()
+
+    def render_destinations(self):
+        for w in self.dest_list.winfo_children():
+            w.destroy()
+        if not self.destinations:
+            lbl(self.dest_list, "Aucune destination pour l'instant.", fg=WARN, wraplength=285, justify="left").pack(anchor="w")
+        for item in self.destinations:
+            r = tk.Frame(self.dest_list, bg=PANEL)
+            r.pack(fill="x", pady=1)
+            var = tk.BooleanVar(value=bool(item.get("on", True)))
+
+            def flip(i=item, v=var):
+                i["on"] = v.get()
+                weechat_stream.save(self.destinations)
+            tk.Checkbutton(r, text=f"{item['name']} · clé …{item['key'][-4:]}", variable=var, command=flip, bg=PANEL, fg=FG,
+                           selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10), anchor="w").pack(side="left")
+            item["var"] = var
+
+            def drop(i=item):
+                if self.busy():
+                    return
+                self.destinations.remove(i)
+                weechat_stream.save(self.destinations)
+                self.render_destinations()
+            b = btn(r, "Retirer", drop, bg="#33406a")
+            b.config(padx=6, pady=1, font=(FONT, 8, "bold"))
+            b.pack(side="right")
+
+    def set_devices(self, videos, audios):
+        sources = videos + [weechat_stream.SCREEN]
+        self.stream_source.config(values=sources)
+        if self.stream_source.get() not in sources:
+            self.stream_source.set(sources[0])
+        mics = audios + [weechat_stream.NO_MIC]
+        self.stream_mic.config(values=mics)
+        if self.stream_mic.get() not in mics:
+            self.stream_mic.set(mics[0])
+
+    def load_devices(self):
+        def job():
+            try:
+                videos, audios = weechat_stream.devices()
+            except Exception as exc:
+                self.log(f"Caméras et micros introuvables : {exc}")
+                return
+            self.root.after(0, lambda: self.set_devices(videos, audios))
+        threading.Thread(target=job, daemon=True).start()
+
+    def pick_stream_video(self):
+        if self.busy():
+            return
+        path = filedialog.askopenfilename(filetypes=[("Vidéos", "*.mp4 *.mov *.mkv *.webm *.avi")])
+        if path:
+            self.stream_video = path
+            self.stream_video_lbl.config(text=os.path.basename(path), fg=FG)
+            self.update_stream_still()
+
+    def update_stream_still(self):
+        self.stream_still = None
+        if self.stream_video:
+            cap = cv2.VideoCapture(self.stream_video)
+            try:
+                ok, image = cap.read()
+            finally:
+                cap.release()
+            if ok:
+                self.stream_still = weechat_cloud.present(image, (960, 540), "portrait" if self.stream_format.current() == 1 else "landscape", False)
+
+    def render_pass(self, state=None):
+        """Droit de diffusion de l'écran ouvert, tel que le serveur le donne."""
+        if state is not None:
+            self.pass_state = state
+        state, kind = self.pass_state, "replay" if self.page == "replay" else "live"
+        if not self.session:
+            text, fg = "Diffusion en direct : connectez-vous à votre compte.", MUTED
+        elif state is None:
+            text, fg = "Diffusion en direct : vérification…", MUTED
+        elif state[kind]:
+            day = (state.get(kind + "_until") or "")[:10]
+            text, fg = "Diffusion illimitée jusqu'au " + "/".join(reversed(day.split("-"))), SUCCESS
+        elif not self.license:
+            text, fg = "2 mois de diffusion en direct offerts dès l'activation de Weechat Camera.", WARN
+        else:
+            text, fg = "Votre période de diffusion est terminée. Renouvelez-la depuis votre compte.", WARN
+        self.pass_lbl.config(text=text, fg=fg)
+
+    def toggle_stream(self):
+        if self.busy():
+            self.stop.set()
+            return
+        kind = "replay" if self.page == "replay" else "live"
+        chosen = [d for d in self.destinations if d.get("on", True)]
+        try:
+            targets = [weechat_stream.endpoint(d["url"], d["key"]) for d in chosen]
+        except ValueError as exc:
+            messagebox.showwarning("Weechat", str(exc))
+            return
+        if not targets:
+            messagebox.showwarning("Weechat", "Ajoutez et cochez au moins une destination (YouTube, Facebook, TikTok…).")
+            return
+        if kind == "replay":
+            if not self.stream_video:
+                messagebox.showwarning("Weechat", "Choisissez d'abord la vidéo à rediffuser, dont vous avez les droits.")
+                return
+            source = {"kind": "file", "path": self.stream_video}
+        else:
+            mic = self.stream_mic.get()
+            mic = None if mic == weechat_stream.NO_MIC else mic
+            image = self.stream_source.get()
+            source = {"kind": "screen", "audio": mic} if image == weechat_stream.SCREEN else {"kind": "camera", "video": image, "audio": mic}
+        if not self.allowed():
+            return
+        try:
+            state = weechat_account.stream_pass(self.live())
+        except weechat_account.AuthError as exc:
+            messagebox.showwarning("Weechat", f"Vérification de votre diffusion impossible : {exc}")
+            return
+        self.render_pass(state)
+        if not state[kind]:
+            if messagebox.askyesno("Weechat", "Votre période de diffusion en direct est terminée.\nOuvrir votre compte ?"):
+                webbrowser.open(weechat_account.SITE + "/credits")
+            return
+        stop = self.new_session()
+        self.previewing = False
+        self.streaming = len(targets)
+        self.stream_btn.config(text="Arrêter le direct", bg=LOCKED)
+        quality, portrait = self.stream_quality.get(), self.stream_format.current() == 1
+        secrets = [d["key"] for d in chosen]
+
+        def guard():
+            # Le droit est revérifié pendant le direct : il s'arrête à la fin de la période, pas à la fermeture.
+            while not stop.wait(600):
+                try:
+                    if not weechat_account.stream_pass(self.live())[kind]:
+                        self.log("Votre période de diffusion est terminée : le direct s'arrête.")
+                        stop.set()
+                except weechat_account.AuthError:
+                    pass
+
+        def job():
+            try:
+                if source["kind"] == "file":
+                    source["has_audio"] = weechat_stream.has_audio(source["path"])
+                self.log(f"Direct lancé vers {len(targets)} destination(s).")
+                weechat_stream.broadcast(lambda: weechat_stream.command(source, targets, quality, portrait), stop,
+                                         log=self.log, on_frame=self.on_frame, secrets=secrets)
+            except Exception as exc:
+                self.log(f"Erreur : {weechat_stream.scrub(str(exc), secrets)}")
+                self.note(weechat_stream.scrub(str(exc), secrets))
+            finally:
+                stop.set()
+                self.streaming = 0
+                self.root.after(0, lambda: self.stream_btn.config(text="Démarrer le direct", bg=OK))
+        threading.Thread(target=guard, daemon=True).start()
+        self.worker = threading.Thread(target=job, daemon=True)
+        self.worker.start()
 
     def scroll_settings(self, parent):
         canvas = tk.Canvas(parent, bg=PANEL, highlightthickness=0, width=280)
@@ -423,15 +665,17 @@ class App:
             messagebox.showinfo("Weechat", "Arrêtez la session en cours avant de changer de fonction.")
             return
         self.page = page
-        self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
-        for frame in (self.live_tab, self.studio_tab, self.transform_tab):
+        self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page in ("replay", "direct") else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
+        for frame in (self.live_tab, self.studio_tab, self.transform_tab, self.stream_tab):
             frame.pack_forget()
-        frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.transform_tab
+        frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.stream_tab if page in ("replay", "direct") else self.transform_tab
         frame.pack(fill="both", expand=True)
         titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
                   "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
                   "studio": ("Diffusion en boucle", "Solde dédié : heures Studio"),
-                  "transform": ("Transformation vidéo", "5 points / seconde · 15 s maximum")}
+                  "transform": ("Transformation vidéo", "5 points / seconde · 15 s maximum"),
+                  "replay": ("Rediffusion en direct", "Sans points · 2 mois offerts avec la caméra"),
+                  "direct": ("Direct caméra et écran", "Sans points · 2 mois offerts avec la caméra")}
         title, rate = titles[page]
         self.page_title.config(text=title)
         self.page_rate.config(text=rate)
@@ -447,12 +691,27 @@ class App:
         self.btn.config(text="Démarrer avec la voix" if page == "voice" else "Démarrer le Swap Live")
         self.update_video_preview()
         self.update_license()
+        self.replay_box.pack_forget()
+        self.direct_box.pack_forget()
+        if page == "replay":
+            self.stream_intro.config(text="Rediffusez une vidéo enregistrée (culte, émission, formation) sur plusieurs réseaux à la fois, sans rester devant le PC.")
+            self.replay_box.pack(fill="x", padx=10, pady=(0, 8), before=self.stream_common)
+        elif page == "direct":
+            self.stream_intro.config(text="Diffusez un événement en temps réel sur plusieurs réseaux à la fois : votre caméra, ou l'écran du PC, avec votre micro.")
+            self.direct_box.pack(fill="x", padx=10, pady=(0, 8), before=self.stream_common)
+            if len(self.stream_source.cget("values")) <= 1:
+                self.load_devices()
+        self.render_pass()
         if page == "voice":
             self.status.config(text="Choisissez vos langues et une voix proposée ou importée. Les lèvres suivent vos mouvements, pas le son traduit.")
         elif page == "visual":
             self.status.config(text="Sans voix traduite : restez silencieux ou utilisez votre micro naturel dans l'application d'appel.")
         elif page == "studio":
             self.status.config(text="Choisissez votre vidéo et son format. L'aperçu ne consomme pas d'heures Studio ; la diffusion en consomme.")
+        elif page == "replay":
+            self.status.config(text="Une vidéo déjà enregistrée passe en continu sur vos pages, avec la mention « en direct ». Elle recommence toute seule à la fin.")
+        elif page == "direct":
+            self.status.config(text="Ce qui se passe maintenant, filmé par votre caméra ou montré sur votre écran, part en direct sur vos pages.")
         else:
             self.status.config(text="Choisissez une photo et une vidéo de 15 s maximum. Vérifiez l'estimation avant de lancer la transformation.")
         self.gallery_bar.pack_forget()
@@ -683,6 +942,7 @@ class App:
             state = "normal" if self.session and self.license else "disabled"
             self.btn.config(state=state)
             self.studio_btn.config(state=state)
+            self.stream_btn.config(state=state)
 
     def activate_camera(self):
         if not self.session:
@@ -727,6 +987,11 @@ class App:
                 self.studio_enabled = studio is not None
                 text = "Heures Studio : indisponibles" if studio is None else f"Diffusion restante : {studio // 3600} h {(studio % 3600) // 60} min"
                 self.root.after(0, lambda: self.studio_balance_lbl.config(text=text))
+                try:
+                    state = weechat_account.stream_pass(self.session)
+                    self.root.after(0, lambda: self.render_pass(state))
+                except weechat_account.AuthError:
+                    pass
                 self.root.after(0, lambda: self.render_account(p, s))
             except weechat_account.AuthError as exc:
                 self.log(f"Soldes indisponibles : {exc}")
@@ -1338,7 +1603,7 @@ class App:
             self.frame = None  # appel terminé : l'écran revient à l'avatar choisi, pas à une image figée
         live, small = self.frame, self.mirror
         self.show_camera(small)
-        img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.avatar if self.page in ("visual", "voice") else None
+        img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.stream_still if self.page == "replay" else self.avatar if self.page in ("visual", "voice") else None
         if live is None and img is self.avatar and img is not None:
             key = (id(img), self.live_orientation, self.live_fill, id(self.background))
             if getattr(self, "still_key", None) != key:   # recomposer seulement quand l'avatar ou son cadrage change
@@ -1357,10 +1622,13 @@ class App:
             self.view.image = photo
             if live is not None:
                 self.root.title(f"Weechat — {fps:.1f} img/s")
-                self.badge.config(text="● APERÇU sur ce PC · rien n'est diffusé" if self.previewing else f"● Weechat Camera active · {fps:.0f} img/s",
-                                  fg=WARN if self.previewing else SUCCESS)
+                if self.streaming:
+                    self.badge.config(text=f"● EN DIRECT · {self.streaming} destination(s)", fg="#ff5a5a")
+                else:
+                    self.badge.config(text="● APERÇU sur ce PC · rien n'est diffusé" if self.previewing else f"● Weechat Camera active · {fps:.0f} img/s",
+                                      fg=WARN if self.previewing else SUCCESS)
         if img is None:
-            self.view.config(image="", text="Choisissez une vidéo" if self.page == "studio" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
+            self.view.config(image="", text="Choisissez une vidéo" if self.page in ("studio", "replay") else "L'image apparaît ici\npendant le direct" if self.page == "direct" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
             self.view.image = None
         ready = live is None and not self.busy() and self.avatar is not None and self.page in ("visual", "voice")
         if ready != bool(self.ready.winfo_manager()):

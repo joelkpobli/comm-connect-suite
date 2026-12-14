@@ -182,6 +182,14 @@ def studio_seconds(session):
         return None
 
 
+def stream_pass(session):
+    """Droits de diffusion en direct, jugés avec l'horloge du serveur : {"replay": bool, "live": bool, dates de fin}."""
+    rows = _req("/rest/v1/rpc/get_stream_pass", {}, session["access_token"]) or []
+    row = rows[0] if isinstance(rows, list) and rows else rows if isinstance(rows, dict) else {}
+    return {"replay": bool(row.get("replay_active")), "live": bool(row.get("live_active")),
+            "replay_until": row.get("replay_until"), "live_until": row.get("live_until")}
+
+
 def has_license(session):
     """Licence Weechat Camera lue côté serveur (app_metadata, non modifiable par l'utilisateur)."""
     u = _req("/auth/v1/user", None, session["access_token"]) or {}

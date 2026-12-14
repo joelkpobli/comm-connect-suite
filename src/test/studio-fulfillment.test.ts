@@ -23,6 +23,19 @@ describe('Verified Studio fulfillment', () => {
     expect(gifts).toHaveLength(2);
     for(const call of gifts) expect(call[1]).toMatchObject({p_seconds:259200,p_reference:'camera-welcome:owner'});
   });
+  it('camera activation offers two months of both live broadcasts, once per account', async () => {
+    for (const id of ['camera-license', 'premium']) {
+      const item = findItem(id); if (!item) throw new Error('Missing item');
+      await grantItem(item, 'owner', `whop:${id}`, 'Whop');
+    }
+    const passes = rpc.mock.calls.filter(c => c[0] === 'grant_stream_pass');
+    expect(passes).toHaveLength(2);
+    for (const call of passes) expect(call[1]).toEqual({ p_user_id: 'owner', p_kind: 'total', p_days: 60, p_reference: 'camera-stream:owner' });
+    const starter = findItem('starter'); if (!starter) throw new Error('Missing item');
+    rpc.mockClear();
+    await grantItem(starter, 'owner', 'whop:starter', 'Whop');
+    expect(rpc.mock.calls.some(c => c[0] === 'grant_stream_pass')).toBe(false);
+  });
   it('dedicated pack never credits GPU points or AI tokens',async()=>{
     const item=findItem('studio-month'); if(!item) throw new Error('Missing item');
     await grantItem(item,'owner','whop:month','Whop');

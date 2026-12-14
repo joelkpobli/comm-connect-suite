@@ -370,6 +370,56 @@ export type Database = {
         }
         Relationships: []
       }
+      stream_pass_grants: {
+        Row: {
+          created_at: string
+          days: number
+          kind: string
+          reference: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          days: number
+          kind: string
+          reference: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days?: number
+          kind?: string
+          reference?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      stream_passes: {
+        Row: {
+          created_at: string
+          live_until: string | null
+          replay_until: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          live_until?: string | null
+          replay_until?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          live_until?: string | null
+          replay_until?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       studio_transactions: {
         Row: {
           created_at: string
@@ -607,6 +657,15 @@ export type Database = {
           received: number
         }[]
       }
+      get_stream_pass: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          live_active: boolean
+          live_until: string
+          replay_active: boolean
+          replay_until: string
+        }[]
+      }
       get_studio_account: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -639,6 +698,15 @@ export type Database = {
           p_worker_id: string
         }
         Returns: undefined
+      }
+      grant_stream_pass: {
+        Args: {
+          p_days: number
+          p_kind: string
+          p_reference: string
+          p_user_id: string
+        }
+        Returns: boolean
       }
       has_role: {
         Args: {

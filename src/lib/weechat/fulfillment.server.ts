@@ -2,6 +2,7 @@
 // then credits through here with a unique provider reference so writes stay idempotent.
 import type { CatalogueItem } from './catalog';
 import { CAMERA_STUDIO_BONUS_SECONDS, studioClient, studioReady } from './studio-hours';
+import { CAMERA_STREAM_DAYS, cameraStreamGrant } from './stream-pass';
 
 /** Credits a verified purchase; the unique reference makes every write idempotent. */
 export async function grantItem(item: CatalogueItem, userId: string, ref: string, provider: string) {
@@ -39,6 +40,9 @@ export async function grantItem(item: CatalogueItem, userId: string, ref: string
       const r = await studioClient(supabaseAdmin).rpc('post_studio_operation', { p_user_id: userId, p_seconds: CAMERA_STUDIO_BONUS_SECONDS, p_reference: `camera-welcome:${userId}`, p_reason: 'Bonus caméra : 72 heures', p_days: 365 });
       if (r.error) throw new Error('Studio welcome fulfillment failed');
     }
+    // Two months of live broadcasting start with the licence; the owner-scoped reference keeps a retry or a second pack from adding more.
+    const pass = await supabaseAdmin.rpc('grant_stream_pass', cameraStreamGrant(userId));
+    if (pass.error) { console.error('stream pass failed', pass.error.message); throw new Error('Stream welcome fulfillment failed'); }
     if (!data.user.app_metadata?.['camera_license']) {
       const r = await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...data.user.app_metadata, camera_license: true, camera_license_ref: ref } });
       if (r.error) throw new Error('Fulfillment failed');
@@ -60,6 +64,7 @@ async function sendReceipt(item: CatalogueItem, userId: string, ref: string, pro
     if (item.audioSeconds > 0) lines.push(`${Math.round(item.audioSeconds / 60)} minutes de traduction`);
     if (item.aiTokens > 0) lines.push(`${item.aiTokens} jetons IA`);
     if (item.cameraLicense) lines.push('Licence Weechat Camera à vie');
+    if (item.cameraLicense) lines.push(`${CAMERA_STREAM_DAYS} jours de diffusion en direct offerts`);
     const { sendTemplateEmail } = await import('@/lib/email-templates/send-email');
     await sendTemplateEmail('payment-receipt', email, { templateData: { packLabel: item.label, provider, lines, reference: ref }, idempotencyKey: `payment-receipt-${ref}` });
   } catch (e) { console.error('receipt email failed', e instanceof Error ? e.message : e); }

@@ -85,3 +85,10 @@
 - [x] Bouton d’activation de Weechat Camera sous le grand écran, état de licence et accès achat ; diffusion bloquée sans licence.
 - [x] Tests audio, aperçu sans caméra ni débit, activation/licence et non-régression Windows passés ; fenêtres 1280×820 et 920×620 vérifiées sous écran simulé.
 - [ ] Écoute et synchronisation réelles dans WhatsApp : attend le nouvel installateur et le PC Windows du propriétaire.
+
+## Diffusion en direct vers les réseaux (14 décembre)
+- [x] Droits de diffusion par compte (rediffusion, direct caméra), 60 jours offerts à l'activation de la caméra, une seule fois par compte ; comptes déjà licenciés servis.
+- [x] Logiciel Windows : écrans « Rediffusion en direct » et « Direct caméra et écran », destinations multiples, clés gardées sur le PC ; diffusion locale réelle vers deux récepteurs testée.
+- [ ] Vente des formules validées (7 jours, 30 jours, 1 an ; une diffusion ou les deux) sur la page Recharge, Mobile Money et carte : à construire avant la fin des 60 jours offerts.
+- [ ] Afficher la date de fin de diffusion dans l'espace compte du site.
+- [ ] Essai réel vers YouTube / Facebook / TikTok et capture caméra, écran et micro sur un vrai PC Windows : attend le nouvel installateur et les clés de diffusion du propriétaire.

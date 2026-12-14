@@ -24,3 +24,6 @@
 - Loop-video audio may feed both the selected call output and the default PC output; deduplicate the same destination and report missing named devices instead of silently rerouting, so monitoring does not double or unexpectedly leak audio.
 - Loop-video preview uses weechat_studio.play with vcam_on=False and only PC audio, never allowed() or start_meter; keep it separate from licensed, metered broadcasting so preview cannot charge or transmit.
 - Keep camera licence status next to the main preview with purchase access; the activation control never opens a provider call, and every actual broadcast still checks allowed(), so UI status cannot grant entitlement.
+
+- Live broadcasting to social platforms (replay and direct pages) runs in weechat_stream.py through one local ffmpeg encode fanned out with the tee muxer; it never touches Weechat Camera, points or Studio hours. Stream keys stay in %APPDATA%/Weechat/diffusion.json and are scrubbed from every log line.
+- A live broadcast starts only after allowed() and a get_stream_pass check for that page's right (replay or live), re-checked every ten minutes; the server clock decides, so the app never compares dates itself.
