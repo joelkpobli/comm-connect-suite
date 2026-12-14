@@ -17,8 +17,9 @@ class WorkspaceTests(unittest.TestCase):
         import tkinter as tk
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         # Use the real catalogue with a local stand-in portrait: never fetch remote images in this offline test.
-        with patch.dict(sys.modules, {'weechat_swap': types.ModuleType('weechat_swap')}):
-            import weechat_app as A
+        # Keep imported modules registered: playback dynamically imports the same audio module.
+        sys.modules.setdefault('weechat_swap', types.ModuleType('weechat_swap'))
+        import weechat_app as A
         with patch.object(A.weechat_account, 'restore', return_value=None), \
              patch.object(A.weechat_audio, 'outputs', return_value=[]), \
              patch.object(A.App, 'load_library'), patch.object(A.App, 'load_voice'):
@@ -46,6 +47,8 @@ class WorkspaceTests(unittest.TestCase):
                         self.assertEqual(bool(app.cam_box.winfo_viewable()), page in ('visual', 'voice'))
                         if page == 'studio':
                             self.assertTrue(app.studio_balance_lbl.winfo_viewable())
+                            self.assertTrue(app.preview_btn.winfo_viewable())
+                            self.assertLessEqual(app.preview_btn.winfo_rooty() + app.preview_btn.winfo_height(), root.winfo_rooty() + height)
                             self.assertLessEqual(app.studio_balance_lbl.winfo_rooty() + app.studio_balance_lbl.winfo_height(), root.winfo_rooty() + height)
                 app.select_page('visual')
                 app.mirror = A.weechat_cloud.read_image(path)
@@ -73,12 +76,16 @@ class WorkspaceTests(unittest.TestCase):
                 app.update_license(); root.update()
                 self.assertTrue(app.license_btn.winfo_viewable())
                 self.assertIn('10 000 FCFA', app.license_btn.cget('text'))
+                self.assertEqual(app.studio_btn.cget('state'), 'disabled')
+                self.assertEqual(app.btn.cget('state'), 'disabled')
                 with patch.object(A.webbrowser, 'open') as opened:
                     app.license_btn.invoke()
                 opened.assert_called_once_with(A.weechat_account.SITE + '/credits#camera')
                 app.license = True
                 app.update_license()
                 self.assertIn('activée', app.license_btn.cget('text'))
+                self.assertEqual(app.studio_btn.cget('state'), 'normal')
+                self.assertEqual(app.btn.cget('state'), 'normal')
                 with patch.object(A.webbrowser, 'open') as opened, patch.object(A.messagebox, 'showinfo'):
                     app.license_btn.invoke()
                 opened.assert_not_called()
@@ -88,7 +95,16 @@ class WorkspaceTests(unittest.TestCase):
                 with patch.object(A.weechat_studio, 'play', side_effect=lambda *a, **k: played.update(k)), \
                      patch.object(app, 'start_meter') as meter, patch.object(app, 'allowed') as allowed:
                     app.toggle_preview()
-                    app.worker.join(5)
+                    # Process Tk callbacks from the worker, just like the installed app does.
+                    def finished():
+                        if app.worker.is_alive():
+                            root.after(10, finished)
+                        else:
+                            root.quit()
+                    root.after(0, finished)
+                    root.after(5000, root.quit)
+                    root.mainloop()
+                    self.assertFalse(app.worker.is_alive())
                 meter.assert_not_called()
                 allowed.assert_not_called()
                 self.assertIs(played['vcam_on'], False)

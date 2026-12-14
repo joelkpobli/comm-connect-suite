@@ -240,6 +240,8 @@ class App:
         live_tab = tk.Frame(nb, bg=PANEL)
         self.live_tab = live_tab
         live_tab.pack(fill="both", expand=True)
+        self.btn = btn(live_tab, "2. Démarrer le Swap Live", self.toggle, bg=OK)
+        self.btn.pack(side="bottom", fill="x", padx=10, pady=4)
         scroll = tk.Canvas(live_tab, bg=PANEL, highlightthickness=0, width=280)
         bar = ttk.Scrollbar(live_tab, orient="vertical", command=scroll.yview)
         bar.pack(side="right", fill="y")
@@ -319,8 +321,6 @@ class App:
         lbl(self.voice_box, "Dans votre application d'appel, choisissez le micro « CABLE Output » : votre interlocuteur "
                             "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=285,
             justify="left").pack(anchor="w", pady=(2, 0))
-        self.btn = btn(live_tab, "2. Démarrer le Swap Live", self.toggle, bg=OK)
-        self.btn.pack(fill="x", padx=10, pady=4)
 
         diff = tk.Frame(nb, bg=PANEL)
         self.studio_tab = diff
@@ -331,7 +331,9 @@ class App:
         self.studio_balance_lbl.pack(side="bottom", anchor="w", padx=10, pady=(2, 8))
         self.studio_btn = btn(studio_footer, "Diffuser en boucle", self.toggle_studio, bg=OK)
         self.studio_btn.pack(side="bottom", fill="x", padx=10, pady=4)
-        lbl(studio_footer, "Pour vos appels : « CABLE Input » ici, puis micro « CABLE Output » dans l'application.",
+        self.preview_btn = btn(studio_footer, "Aperçu avec le son (gratuit)", self.toggle_preview, bg="#33406a")
+        self.preview_btn.pack(side="bottom", fill="x", padx=10, pady=4)
+        lbl(studio_footer, "Appels : « CABLE Input » ici, micro « CABLE Output » dans l'application. Écoute : casque par défaut dans Windows.",
             fg=MUTED, wraplength=295, justify="left").pack(side="bottom", anchor="w", padx=10, pady=6)
         self.listen = tk.BooleanVar(value=True)
         tk.Checkbutton(studio_footer, text="Entendre aussi le son sur ce PC", variable=self.listen, bg=PANEL, fg=FG,
@@ -349,8 +351,6 @@ class App:
         btn(studio_settings, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
         self.video_lbl = lbl(studio_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=295, justify="left")
         self.video_lbl.pack(anchor="w", padx=10)
-        self.preview_btn = btn(studio_settings, "Aperçu avec le son (gratuit)", self.toggle_preview, bg="#33406a")
-        self.preview_btn.pack(fill="x", padx=10, pady=(6, 0))
         self.video_tip = lbl(studio_settings, "Appel sur ordinateur : vidéo horizontale 16:9, 1280×720 ou plus, MP4.",
                              fg=WARN, wraplength=295, justify="left")
         self.video_tip.pack(anchor="w", padx=10, pady=(4, 0))
@@ -679,6 +679,10 @@ class App:
             self.license_btn.config(text="✔ Weechat Camera activée à vie", bg=OK)
         else:
             self.license_btn.config(text="Activer Weechat Camera · 10 000 FCFA à vie", bg=LOCKED)
+        if not self.busy():
+            state = "normal" if self.session and self.license else "disabled"
+            self.btn.config(state=state)
+            self.studio_btn.config(state=state)
 
     def activate_camera(self):
         if not self.session:
@@ -1165,7 +1169,7 @@ class App:
         def job():
             try:
                 weechat_studio.play(self.video, stop, log=self.log, on_frame=self.on_frame, vcam_on=False,
-                                    audio_out=[weechat_audio.DEFAULT], size=size, fill=fill, orientation=orientation)
+                                    audio_out=weechat_audio.targets(None), size=size, fill=fill, orientation=orientation)
             except Exception as exc:
                 self.log(f"Erreur : {exc}")
             finally:
@@ -1524,7 +1528,7 @@ class App:
             try:
                 self.models = weechat_models.ensure(progress, self.stop)
                 self.log("Modèles prêts. Choisissez une photo puis cliquez sur Démarrer.")
-                self.root.after(0, lambda: self.btn.config(state="normal"))
+                self.root.after(0, self.update_license)
             except Exception as exc:
                 self.log(f"Erreur de téléchargement : {exc} — relancez Weechat pour reprendre.")
         threading.Thread(target=job, daemon=True).start()

@@ -79,3 +79,9 @@
 - [x] Avatars style selfie / appel vidéo (14 décembre 2026) : 29 photos réelles au format paysage, site et logiciel ; anciens portraits posés retirés.
 - [x] Écran Swap Live Windows : vraie caméra dans son cadre à gauche (avant et pendant l'appel), avatar en grand, carrousel carré avec avatar actif entouré ; vérifié sur écran simulé.
 - [ ] Retour de la vraie caméra pendant un appel réel : à confirmer sur le PC de l'utilisateur (deuxième lecture de la webcam par la fenêtre de liaison, non essayée avec le service vidéo réel).
+
+## Son de la diffusion et activation caméra (14 décembre)
+- [x] Aperçu vidéo avec son sur le PC, sans diffusion ni débit ; double écoute PC et sortie d’appel pendant la diffusion.
+- [x] Bouton d’activation de Weechat Camera sous le grand écran, état de licence et accès achat ; diffusion bloquée sans licence.
+- [x] Tests audio, aperçu sans caméra ni débit, activation/licence et non-régression Windows passés ; fenêtres 1280×820 et 920×620 vérifiées sous écran simulé.
+- [ ] Écoute et synchronisation réelles dans WhatsApp : attend le nouvel installateur et le PC Windows du propriétaire.

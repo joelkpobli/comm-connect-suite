@@ -9,8 +9,8 @@ from unittest.mock import patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import weechat_audio
 with patch.dict(sys.modules, {"weechat_swap": types.ModuleType("weechat_swap")}):
-    import weechat_audio
     import weechat_studio
 
 CABLE = "CABLE Input (VB-Audio Virtual Cable)"
@@ -24,6 +24,17 @@ class AudioTests(unittest.TestCase):
             # Already the PC output: never played twice.
             self.assertEqual(weechat_audio.targets(weechat_audio.DEFAULT), [weechat_audio.DEFAULT])
             self.assertEqual(weechat_audio.targets("Casque"), ["Casque"])
+
+    def test_preview_refuses_a_virtual_cable_as_default_output(self):
+        with patch.object(weechat_audio, "default_name", return_value=CABLE):
+            with self.assertRaisesRegex(RuntimeError, "sans le diffuser"):
+                weechat_audio.targets(None)
+
+    def test_missing_named_output_is_never_sent_to_default_speakers(self):
+        sd = types.SimpleNamespace(query_devices=lambda: [], OutputStream=lambda **k: self.fail("Unexpected audio output"))
+        with patch.dict(sys.modules, {"sounddevice": sd}):
+            with self.assertRaisesRegex(RuntimeError, "introuvable"):
+                weechat_audio.Player(np.zeros((4800, 2), np.int16), CABLE)
 
     def test_loop_plays_on_every_output_and_survives_a_missing_one(self):
         opened, closed, stop = [], [], threading.Event()

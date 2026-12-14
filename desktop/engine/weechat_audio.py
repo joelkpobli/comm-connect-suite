@@ -43,6 +43,9 @@ def targets(out, listen=True):
     Sans cette seconde sortie, un son envoyé dans « CABLE Input » part vers l'appel mais reste muet ici.
     """
     if not out:
+        if "cable input" in (default_name() or "").lower():
+            raise RuntimeError("Choisissez votre casque ou vos haut-parleurs comme sortie Windows par défaut, "
+                               "pas CABLE Input, pour écouter l'aperçu sans le diffuser.")
         return [DEFAULT] if listen else []
     chosen = [out]
     if listen and out != DEFAULT and out != default_name():
@@ -77,9 +80,15 @@ class Player:
                 if d["name"] == device_name and d["max_output_channels"] > 0:
                     device = i
                     break
+            if device is None:
+                raise RuntimeError(f"Sortie audio introuvable : {device_name}")
         self.stream = sd.OutputStream(samplerate=RATE, channels=CH, dtype="int16",
                                       device=device, callback=self._cb)
-        self.stream.start()
+        try:
+            self.stream.start()
+        except Exception:
+            self.stream.close()
+            raise
         log(f"Son de la vidéo envoyé vers : {device_name or DEFAULT}")
 
     def _cb(self, out, frames, _time, _status):

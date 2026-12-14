@@ -11,7 +11,7 @@
 - Imported voice samples are validated locally and uploaded directly to the provider by weechat_account; the server returns only the caller's ready voice ID, and unavailable custom voice stops the call rather than silently substituting another voice.
 - Keep the Swap Live settings scrollable and the start/stop button outside the scroll area, so added voice settings cannot hide the call control on short screens.
 - Frames sent to Weechat Camera are always landscape in a size the Unity Capture filter offers, composed through weechat_cloud.present (portrait/paysage content, whole image or filled frame); the filter stretches any other shape, so portrait content is never sent as-is.
-- Studio Diffusion keeps its start button, balance and sound selector pinned to the bottom of the tab, so added settings cannot hide them in a small window.
+- Studio Diffusion keeps its start button, free sound-preview button, balance and sound selector pinned to the bottom of the tab, so added settings cannot hide them in a small window.
 - The big preview shows only the chosen avatar; the real webcam has its own frame (cam_box) fed by the local capture before a call and, during a call, by the live window's private monitor frames (0x01-prefixed, weechat_vidu on_local). new_session stops the local capture first because the live link needs the webcam; monitor frames never reach Weechat Camera, never start billing and never keep a call alive.
 
 - Desktop navigation selects one scenario at a time; refuse scenario changes while a worker is running, preserving the mode fixed on the paid server session.
@@ -20,3 +20,7 @@
 - Transformation photo/video selections are separate from live avatar and loop video selections; only a completed transformation populates the loop video.
 
 - Avatars come only from library-avatars.json (normalised 16:9 webcam-style real photos with their setting), bundled by CI for offline first use; no legacy cut-outs, so Windows and web share the same catalogue.
+
+- Loop-video audio may feed both the selected call output and the default PC output; deduplicate the same destination and report missing named devices instead of silently rerouting, so monitoring does not double or unexpectedly leak audio.
+- Loop-video preview uses weechat_studio.play with vcam_on=False and only PC audio, never allowed() or start_meter; keep it separate from licensed, metered broadcasting so preview cannot charge or transmit.
+- Keep camera licence status next to the main preview with purchase access; the activation control never opens a provider call, and every actual broadcast still checks allowed(), so UI status cannot grant entitlement.
