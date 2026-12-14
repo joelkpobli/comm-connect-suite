@@ -43,22 +43,26 @@ import weechat_swap
 import weechat_account
 import weechat_voice
 import weechat_updater
+import weechat_library
+import weechat_cloud
 import webbrowser
 import uuid
 
-BG, PANEL, FG, MUTED, ACCENT, OK, WARN = "#0b1530", "#13214a", "#e6ecff", "#9fb3e6", "#2f6bff", "#2ecc71", "#ffd27a"
+BG, PANEL, FG, MUTED, ACCENT, OK, WARN = "#070B12", "#101C2E", "#e6ecff", "#9fb3ce", "#0885bd", "#237a55", "#ffd27a"
 FONT = "Segoe UI"
+SUCCESS = "#6ed7a6"
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
-FRAMING_LIVE = ["Avatar entier", "Remplir le cadre"]
-FRAMING_VIDEO = ["Vidéo entière", "Remplir le cadre"]
+FRAMING_LIVE = ["Image entière", "Remplir (recadrer)"]
+FRAMING_VIDEO = FRAMING_LIVE
+ORIENTATIONS = ["Paysage · 16:9", "Portrait · 9:16"]
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 
 
 def btn(parent, text, cmd, **kw):
     return tk.Button(parent, text=text, command=cmd, bg=kw.pop("bg", ACCENT), fg="white", relief="flat",
                      activebackground="#4a80ff", activeforeground="white", cursor="hand2",
-                     font=(FONT, 10, "bold"), padx=14, pady=7, bd=0, **kw)
+                     font=(FONT, 10, "bold"), padx=kw.pop("padx", 14), pady=kw.pop("pady", 7), bd=0, **kw)
 
 
 def lbl(parent, text="", fg=FG, size=10, bold=False, bg=PANEL, **kw):
@@ -130,6 +134,16 @@ class App:
         self.models = None
         self.video = None
         self.live_fill = False
+        self.live_orientation = "landscape"
+        self.background = None
+        self.page = "visual"
+        self.preview_video = None
+        self.transform_face = None
+        self.transform_video = None
+        self.catalogue = weechat_library.catalogue()
+        self.library_generation = 0
+        self.library_kind = "avatars"
+        self.library_photos = []
         self.session = None
         self.license = False
         self.subtitles = Subtitles(root)
@@ -140,7 +154,7 @@ class App:
         except tk.TclError:
             pass
         root.configure(bg=BG)
-        root.geometry("1180x760")
+        root.geometry("1280x820")
         root.minsize(920, 620)
         st = ttk.Style()
         st.theme_use("clam")
@@ -159,36 +173,56 @@ class App:
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=18, pady=6)
 
-        # Colonne gauche : grande prévisualisation
+        nav = tk.Frame(body, bg=BG, width=158)
+        nav.pack(side="left", fill="y", padx=(0, 10))
+        nav.pack_propagate(False)
+        lbl(nav, "VOTRE ESPACE", bg=BG, fg=MUTED, size=9, bold=True).pack(anchor="w", pady=(12, 14))
+        self.nav_buttons = {}
+        for key, text in (("visual", "Swap Live\nVisuel"), ("voice", "Swap Live\nVoix & Traduction"),
+                          ("studio", "Diffusion\nen boucle"), ("transform", "Transformation\nvidéo")):
+            b = btn(nav, text, lambda k=key: self.select_page(k), bg=PANEL, justify="left", anchor="w")
+            b.pack(fill="x", pady=4)
+            self.nav_buttons[key] = b
+        lbl(nav, "Un écran par usage.\nVos réglages restent\ndisponibles.", bg=BG, fg=MUTED, justify="left").pack(anchor="w", pady=20)
+        btn(nav, "Aide", lambda: webbrowser.open(weechat_account.SITE + "/telecharger"), bg=PANEL).pack(side="bottom", fill="x", pady=8)
+
+        right = tk.Frame(body, bg=PANEL, width=330)
+        right.pack(side="left", fill="y", padx=(0, 10))
+        right.pack_propagate(False)
+        self.page_title = lbl(right, "Swap Live Visuel", size=13, bold=True, wraplength=285, justify="left")
+        self.page_title.pack(anchor="w", padx=12, pady=(14, 4))
+        self.page_rate = lbl(right, "2 points / seconde · sans voix traduite", fg=WARN, wraplength=285, justify="left")
+        self.page_rate.pack(anchor="w", padx=12, pady=(0, 8))
+        self.page_rate.bind("<Configure>", lambda e: self.page_rate.config(wraplength=max(120, e.width)))
+        nb = tk.Frame(right, bg=PANEL)
+        nb.pack(fill="both", expand=True)
+
         left = tk.Frame(body, bg=PANEL)
-        left.pack(side="right", fill="both", expand=True, padx=(10, 0))
+        left.pack(side="left", fill="both", expand=True)
         top = tk.Frame(left, bg=PANEL)
         top.pack(fill="x", padx=12, pady=(10, 4))
-        lbl(top, "Aperçu de la caméra", size=12, bold=True).pack(side="left")
-        self.badge = lbl(top, "● Weechat Camera inactive", fg=MUTED, bold=True)
+        lbl(top, "Aperçu", size=12, bold=True).pack(side="left")
+        self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
         self.badge.pack(side="right")
-        box = tk.Frame(left, bg="black", width=720, height=540)
+        box = tk.Frame(left, bg="black")
         box.pack(fill="both", expand=True, padx=12, pady=6)
         box.pack_propagate(False)
-        self.view = tk.Label(box, bg="black", fg=MUTED, text="Choisissez la photo de votre avatar : elle s'affichera ici",
-                             font=(FONT, 11))
+        self.view = tk.Label(box, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11))
         self.view.pack(fill="both", expand=True)
-        self.status = lbl(left, "Prêt. Utilisez uniquement des photos et vidéos dont vous avez les droits.",
-                          fg=WARN, bold=True, wraplength=700, justify="left")
+        self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
+                          fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
-        lbl(left, "Dans WhatsApp / Zoom / Meet / TikTok / Facebook Live, choisissez la caméra « Weechat Camera ».",
-            fg=MUTED, wraplength=520, justify="left").pack(fill="x", padx=12, pady=(0, 10))
-
-        # Colonne gauche : commandes (l'écran d'appel est à droite)
-        right = tk.Frame(body, bg=PANEL, width=370)
-        right.pack(side="left", fill="y", before=left)
-        right.pack_propagate(False)
-        nb = ttk.Notebook(right)
-        nb.pack(fill="both", expand=True, padx=8, pady=8)
+        self.status.bind("<Configure>", lambda e: self.status.config(wraplength=max(120, e.width - 8)))
+        self.camera_hint = lbl(left, "Dans votre application d'appel, choisissez « Weechat Camera ». La webcam en vignette reste privée avant le direct.",
+                               fg=MUTED, wraplength=500, justify="left", size=9)
+        self.camera_hint.pack(fill="x", padx=12, pady=(0, 8))
+        self.camera_hint.bind("<Configure>", lambda e: self.camera_hint.config(wraplength=max(120, e.width - 8)))
+        self.build_library(left)
 
         live_tab = tk.Frame(nb, bg=PANEL)
-        nb.add(live_tab, text="Swap Live")
-        scroll = tk.Canvas(live_tab, bg=PANEL, highlightthickness=0, width=330)
+        self.live_tab = live_tab
+        live_tab.pack(fill="both", expand=True)
+        scroll = tk.Canvas(live_tab, bg=PANEL, highlightthickness=0, width=280)
         bar = ttk.Scrollbar(live_tab, orient="vertical", command=scroll.yview)
         bar.pack(side="right", fill="y")
         scroll.pack(fill="both", expand=True)
@@ -203,10 +237,10 @@ class App:
         root.bind_all("<MouseWheel>", wheel, add="+")
         root.bind_all("<Button-4>", wheel, add="+")
         root.bind_all("<Button-5>", wheel, add="+")
-        lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans WhatsApp, TikTok, Zoom ou Instagram.", fg=MUTED, wraplength=300,
-            justify="left").pack(anchor="w", padx=10, pady=(12, 8))
+        self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
+        self.live_intro.pack(anchor="w", padx=10, pady=(12, 8))
         btn(live, "1. Choisir la photo de l'avatar", self.pick).pack(fill="x", padx=10, pady=4)
-        self.face_lbl = lbl(live, "Aucune photo choisie", fg=MUTED, wraplength=300, justify="left")
+        self.face_lbl = lbl(live, "Aucune photo choisie", fg=MUTED, wraplength=285, justify="left")
         self.face_lbl.pack(anchor="w", padx=10)
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=10)
@@ -218,7 +252,7 @@ class App:
         self.check_btn = btn(live, "Vérifier ma webcam (aperçu)", self.check_camera)
         self.check_btn.pack(fill="x", padx=10, pady=4)
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
-                             wraplength=300, justify="left")
+                             wraplength=285, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
@@ -227,13 +261,16 @@ class App:
         self.live_fit.set(FRAMING_LIVE[0])
         self.live_fit.pack(side="left", padx=6)
         self.live_fit.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_fill", self.live_fit.current() == 1))
-        # Deux modes, même solde de points : l'avatar seul, ou l'avatar avec la voix traduite.
+        row = tk.Frame(live, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(0, 8))
+        lbl(row, "Format :").pack(side="left")
+        self.live_format = ttk.Combobox(row, values=ORIENTATIONS, width=22, state="readonly")
+        self.live_format.set(ORIENTATIONS[0])
+        self.live_format.pack(side="left", padx=6)
+        self.live_format.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_orientation", "portrait" if self.live_format.current() == 1 else "landscape"))
+        lbl(live, "Portrait : image verticale dans la caméra horizontale. Le plein écran de l'appel dépend de l'application.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
+        # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
-        for value, text in (("visual", "Swap Live Visuel · 2 points/s"),
-                            ("voice", "Swap Live Voix & Traduction · 5 points/s")):
-            tk.Radiobutton(live, text=text, value=value, variable=self.mode, command=self.show_voice, bg=PANEL, fg=FG,
-                           selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
-                           anchor="w").pack(fill="x", padx=10)
         self.voice_box = tk.Frame(live, bg=PANEL)
         names = list(weechat_voice.LANGUAGES.values())
         boxes = []
@@ -256,68 +293,331 @@ class App:
         self.drop_btn = btn(r, "Supprimer", self.drop_voice, bg="#33406a")
         self.drop_btn.config(padx=8, pady=3)
         self.own_lbl = lbl(self.voice_box, "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
-                           fg=MUTED, wraplength=300, justify="left")
+                           fg=MUTED, wraplength=285, justify="left")
         self.own_lbl.pack(anchor="w")
         self.captions = tk.BooleanVar(value=False)
         tk.Checkbutton(self.voice_box, text="Sous-titrer ce que dit mon interlocuteur", variable=self.captions, command=self.caption_consent, bg=PANEL,
                        fg=FG, selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
-                       anchor="w").pack(fill="x", pady=(4, 0))
+                       anchor="w", wraplength=260, justify="left").pack(fill="x", pady=(4, 0))
         lbl(self.voice_box, "Dans votre application d'appel, choisissez le micro « CABLE Output » : votre interlocuteur "
-                            "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=300,
+                            "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=285,
             justify="left").pack(anchor="w", pady=(2, 0))
         self.btn = btn(live_tab, "2. Démarrer le Swap Live", self.toggle, bg=OK)
         self.btn.pack(fill="x", padx=10, pady=4)
 
         diff = tk.Frame(nb, bg=PANEL)
-        nb.add(diff, text="Studio Diffusion")
-        # Bouton et solde fixés en bas : les réglages ajoutés ne peuvent pas les pousser hors d'une petite fenêtre.
-        self.studio_balance_lbl = lbl(diff, "Heures Studio : chargement…", fg=MUTED, wraplength=320, justify="left")
+        self.studio_tab = diff
+        # Reserve the footer before the scroll area: balances and action cannot be pushed out.
+        studio_footer = tk.Frame(diff, bg=PANEL)
+        studio_footer.pack(side="bottom", fill="x")
+        self.studio_balance_lbl = lbl(studio_footer, "Heures Studio : chargement…", fg=MUTED, wraplength=295, justify="left")
         self.studio_balance_lbl.pack(side="bottom", anchor="w", padx=10, pady=(2, 8))
-        self.studio_btn = btn(diff, "Diffuser en boucle", self.toggle_studio, bg=OK)
+        self.studio_btn = btn(studio_footer, "Diffuser en boucle", self.toggle_studio, bg=OK)
         self.studio_btn.pack(side="bottom", fill="x", padx=10, pady=4)
-        lbl(diff, "Pour vos appels : « CABLE Input » ici, puis micro « CABLE Output » dans l'application.",
-            fg=MUTED, wraplength=320, justify="left").pack(side="bottom", anchor="w", padx=10, pady=6)
+        lbl(studio_footer, "Pour vos appels : « CABLE Input » ici, puis micro « CABLE Output » dans l'application.",
+            fg=MUTED, wraplength=295, justify="left").pack(side="bottom", anchor="w", padx=10, pady=6)
         outs = weechat_audio.outputs() + ["Couper le son"]
         self.audio_out = tk.StringVar(value=outs[0])
-        om = tk.OptionMenu(diff, self.audio_out, *outs)
+        om = tk.OptionMenu(studio_footer, self.audio_out, *outs)
         om.config(bg=BG, fg=FG, relief="flat", highlightthickness=0)
         om.pack(side="bottom", fill="x", padx=10)
-        lbl(diff, "Son de la vidéo :").pack(side="bottom", anchor="w", padx=10, pady=(10, 2))
-        lbl(diff, "Diffuse une vidéo (MP4) en boucle dans Weechat Camera, avec son.",
-            fg=MUTED, wraplength=320, justify="left").pack(anchor="w", padx=10, pady=(12, 8))
-        btn(diff, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
-        self.video_lbl = lbl(diff, "Aucune vidéo choisie", fg=MUTED, wraplength=320, justify="left")
+        lbl(studio_footer, "Son de la vidéo :").pack(side="bottom", anchor="w", padx=10, pady=(10, 2))
+        studio_settings = self.scroll_settings(diff)
+        lbl(studio_settings, "Diffuse une vidéo (MP4) en boucle dans Weechat Camera, avec son.",
+            fg=MUTED, wraplength=295, justify="left").pack(anchor="w", padx=10, pady=(12, 8))
+        btn(studio_settings, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
+        self.video_lbl = lbl(studio_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=295, justify="left")
         self.video_lbl.pack(anchor="w", padx=10)
-        self.video_tip = lbl(diff, "Appel sur ordinateur : vidéo horizontale 16:9, 1280×720 ou plus, MP4.",
-                             fg=WARN, wraplength=320, justify="left")
+        self.video_tip = lbl(studio_settings, "Appel sur ordinateur : vidéo horizontale 16:9, 1280×720 ou plus, MP4.",
+                             fg=WARN, wraplength=295, justify="left")
         self.video_tip.pack(anchor="w", padx=10, pady=(4, 0))
         for text, values, name in (("Cadrage :", FRAMING_VIDEO, "video_fit"), ("Netteté :", list(weechat_studio.SIZES), "video_size")):
-            r = tk.Frame(diff, bg=PANEL)
+            r = tk.Frame(studio_settings, bg=PANEL)
             r.pack(fill="x", padx=10, pady=(6, 0))
             lbl(r, text).pack(side="left")
             box = ttk.Combobox(r, values=values, width=26, state="readonly")
             box.set(values[0])
             box.pack(side="right")
             setattr(self, name, box)
-        lbl(diff, "Image floue en appel ? Essayez l'autre netteté.", fg=MUTED, wraplength=320, justify="left").pack(anchor="w", padx=10, pady=(4, 0))
+        lbl(studio_settings, "Image floue en appel ? Essayez l'autre netteté.", fg=MUTED, wraplength=295, justify="left").pack(anchor="w", padx=10, pady=(4, 0))
 
         tr = tk.Frame(nb, bg=PANEL)
-        nb.add(tr, text="Transformation IA")
-        lbl(tr, "Transformation totale : le personnage de votre photo remplace entièrement la personne de la vidéo "
-                "(visage, corps, tenue), en gardant ses mouvements et le décor.", fg=MUTED, wraplength=360,
+        self.transform_tab = tr
+        transform_settings = self.scroll_settings(tr)
+        lbl(transform_settings, "Transformation totale : le personnage de votre photo remplace entièrement la personne de la vidéo "
+                "(visage, corps, tenue), en gardant ses mouvements et le décor.", fg=MUTED, wraplength=295,
             justify="left").pack(anchor="w", padx=10, pady=(12, 4))
-        lbl(tr, "Vidéo MP4 de 15 secondes maximum · 5 points par seconde · remboursé automatiquement en cas d'échec. "
+        lbl(transform_settings, "Vidéo MP4 de 15 secondes maximum · 5 points par seconde · remboursé automatiquement en cas d'échec. "
                 "Le résultat est enregistré sur le Bureau, prêt à diffuser.",
-            fg=WARN, wraplength=360, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
-        btn(tr, "Choisir la photo du personnage", self.pick).pack(fill="x", padx=10, pady=3)
-        btn(tr, "Choisir la vidéo (15 s max)", self.pick_video).pack(fill="x", padx=10, pady=3)
+            fg=WARN, wraplength=295, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
+        btn(transform_settings, "Choisir la photo du personnage", self.pick_transform_photo).pack(fill="x", padx=10, pady=3)
+        self.transform_photo_lbl = lbl(transform_settings, "Aucune photo choisie", fg=MUTED, wraplength=285)
+        self.transform_photo_lbl.pack(anchor="w", padx=10)
+        btn(transform_settings, "Choisir la vidéo (15 s max)", self.pick_transform_video).pack(fill="x", padx=10, pady=3)
+        self.transform_video_lbl = lbl(transform_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=285)
+        self.transform_video_lbl.pack(anchor="w", padx=10)
+        self.transform_cost = lbl(transform_settings, "Coût : choisissez votre vidéo", fg=WARN, wraplength=285)
+        self.transform_cost.pack(anchor="w", padx=10, pady=8)
+        lbl(transform_settings, "Qualité : 480p · traitement en ligne. Aucun rendu réel n'a encore été validé sur ce PC.", fg=MUTED, wraplength=285, justify="left").pack(anchor="w", padx=10, pady=4)
         self.transform_btn = btn(tr, "Lancer la transformation", self.toggle_transform, bg=OK)
-        self.transform_btn.pack(fill="x", padx=10, pady=10)
+        self.transform_btn.pack(side="bottom", fill="x", padx=10, pady=10, before=transform_settings.master)
 
+        row = tk.Frame(studio_settings, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(6, 0))
+        lbl(row, "Format :").pack(side="left")
+        self.video_format = ttk.Combobox(row, values=ORIENTATIONS, width=26, state="readonly")
+        self.video_format.set(ORIENTATIONS[0])
+        self.video_format.pack(side="right")
+        self.video_format.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
+        self.video_fit.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
+        lbl(studio_settings, "Portrait : vidéo verticale centrée. Remplir : recadrage possible. La durée reste limitée à vos heures Studio.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
+        self.select_page("visual")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.render_account()
         self.refresh()
         threading.Thread(target=self._restore, daemon=True).start()
+
+    def scroll_settings(self, parent):
+        canvas = tk.Canvas(parent, bg=PANEL, highlightthickness=0, width=280)
+        bar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        bar.pack(side="right", fill="y")
+        canvas.pack(fill="both", expand=True)
+        canvas.configure(yscrollcommand=bar.set)
+        content = tk.Frame(canvas, bg=PANEL)
+        window = canvas.create_window(0, 0, window=content, anchor="nw")
+        content.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(window, width=e.width))
+        def wheel(e):
+            if str(e.widget).startswith(str(content)):
+                canvas.yview_scroll(-1 if e.delta > 0 or getattr(e, "num", None) == 4 else 1, "units")
+        self.root.bind_all("<MouseWheel>", wheel, add="+")
+        self.root.bind_all("<Button-4>", wheel, add="+")
+        self.root.bind_all("<Button-5>", wheel, add="+")
+        return content
+
+    def select_page(self, page):
+        if page != self.page and self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez la session en cours avant de changer de fonction.")
+            return
+        self.page = page
+        self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. La vignette webcam est privée avant le direct." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
+        for frame in (self.live_tab, self.studio_tab, self.transform_tab):
+            frame.pack_forget()
+        frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.transform_tab
+        frame.pack(fill="both", expand=True)
+        titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
+                  "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
+                  "studio": ("Diffusion en boucle", "Solde dédié : heures Studio"),
+                  "transform": ("Transformation vidéo", "5 points / seconde · 15 s maximum")}
+        title, rate = titles[page]
+        self.page_title.config(text=title)
+        self.page_rate.config(text=rate)
+        self.mode.set("voice" if page == "voice" else "visual")
+        self.show_voice()
+        if page not in ("visual", "voice"):
+            self.stop_mirror()
+        for key, button in self.nav_buttons.items():
+            button.config(bg=ACCENT if key == page else PANEL)
+        self.btn.config(text="Démarrer avec la voix" if page == "voice" else "Démarrer le Swap Live")
+        self.update_video_preview()
+        if page == "voice":
+            self.status.config(text="Choisissez vos langues et une voix proposée ou importée. Les lèvres suivent vos mouvements, pas le son traduit.")
+        elif page == "visual":
+            self.status.config(text="Sans voix traduite : restez silencieux ou utilisez votre micro naturel dans l'application d'appel.")
+        elif page == "studio":
+            self.status.config(text="Choisissez votre vidéo et son format. L'aperçu ne consomme pas d'heures Studio ; la diffusion en consomme.")
+        else:
+            self.status.config(text="Choisissez une photo et une vidéo de 15 s maximum. Vérifiez l'estimation avant de lancer la transformation.")
+        self.gallery_bar.pack_forget()
+        self.gallery_canvas.pack_forget()
+        self.library_credit.pack_forget()
+        if page in ("visual", "voice"):
+            self.gallery_bar.pack(fill="x", padx=12, pady=(2, 4))
+            self.gallery_canvas.pack(fill="x", padx=12)
+            self.library_credit.pack(fill="x", padx=12, pady=(2, 8))
+            if self.library_kind == "avatars":
+                self.load_library()
+
+    def build_library(self, parent):
+        self.gallery_bar = tk.Frame(parent, bg=PANEL)
+        category_row = tk.Frame(self.gallery_bar, bg=PANEL)
+        category_row.pack(fill="x")
+        actions = tk.Frame(self.gallery_bar, bg=PANEL)
+        actions.pack(fill="x", pady=(3, 0))
+        for kind, text in (("avatars", "Avatars"), ("backgrounds", "Arrière-plans")):
+            btn(category_row, text, lambda k=kind: self.switch_library(k), padx=7, pady=4).pack(side="left", padx=(0, 4))
+        self.library_cat = ttk.Combobox(category_row, state="readonly", width=12)
+        self.library_cat.pack(side="left", padx=4)
+        self.library_cat.bind("<<ComboboxSelected>>", lambda e: self.load_library())
+        btn(actions, "←", lambda: self.gallery_canvas.xview_scroll(-2, "units"), bg=PANEL, padx=5, pady=4).pack(side="left")
+        btn(actions, "→", lambda: self.gallery_canvas.xview_scroll(2, "units"), bg=PANEL, padx=5, pady=4).pack(side="left")
+        btn(actions, "+ Importer", self.import_library, bg=PANEL, padx=7, pady=4).pack(side="right")
+        btn(actions, "Créer avec IA ↗", self.open_image_studio, bg=PANEL, padx=7, pady=4).pack(side="right")
+        self.gallery_canvas = tk.Canvas(parent, bg=BG, height=112, highlightthickness=0)
+        self.gallery_inner = tk.Frame(self.gallery_canvas, bg=BG)
+        self.gallery_canvas.create_window(0, 0, window=self.gallery_inner, anchor="nw")
+        self.gallery_inner.bind("<Configure>", lambda e: self.gallery_canvas.configure(scrollregion=self.gallery_canvas.bbox("all")))
+        self.gallery_canvas.bind("<Left>", lambda e: self.gallery_canvas.xview_scroll(-2, "units"))
+        self.gallery_canvas.bind("<Right>", lambda e: self.gallery_canvas.xview_scroll(2, "units"))
+        self.gallery_canvas.bind("<MouseWheel>", lambda e: self.gallery_canvas.xview_scroll(-1 if e.delta > 0 else 1, "units"))
+        self.gallery_canvas.bind("<Button-4>", lambda e: self.gallery_canvas.xview_scroll(-1, "units"))
+        self.gallery_canvas.bind("<Button-5>", lambda e: self.gallery_canvas.xview_scroll(1, "units"))
+        self.library_credit = lbl(parent, "Bibliothèque gratuite · molette pour parcourir", fg=MUTED, size=9, wraplength=480, justify="left")
+        self.library_credit.bind("<Configure>", lambda e: self.library_credit.config(wraplength=max(120, e.width - 8)))
+        self.switch_library("avatars", load=False)
+
+    def switch_library(self, kind, load=True):
+        self.library_kind = kind
+        names = weechat_library.AV_NAMES if kind == "avatars" else {"all": "Tous", **weechat_library.BG_NAMES}
+        self.library_categories = names
+        self.library_cat.config(values=list(names.values()))
+        self.library_cat.set("Tous")
+        if load:
+            self.load_library()
+
+    def load_library(self):
+        self.library_generation += 1
+        generation, kind = self.library_generation, self.library_kind
+        for widget in self.gallery_inner.winfo_children():
+            widget.destroy()
+        self.library_photos = []
+        category = next((key for key, text in self.library_categories.items() if text == self.library_cat.get()), "all")
+        entries = weechat_library.filtered(self.catalogue[kind], category, kind)
+        self.gallery_canvas.xview_moveto(0)
+        if kind == "backgrounds":
+            btn(self.gallery_inner, "Fond réel /\nbords floutés", self.clear_background, bg=PANEL, width=11, height=4).pack(side="left", padx=4, pady=4)
+        buttons = []
+        for entry in entries:
+            b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=10, height=4, padx=4, pady=4)
+            b.pack(side="left", padx=4, pady=4)
+            b.configure(highlightthickness=2, highlightcolor="#19B5FE", highlightbackground=PANEL)
+            b.bind("<FocusIn>", lambda event, button=b: self.reveal_library_button(button))
+            b.bind("<Return>", lambda event, button=b: button.invoke())
+            buttons.append((entry, b))
+        def job():
+            for entry, button in buttons:
+                if self.library_generation != generation:
+                    return
+                try:
+                    path = weechat_library.image_path(entry)
+                    with Image.open(path) as source:
+                        thumb = source.convert("RGB")
+                        thumb.thumbnail((76, 76), Image.Resampling.LANCZOS)
+                    def apply(image=thumb, b=button):
+                        if self.library_generation == generation and b.winfo_exists():
+                            photo = ImageTk.PhotoImage(image)
+                            self.library_photos.append(photo)
+                            b.config(image=photo, text="", width=80, height=90)
+                    self.root.after(0, apply)
+                except Exception:
+                    def fail(b=button):
+                        if self.library_generation == generation and b.winfo_exists():
+                            b.config(text="Indisponible")
+                    self.root.after(0, fail)
+        threading.Thread(target=job, daemon=True).start()
+
+    def reveal_library_button(self, button):
+        self.root.update_idletasks()
+        total = max(1, self.gallery_inner.winfo_reqwidth())
+        start, end = self.gallery_canvas.xview()
+        left, right = button.winfo_x() / total, (button.winfo_x() + button.winfo_width()) / total
+        if left < start:
+            self.gallery_canvas.xview_moveto(left)
+        elif right > end:
+            self.gallery_canvas.xview_moveto(max(0, right - (end - start)))
+
+    def choose_library(self, entry, kind):
+        if self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez la session avant de changer votre image.")
+            return
+        def job():
+            try:
+                path = weechat_library.image_path(entry)
+                image = weechat_cloud.read_image(path)
+                if image is None:
+                    raise ValueError("Image illisible")
+                def apply():
+                    if self.busy():
+                        return
+                    if kind == "avatars":
+                        self.set_avatar(path, image)
+                    else:
+                        self.background = image
+                        self.status.config(text="Fond des bordures choisi. Il ne remplace pas le décor derrière la personne dans le direct.")
+                    self.library_credit.config(text=entry.get("credit", ""))
+                self.root.after(0, apply)
+            except Exception:
+                self.root.after(0, lambda: messagebox.showwarning("Weechat", "Image indisponible. Importez une image de votre appareil ou réessayez."))
+        threading.Thread(target=job, daemon=True).start()
+
+    def clear_background(self):
+        self.background = None
+        self.status.config(text="Fond réel conservé ; les bordures utilisent l'image floutée.")
+
+    def open_image_studio(self):
+        messagebox.showinfo("Weechat", "La création IA s'ouvre sur le site, avec vos jetons IA (5 par image). Téléchargez votre résultat puis importez-le ici. Aucun jeton n'est débité par ce bouton.")
+        webbrowser.open(weechat_account.SITE + "/swap-photo")
+
+    def import_library(self):
+        if self.library_kind == "avatars":
+            self.pick()
+            return
+        if self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez la session avant de changer le fond.")
+            return
+        path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
+        if path:
+            image = weechat_cloud.read_image(path)
+            if image is None:
+                messagebox.showwarning("Weechat", "Image illisible : choisissez JPG, PNG ou WebP.")
+                return
+            self.background = image
+            self.status.config(text="Image personnelle utilisée dans les bordures uniquement. Le décor de la personne n'est pas remplacé.")
+
+    def set_avatar(self, path, image):
+        self.face, self.avatar = path, image
+        self.face_lbl.config(text="✓ Avatar prêt : " + os.path.basename(path), fg=SUCCESS)
+        self.log("Avatar prêt. Démarrez pour voir ses mouvements : le direct consomme vos points même sans appel WhatsApp.")
+
+    def pick_transform_photo(self):
+        if self.busy():
+            return
+        path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
+        if path and weechat_cloud.read_image(path) is not None:
+            self.transform_face = path
+            self.transform_photo_lbl.config(text=os.path.basename(path), fg=SUCCESS)
+
+    def pick_transform_video(self):
+        if self.busy():
+            return
+        path = filedialog.askopenfilename(filetypes=[("Vidéo", "*.mp4")])
+        if not path:
+            return
+        import math
+        cap = cv2.VideoCapture(path)
+        try:
+            fps, count = cap.get(cv2.CAP_PROP_FPS), cap.get(cv2.CAP_PROP_FRAME_COUNT)
+            duration = count / fps if fps > 0 else 0
+        finally:
+            cap.release()
+        self.transform_video = path
+        self.transform_video_lbl.config(text=os.path.basename(path), fg=FG)
+        if duration <= 0 or duration > 15 or os.path.getsize(path) > 25 * 1024 * 1024:
+            self.transform_cost.config(text="Vidéo refusée : 15 secondes et 25 Mo maximum.")
+        else:
+            self.transform_cost.config(text=f"Estimation : {math.ceil(duration) * 5} points · {duration:.1f} s. Durée vérifiée par le serveur.")
+
+    def update_video_preview(self):
+        self.preview_video = None
+        if self.page == "studio" and self.video:
+            cap = cv2.VideoCapture(self.video)
+            try:
+                ok, image = cap.read()
+            finally:
+                cap.release()
+            if ok:
+                self.preview_video = weechat_cloud.present(image, (960, 540), "portrait" if self.video_format.current() == 1 else "landscape", self.video_fit.current() == 1)
+
 
     # ---------- Compte Weechat ----------
     def live(self):
@@ -345,7 +645,7 @@ class App:
             f"{points} pts  ·  {seconds // 60} min audio  ·  Caméra {'active à vie' if self.license else 'à activer'}"
         info = tk.Frame(self.account, bg=BG)
         info.pack(fill="x")
-        tk.Label(info, text=bal, bg=BG, fg=OK, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
+        tk.Label(info, text=bal, bg=BG, fg=SUCCESS, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
         actions = tk.Frame(self.account, bg=BG)
         actions.pack(anchor="w", pady=(4, 0))
         btn(actions, "Mon compte", lambda: webbrowser.open(weechat_account.SITE + "/credits"), bg=PANEL).pack(side="left", padx=(0, 4))
@@ -436,7 +736,7 @@ class App:
     def show_voice(self):
         """Les réglages de voix n'apparaissent que dans le mode Voix & Traduction."""
         if self.mode.get() == "voice":
-            self.voice_box.pack(fill="x", padx=10, pady=4)
+            self.voice_box.pack(fill="x", padx=10, pady=4, before=self.live_intro)
             self.load_voice()
         else:
             self.voice_box.pack_forget()
@@ -483,7 +783,7 @@ class App:
         if self.voice.get() not in names:
             self.voice.set(names[0])
         self.own_lbl.config(text=note or self.VOICE_NOTES.get(status, self.VOICE_NOTES["none"]),
-                            fg=OK if status == "ready" else WARN if note or status == "rejected" else MUTED)
+                            fg=SUCCESS if status == "ready" else WARN if note or status == "rejected" else MUTED)
         self.import_btn.config(text="Remplacer ma voix…" if status == "ready" else "Importer ma voix…",
                                state="disabled" if status == "pending" else "normal")
         if status == "ready":
@@ -564,6 +864,9 @@ class App:
         self.voice_job(work)
 
     def pick(self):
+        if self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez la session avant de changer l’avatar.")
+            return
         path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
         if path:
             import weechat_cloud
@@ -571,18 +874,18 @@ class App:
             if img is None:
                 messagebox.showwarning("Weechat", "Photo illisible : choisissez une image JPG, PNG ou WebP.")
                 return
-            self.face = path
-            self.avatar = img
-            self.face_lbl.config(text="✓ Avatar prêt : " + os.path.basename(path), fg=OK)
-            self.log("Avatar prêt. Démarrez le Swap Live : il suivra vos mouvements dans cet écran et dans vos appels.")
+            self.set_avatar(path, img)
 
     def pick_video(self):
+        if self.busy():
+            return
         path = filedialog.askopenfilename(filetypes=[("Vidéos", "*.mp4 *.mov *.avi *.mkv *.webm")])
         if path:
             self.video = path
             self.video_lbl.config(text=path)
             size = weechat_studio.video_size(path)
             self.video_tip.config(text=weechat_studio.advice(*size) if size else "Vidéo illisible : choisissez un fichier MP4.")
+            self.update_video_preview()
 
     def allowed(self):
         """Connexion + licence obligatoires avant toute diffusion dans Weechat Camera."""
@@ -769,7 +1072,8 @@ class App:
             try:
                 out = self.audio_out.get()
                 weechat_studio.play(self.video, stop, log=self.log, on_frame=self.on_frame,
-                                    audio_out=None if out == "Couper le son" else out, size=size, fill=fill)
+                                    audio_out=None if out == "Couper le son" else out, size=size, fill=fill,
+                                    orientation="portrait" if self.video_format.current() == 1 else "landscape")
             except Exception as exc:
                 self.log(f"Erreur : {exc}")
             finally:
@@ -786,10 +1090,10 @@ class App:
         if not self.session:
             messagebox.showwarning("Weechat", "Connectez-vous à votre compte Weechat pour utiliser la transformation.")
             return
-        if not self.video or not self.face:
+        if not self.transform_video or not self.transform_face:
             messagebox.showwarning("Weechat", "Choisissez une photo du personnage ET une vidéo (15 s max) dont vous avez les droits.")
             return
-        if os.path.getsize(self.video) > 25 * 1024 * 1024:
+        if os.path.getsize(self.transform_video) > 25 * 1024 * 1024:
             messagebox.showwarning("Weechat", "Vidéo trop lourde : 25 Mo et 15 secondes maximum.")
             return
         self.stop.clear()
@@ -806,7 +1110,7 @@ class App:
             import urllib.request
             try:
                 self.log("Envoi de la vidéo et de la photo au serveur Weechat…")
-                r = weechat_account.start_character_swap(self.live(), self.video, self.face)
+                r = weechat_account.start_character_swap(self.live(), self.transform_video, self.transform_face)
                 if not r.get("ok"):
                     self.log(errors.get(r.get("error"), "La transformation a échoué (points remboursés si débités)."))
                     return
@@ -823,6 +1127,7 @@ class App:
                         urllib.request.urlretrieve(st["resultUrls"][0], dest)
                         self.video = dest
                         self.root.after(0, lambda: self.video_lbl.config(text=dest))
+                        self.root.after(0, self.update_video_preview)
                         self.log(f"Terminé : {dest} — prêt dans « Studio Diffusion ».")
                         return
                     if state == "failed":
@@ -905,7 +1210,8 @@ class App:
                         # Le débit des points ne commence qu'à la première image d'avatar reçue dans Weechat Camera.
                         outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
                                                                on_live=lambda c=call: self.start_call(c, voice),
-                                                               fill=lambda: self.live_fill))
+                                                               fill=lambda: self.live_fill,
+                                                               layout=lambda: (self.live_orientation, self.background)))
                     finally:
                         halted = call.is_set()
                         call.set()
@@ -934,7 +1240,9 @@ class App:
         if not self.busy():
             self.frame = None  # appel terminé : l'écran revient à l'avatar choisi, pas à une image figée
         live, small = self.frame, self.mirror
-        img = live[0] if live is not None else self.avatar if self.avatar is not None else small
+        img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.avatar if self.page in ("visual", "voice") and self.avatar is not None else small if self.page in ("visual", "voice") else None
+        if live is None and img is self.avatar and img is not None:
+            img = weechat_cloud.present(img, (960, 540), self.live_orientation, self.live_fill, self.background)
         if img is not None:
             fps = live[1] if live is not None else 0
             if live is not None or img is small:
@@ -942,10 +1250,9 @@ class App:
             h, w = img.shape[:2]
             s = min(max(1, self.view.winfo_width() - 8) / w, max(1, self.view.winfo_height() - 8) / h)
             if s != 1.0:
-                img = cv2.resize(img, (int(w * s), int(h * s)),
+                img = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))),
                                  interpolation=cv2.INTER_AREA if s < 1.0 else cv2.INTER_LANCZOS4)
             if small is not None:
-                import weechat_cloud
                 img = weechat_cloud.inset(img, small)
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             photo = ImageTk.PhotoImage(Image.fromarray(rgb))
@@ -953,10 +1260,13 @@ class App:
             self.view.image = photo
             if live is not None:
                 self.root.title(f"Weechat — {fps:.1f} img/s")
-                self.badge.config(text=f"● Weechat Camera active · {fps:.0f} img/s", fg=OK)
+                self.badge.config(text=f"● Weechat Camera active · {fps:.0f} img/s", fg=SUCCESS)
+        if img is None:
+            self.view.config(image="", text="Choisissez une vidéo" if self.page == "studio" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
+            self.view.image = None
         if not self.busy():
             self.root.title("Weechat")
-            self.badge.config(text="● Avatar prêt · démarrez le Swap Live" if self.avatar is not None else "● Weechat Camera inactive", fg=MUTED)
+            self.badge.config(text="● VEILLE · avatar prêt" if self.avatar is not None and self.page in ("visual", "voice") else "● VEILLE", fg=MUTED)
         self.root.after(40, self.refresh)
 
     CAMERA_HELP = ("Comment débloquer la webcam :\n\n"
@@ -1022,7 +1332,7 @@ class App:
     def _camera_passed(self, index):
         self.cam_ok = self.cam.get()
         self.check_btn.config(state="normal")
-        self.check_lbl.config(text=f"✓ Webcam {index} autorisée et fonctionnelle. Vous pouvez démarrer.", fg=OK)
+        self.check_lbl.config(text=f"✓ Webcam {index} autorisée et fonctionnelle. Vous pouvez démarrer.", fg=SUCCESS)
         self.log("Webcam vérifiée : aperçu correct.")
 
     def _camera_failed(self, reason):

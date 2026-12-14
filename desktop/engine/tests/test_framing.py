@@ -97,3 +97,36 @@ class Apercu(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class PortraitPresentation(unittest.TestCase):
+    def test_portrait_is_vertical_content_in_supported_horizontal_camera(self):
+        out = weechat_cloud.present(vertical(), HD, "portrait", fill=False)
+        self.assertEqual(out.shape, (720, 1280, 3))
+        w, h = disc_box(out)
+        self.assertLess(abs(w - h), 4)
+        self.assertGreater(out[20, 640, 2], 200)
+        self.assertGreater(out[700, 640, 0], 200)
+
+    def test_background_changes_only_borders_not_subject_or_original_scene(self):
+        bg = np.full((720, 1280, 3), (0, 200, 0), np.uint8)
+        out = weechat_cloud.present(vertical(), HD, "portrait", background=bg)
+        self.assertEqual(out[360, 30].tolist(), [0, 200, 0])
+        self.assertGreater(out[30, 640, 2], 200)
+        self.assertGreater(out[700, 640, 0], 200)
+        self.assertEqual(bg[360, 640].tolist(), [0, 200, 0])
+
+    def test_landscape_without_new_settings_keeps_existing_output(self):
+        np.testing.assert_array_equal(weechat_cloud.present(vertical(), HD), weechat_cloud.compose(vertical(), HD))
+
+    def test_loop_emits_portrait_layout_in_landscape_size(self):
+        sent = []
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / 'clip.avi')
+            writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*'MJPG'), 30, (360, 640))
+            writer.write(vertical()); writer.release()
+            weechat_studio.play(path, types.SimpleNamespace(is_set=lambda: False), on_frame=lambda img, fps: sent.append(img),
+                                loop=False, vcam_on=False, size=HD, orientation='portrait', log=lambda *_: None)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0].shape, (720, 1280, 3))
+        w, h = disc_box(sent[0])
+        self.assertLess(abs(w - h), 5)

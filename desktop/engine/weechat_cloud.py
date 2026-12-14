@@ -45,6 +45,32 @@ def compose(bgr, size, fill=False):
     return fill_canvas(bgr, size) if fill else fit_canvas(bgr, size)
 
 
+def present(bgr, size, orientation="landscape", fill=False, background=None):
+    """Portrait content INSIDE the supported landscape camera; optional border art, not segmentation."""
+    W, H = size
+    content = (max(2, round(H * 9 / 16)), H) if orientation == "portrait" else size
+    inner = compose(bgr, content, fill)
+    if content == size and background is None:
+        return inner
+    if background is not None:
+        canvas = fill_canvas(background, size).copy()
+    else:
+        canvas = fit_canvas(bgr, size).copy()
+    # A selected image changes only the unoccupied borders, never the person or scene.
+    if orientation == "portrait":
+        x = (W - content[0]) // 2
+        canvas[:, x:x + content[0]] = inner
+    elif not fill and background is not None:
+        h, w = bgr.shape[:2]
+        k = min(W / w, H / h)
+        fw, fh = min(W, max(1, round(w * k))), min(H, max(1, round(h * k)))
+        x, y = (W - fw) // 2, (H - fh) // 2
+        canvas[y:y + fh, x:x + fw] = scale(bgr, fw, fh)
+    else:
+        canvas = inner
+    return canvas
+
+
 def fit_canvas(bgr, size):
     """Place l'avatar entier dans un format de caméra standard ; les bords sont remplis par un fond flou du même avatar."""
     W, H = size

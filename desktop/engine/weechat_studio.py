@@ -1,15 +1,14 @@
 """Weechat Studio — Diffusion Vidéo : diffusion d'une vidéo MP4 en boucle dans la caméra virtuelle.
 
 Traitement 100 % local, aucune image envoyée ni enregistrée.
-Tarif prévu : 1 point par seconde de diffusion. Ce module ne débite PAS encore de points :
-le moteur Windows n'est pas relié au compte Weechat.
+Les heures Studio sont contrôlées par l’application et son compteur authentifié, pas par ce lecteur.
 """
 import time
 
 import cv2
 
 import weechat_swap
-from weechat_cloud import compose
+from weechat_cloud import present
 
 # Le pilote de Weechat Camera ne propose que des formats horizontaux aux applications et étire
 # toute autre forme : une vidéo verticale est donc placée dans un cadre 16:9, jamais envoyée telle quelle.
@@ -32,8 +31,8 @@ def video_size(path):
 def advice(w, h):
     """Conseil affiché après le choix d'une vidéo, selon sa forme et sa taille."""
     if h > w:
-        return (f"Vidéo verticale {w}×{h} : « Vidéo entière » la centre dans le cadre horizontal de Weechat Camera, "
-                "« Remplir le cadre » coupe le haut et le bas.")
+        return (f"Vidéo verticale {w}×{h} : « Image entière » la centre dans le cadre horizontal de Weechat Camera, "
+                "« Remplir (recadrer) » coupe le haut et le bas.")
     if h < 720:
         return (f"Vidéo horizontale {w}×{h} : résolution faible, l'image sera peu nette. "
                 "Utilisez une vidéo d'au moins 1280×720.")
@@ -41,7 +40,7 @@ def advice(w, h):
 
 
 def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, audio_out=None,
-         size=(OUT_W, OUT_H), fill=False):
+         size=(OUT_W, OUT_H), fill=False, orientation="landscape", background=None):
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise RuntimeError("Impossible d'ouvrir cette vidéo (format MP4/MOV/AVI/MKV attendu).")
@@ -75,7 +74,7 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
                 if player:
                     player.restart()
                 start, n = time.perf_counter(), 0
-            out = compose(frame, size, fill)
+            out = present(frame, size, orientation, fill, background)
             if vcam is not None:
                 vcam.send(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
             if on_frame:

@@ -1,0 +1,98 @@
+"""Desktop view of the SAME free website catalogue; imports stay on this device.
+Remote catalogue pictures use public site URLs, never a provider or paid generation.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import urllib.request
+
+SITE = "https://www.weechat.online"
+BG_NAMES = {"home": "Salons", "office": "Bureaux", "hotel": "Hôtels", "outdoor": "Extérieurs", "other": "Autres"}
+AV_NAMES = {"all": "Tous", "f": "Femmes", "m": "Hommes", "stand": "Debout", "sit": "Assis", "half": "Mi-corps"}
+
+
+def source_catalogue(root):
+    """Read the web JSON and legacy TS literals; keep licence credits and IDs unchanged."""
+    root = Path(root)
+    folder = root / "src/lib/weechat"
+    text = (folder / "persona-catalog.ts").read_text(encoding="utf-8")
+    imports = dict(re.findall(r"import (\w+) from '@/([^']+)';", text))
+    legacy = {}
+    for section in ("personas", "backgrounds"):
+        block = text.split(f"export const {section} = [", 1)[1].split("];" if section == "personas" else "] as const", 1)[0]
+        legacy[section] = []
+        for ident, var, tail in re.findall(r"\{ id: '([^']+)', src: (\w+), (.*?) \}", block):
+            credit = re.search(r"credit: '([^']+)'", tail).group(1)
+            entry = {"id": ident, "url": imports[var], "credit": credit, "local": True}
+            if section == "personas":
+                entry.update(g=re.search(r"g: '([^']+)'", tail).group(1), pose="stand")
+            else:
+                entry["cat"] = "home" if ident in ("salon", "villa") else "outdoor"
+            legacy[section].append(entry)
+    avatars = legacy["personas"] + json.loads((folder / "library-avatars.json").read_text())
+    backgrounds = legacy["backgrounds"] + json.loads((folder / "library-backgrounds.json").read_text())
+    for entry in backgrounds:
+        if "credit" not in entry:
+            entry["credit"] = " · ".join(str(entry.get(k, "")) for k in ("source", "title", "author", "license") if entry.get(k))
+    return {"avatars": avatars, "backgrounds": backgrounds}
+
+
+def catalogue():
+    bundle = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "library/catalogue.json"
+    if bundle.exists():
+        return json.loads(bundle.read_text(encoding="utf-8"))
+    return source_catalogue(Path(__file__).resolve().parents[2])
+
+
+def image_path(entry):
+    """Catalogue downloads only; user imports never enter this function or get uploaded."""
+    if entry.get("local"):
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2] / "src"))
+        return str(base / entry["url"])
+    cache = Path(os.environ.get("APPDATA", str(Path.home()))) / "Weechat/catalogue"
+    cache.mkdir(parents=True, exist_ok=True)
+    target = cache / (entry["id"] + ".webp")
+    if not target.exists():
+        url = entry["url"]
+        if url.startswith("/"):
+            url = SITE + url
+        if not url.startswith("https://"):
+            raise ValueError("Catalogue image must use HTTPS")
+        request = urllib.request.Request(url, headers={"User-Agent": "Weechat/1.0"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = response.read(8 * 1024 * 1024 + 1)
+        if not data or len(data) > 8 * 1024 * 1024:
+            raise ValueError("Image exceeds 8 MB")
+        temp = target.with_suffix(".part")
+        temp.write_bytes(data)
+        temp.replace(target)
+    return str(target)
+
+
+def filtered(entries, category, kind):
+    if category == "all":
+        return entries
+    field = "cat" if kind == "backgrounds" else "g" if category in ("f", "m") else "pose"
+    return [e for e in entries if e.get(field) == category]
+
+
+def bundle(destination):
+    """CI packaging: JSON + the same local images, no duplicated source-of-truth catalogue."""
+    import shutil
+    root = Path(__file__).resolve().parents[2]
+    data = source_catalogue(root)
+    dest = Path(destination)
+    (dest / "library").mkdir(parents=True, exist_ok=True)
+    (dest / "library/catalogue.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    for entries in data.values():
+        for entry in entries:
+            if entry.get("local"):
+                out = dest / entry["url"]
+                out.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(root / "src" / entry["url"], out)
+
+
+if __name__ == "__main__":
+    bundle(sys.argv[1])

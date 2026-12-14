@@ -63,3 +63,12 @@
 - [ ] Activer nouvelle grille Jetons IA : attend validation de rentabilité par tâche, montants en devises, nouveaux tarifs Whop et protection des commandes déjà ouvertes ; packs Swap Live inchangés.
 - [ ] Studio Vidu : essai réel autorisé et capacités à valider avant activation ; documentation Motion Control limitée à une personne (3–30 s), multi-personnages non confirmé. Aucun coût payé autorisé.
 - [ ] Comparatif avant/après : attend un vrai résultat validé et les droits des médias ; aucune publicité de résultat fictif.
+
+## Réorganisation Windows (14 décembre)
+- [x] Quatre écrans dédiés, réglages de voix et bibliothèque réutilisée du SaaS.
+- [x] Formats portrait/paysage composés dans une sortie caméra horizontale, aperçu de diffusion et import.
+- [x] Fenêtres 1280×820 et 920×620, tests de cadrage/voix/liaison locale ; textes publics clarifiés.
+- [ ] Remplacement du décor de la personne en direct : attend une liaison validée (non annoncé comme disponible).
+- [ ] Essai physique Windows des quatre modes et transformation réelle : attend le PC et une génération autorisée.
+
+- [ ] Livraison du nouvel installateur Windows : attend la compilation GitHub après synchronisation ; aucune livraison vérifiée dans cette conversation.
