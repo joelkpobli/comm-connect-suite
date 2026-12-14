@@ -4,7 +4,7 @@ import { WHATSAPP_DISPLAY } from '@/lib/weechat/contact';
 
 type Step = { title: string; text: string; tip: string; screen: ReactNode; bar: string };
 
-const Opt = ({ on, children }: { on?: boolean; children: ReactNode }) => <div className={`dl-mock-opt${on ? ' on' : ''}`}>{children}{on && <Check size={16} />}</div>;
+export const Opt = ({ on, children }: { on?: boolean; children: ReactNode }) => <div className={`dl-mock-opt${on ? ' on' : ''}`}>{children}{on && <Check size={16} />}</div>;
 
 export function CameraGuide({ fr }: { fr: boolean }) {
   const steps: Step[] = [

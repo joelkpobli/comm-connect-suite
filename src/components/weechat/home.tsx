@@ -15,7 +15,7 @@ import { useDemo } from './provider';
 import { landingCopy, landingFaces, swapPlans, audioPlans, tokenPlans, momoCountries, momoOperators, classifyLine, cameraLicense, type LineKind, type Currency, type Plan } from '@/lib/weechat/landing-copy';
 import { whatsappLink } from '@/lib/weechat/contact';
 import { CameraNotaBene, PlanCompare } from './pricing-extras';
-import { SwapDemo, TranslateDemo, BroadcastDemo, TransformDemo, RestyleDemo } from './live-demos';
+import { SwapDemo, TranslateDemo, BroadcastDemo, TransformDemo, RestyleDemo, StreamDemo } from './live-demos';
 
 import heroPortrait from '@/assets/hero-portrait.jpg';
 import personaF1 from '@/assets/faces/face1.webp';
@@ -35,8 +35,10 @@ const platformLogos: { name: string; svg: React.ReactNode }[] = [
   { name: 'Discord', svg: <svg viewBox="0 0 24 24" width="18" height="18" fill="#5865F2"><path d="M19.3 5.4A16 16 0 0 0 15.4 4l-.5 1a14 14 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.4C2.2 9.3 1.5 13.1 1.8 16.8A16 16 0 0 0 6.7 20l1-1.7a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.7a16 16 0 0 0 4.9-3.2c.4-4.2-.7-7.9-2.9-11.4ZM8.7 14.6c-1 0-1.7-.9-1.7-2s.7-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Zm6.6 0c-1 0-1.7-.9-1.7-2s.7-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Z"/></svg> },
 ];
 
-const featureRoutes = ['/swap-live', '/traduction', '/telecharger', '/telecharger', '/restyle-live'] as const;
-const featureIds = ['swap', 'translation', 'studio', 'transform', 'restyle'] as const;
+const featureRoutes = ['/swap-live', '/traduction', '/telecharger', '/telecharger', '/telecharger', '/telecharger', '/restyle-live'] as const;
+const featureIds = ['swap', 'translation', 'studio', 'replay', 'direct', 'transform', 'restyle'] as const;
+// Section of the guides page that explains each feature step by step.
+const featureGuides = ['swap', 'translation', 'guide-boucle', 'guide-rediffusion', 'guide-direct', 'photo', 'restyle'] as const;
 
 const lineIcon: Record<LineKind, LucideIcon> = { live: Video, restyle: Wand2, photo: ImageIcon, translate: Languages, vcam: Camera, languages: Languages, speed: Zap, support: Headphones, points: Coins, validity: CalendarClock };
 const opTones: Record<string, string> = {
@@ -128,10 +130,10 @@ export function HomePage() {
           <ul>{(panel.points ?? []).map(p => <li key={p}><Check size={16} />{p}</li>)}</ul>
           <div className="lp-actions">
             <Button asChild><Link to={featureRoutes[n] ?? '/telecharger'}>{c.ctas[n]} <ArrowRight /></Link></Button>
-            <Button asChild variant="ghost"><Link to="/telecharger">{c.guide}</Link></Button>
+            <Button asChild variant="ghost"><Link to="/telecharger" hash={featureGuides[n] ?? 'guide-camera'}>{c.guide}</Link></Button>
           </div>
         </div>
-        <div className="lp-visual">{(() => { const fr = locale === 'fr'; return n === 0 ? <SwapDemo fr={fr} /> : n === 1 ? <TranslateDemo fr={fr} /> : n === 2 ? <BroadcastDemo fr={fr} /> : n === 3 ? <TransformDemo fr={fr} /> : <RestyleDemo fr={fr} />; })()}</div>
+        <div className="lp-visual">{(() => { const fr = locale === 'fr'; const id = featureIds[n]; return id === 'swap' ? <SwapDemo fr={fr} /> : id === 'translation' ? <TranslateDemo fr={fr} /> : id === 'studio' ? <BroadcastDemo fr={fr} /> : id === 'replay' ? <StreamDemo fr={fr} kind="replay" /> : id === 'direct' ? <StreamDemo fr={fr} kind="direct" /> : id === 'transform' ? <TransformDemo fr={fr} /> : <RestyleDemo fr={fr} />; })()}</div>
       </div>)}
     </section>
 

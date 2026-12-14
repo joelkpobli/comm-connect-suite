@@ -46,7 +46,7 @@ describe('Grille tarifaire en points (présentation)', () => {
   });
 
   it('présente les 4 onglets de fonctionnalités et 9 questions FAQ', () => {
-    expect(landingCopy('fr').tabs).toEqual(['Swap Live', 'Traduction en temps réel', 'Studio Diffusion Vidéo', 'Studio Transformation Avatar', 'Restyle Live']);
+    expect(landingCopy('fr').tabs).toEqual(['Swap Live', 'Traduction en temps réel', 'Studio Diffusion Vidéo', 'Rediffusion en direct', 'Direct caméra et écran', 'Studio Transformation Avatar', 'Restyle Live']);
     expect(landingCopy('fr').faq).toHaveLength(9);
     expect(landingCopy('en').faq).toHaveLength(9);
   });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Mic, Video, PhoneOff, Camera, Film, Repeat, Languages, Sparkles } from 'lucide-react';
+import { Mic, MicOff, Video, PhoneOff, Camera, Film, Repeat, Languages, Sparkles, Monitor, Radio } from 'lucide-react';
 
 // Free-to-use clips of real people talking (Mixkit License, commercial use allowed).
 const clip = (id: number) => `https://assets.mixkit.co/videos/${id}/${id}-720.mp4`;
@@ -83,5 +83,39 @@ export function RestyleDemo({ fr }: { fr: boolean }) {
     <span className="ld-tag live"><i />LIVE</span>
   </div>
     <div className="ld-filters" role="group" aria-label={fr ? 'Choisir un style' : 'Pick a style'}>{filters.map((x, n) => <button key={x[0]} className={n === f ? 'on' : ''} aria-pressed={n === f} onClick={() => setF(n)}>{fr ? x[0] : x[1]}</button>)}</div>
+  </div>;
+}
+
+// What a viewer sees on the platform: the video with the platform's live label.
+const networks = ['YouTube', 'Facebook', 'TikTok', 'Twitch'] as const;
+export function StreamDemo({ fr, kind }: { fr: boolean; kind: 'replay' | 'direct' }) {
+  const [net, setNet] = useState(0);
+  const [screen, setScreen] = useState(false);
+  const [mic, setMic] = useState(true);
+  const replay = kind === 'replay';
+  return <div className="ld">
+    <div className="ld-screen">
+      {replay || !screen ? <Clip src={demoPeople[replay ? 2 : 1]!.src} className="ld-video" />
+        : <div className="ld-desk" aria-hidden="true"><div className="ld-desk-bar"><i /><i /><i /></div><div className="ld-desk-body"><b /><span /><span /><span className="short" /></div></div>}
+      <span className="ld-tag live on-air"><i />{fr ? 'EN DIRECT' : 'LIVE'}</span>
+      <span className="ld-tag cam"><Radio size={13} />{networks[net]}</span>
+      <div className="ld-chips">{replay
+        ? <><span><Film size={13} />{fr ? 'emission-enregistree.mp4' : 'recorded-show.mp4'}</span><span><Repeat size={13} />{fr ? 'Recommence à la fin' : 'Restarts at the end'}</span></>
+        : <><span>{screen ? <Monitor size={13} /> : <Camera size={13} />}{screen ? (fr ? 'Écran du PC' : 'PC screen') : (fr ? 'Votre caméra' : 'Your camera')}</span>
+          <span>{mic ? <Mic size={13} /> : <MicOff size={13} />}{mic ? <b className="ld-meter" aria-hidden="true"><i /><i /><i /><i /></b> : (fr ? 'Sans micro' : 'No microphone')}</span></>}
+      </div>
+      {replay && <div className="ld-progress"><i /></div>}
+    </div>
+    {!replay && <div className="ld-opts" role="group" aria-label={fr ? 'Ce que vous diffusez' : 'What you broadcast'}>
+      <button className={!screen ? 'on' : ''} aria-pressed={!screen} onClick={() => setScreen(false)}><Camera size={14} />{fr ? 'Caméra' : 'Camera'}</button>
+      <button className={screen ? 'on' : ''} aria-pressed={screen} onClick={() => setScreen(true)}><Monitor size={14} />{fr ? 'Écran du PC' : 'PC screen'}</button>
+      <button className={mic ? 'on' : ''} aria-pressed={mic} onClick={() => setMic(v => !v)}><Mic size={14} />{fr ? 'Micro' : 'Microphone'}</button>
+    </div>}
+    <div className="ld-opts" role="group" aria-label={fr ? 'Voir le direct sur' : 'See the live on'}>
+      {networks.map((x, n) => <button key={x} className={n === net ? 'on' : ''} aria-pressed={n === net} onClick={() => setNet(n)}>{x}</button>)}
+    </div>
+    <p className="ld-caption">{replay
+      ? (fr ? 'Ce que voient vos spectateurs : une vidéo enregistrée, affichée comme un direct.' : 'What your viewers see: a recorded video, shown as a live broadcast.')
+      : (fr ? 'Ce que voient vos spectateurs : votre caméra ou votre écran, en temps réel.' : 'What your viewers see: your camera or your screen, in real time.')}</p>
   </div>;
 }
