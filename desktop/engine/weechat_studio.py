@@ -31,8 +31,8 @@ def video_size(path):
 def advice(w, h):
     """Conseil affiché après le choix d'une vidéo, selon sa forme et sa taille."""
     if h > w:
-        return (f"Vidéo verticale {w}×{h} : « Image entière » la centre dans le cadre horizontal de Weechat Camera, "
-                "« Remplir (recadrer) » coupe le haut et le bas.")
+        return (f"Vidéo verticale {w}×{h} : « Image entière (bords flous) » la centre dans le cadre horizontal de Weechat Camera, "
+                "« Plein cadre (sans bords) » coupe le haut et le bas.")
     if h < 720:
         return (f"Vidéo horizontale {w}×{h} : résolution faible, l'image sera peu nette. "
                 "Utilisez une vidéo d'au moins 1280×720.")

@@ -56,10 +56,16 @@ GOLD = "#ffb020"
 LOCKED = "#b8630a"
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
-FRAMING_LIVE = ["Image entière", "Remplir (recadrer)"]
+FRAMING_LIVE = ["Image entière (bords flous)", "Plein cadre (sans bords)"]
 FRAMING_VIDEO = FRAMING_LIVE
 ORIENTATIONS = ["Paysage · 16:9", "Portrait · 9:16"]
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
+
+
+def screen_size(width, height):
+    """Plus grand écran 16:9 tenant dans la place disponible."""
+    w = max(2, min(width, int(height * 16 / 9)))
+    return w, max(2, min(height, int(w * 9 / 16 + 0.5)))
 
 
 def btn(parent, text, cmd, **kw):
@@ -138,7 +144,7 @@ class App:
         self.mirror_thread = None
         self.models = None
         self.video = None
-        self.live_fill = False
+        self.live_fill = True   # plein cadre par défaut : aucune bande sur les côtés pendant l'appel
         self.live_orientation = "landscape"
         self.background = None
         self.page = "visual"
@@ -225,12 +231,15 @@ class App:
         lbl(top, "Aperçu", size=12, bold=True).pack(side="left")
         self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
         self.badge.pack(side="right")
-        box = tk.Frame(left, bg="black")
-        box.pack(fill="both", expand=True, padx=12, pady=6)
-        box.pack_propagate(False)
-        self.view = tk.Label(box, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11))
+        # L'écran garde la forme de Weechat Camera (16:9) : l'image le remplit, sans bandes noires autour.
+        holder = tk.Frame(left, bg=PANEL)
+        holder.pack(fill="both", expand=True, padx=12, pady=6)
+        holder.pack_propagate(False)
+        screen = tk.Frame(holder, bg="black")
+        holder.bind("<Configure>", lambda e: screen.place(relx=0.5, rely=0.5, anchor="center", **dict(zip(("width", "height"), screen_size(e.width, e.height)))))
+        self.view = tk.Label(screen, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11), bd=0, padx=0, pady=0)
         self.view.pack(fill="both", expand=True)
-        self.ready = tk.Label(box, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
+        self.ready = tk.Label(screen, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
         self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
@@ -284,7 +293,7 @@ class App:
         row.pack(fill="x", padx=10, pady=(0, 8))
         lbl(row, "Cadrage :").pack(side="left")
         self.live_fit = ttk.Combobox(row, values=FRAMING_LIVE, width=22, state="readonly")
-        self.live_fit.set(FRAMING_LIVE[0])
+        self.live_fit.set(FRAMING_LIVE[1])
         self.live_fit.pack(side="left", padx=6)
         self.live_fit.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_fill", self.live_fit.current() == 1))
         row = tk.Frame(live, bg=PANEL)
@@ -294,7 +303,7 @@ class App:
         self.live_format.set(ORIENTATIONS[0])
         self.live_format.pack(side="left", padx=6)
         self.live_format.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_orientation", "portrait" if self.live_format.current() == 1 else "landscape"))
-        lbl(live, "Portrait : image verticale dans la caméra horizontale. Le plein écran de l'appel dépend de l'application.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
+        lbl(live, "Paysage : correspondant sur ordinateur. Portrait : correspondant sur téléphone, l'avatar est placé au centre pour remplir son écran vertical.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
         self.voice_box = tk.Frame(live, bg=PANEL)
@@ -400,7 +409,7 @@ class App:
         self.video_format.pack(side="right")
         self.video_format.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
         self.video_fit.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
-        lbl(studio_settings, "Portrait : vidéo verticale centrée. Remplir : recadrage possible. La durée reste limitée à vos heures Studio.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
+        lbl(studio_settings, "Portrait : vidéo verticale centrée. Plein cadre : recadrage possible. La durée reste limitée à vos heures Studio.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
         self.build_stream(nb)
         self.select_page("visual")
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -1607,7 +1616,7 @@ class App:
         if img is not None:
             fps = live[1] if live is not None else 0
             h, w = img.shape[:2]
-            s = min(max(1, self.view.winfo_width() - 8) / w, max(1, self.view.winfo_height() - 8) / h)
+            s = min(max(1, self.view.winfo_width()) / w, max(1, self.view.winfo_height()) / h)
             if s != 1.0:
                 img = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))),
                                  interpolation=cv2.INTER_AREA if s < 1.0 else cv2.INTER_LANCZOS4)

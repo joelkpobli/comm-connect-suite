@@ -42,7 +42,8 @@ class WorkspaceTests(unittest.TestCase):
                         action = app.btn if page in ('voice', 'visual') else app.studio_btn if page == 'studio' else app.stream_btn if page in ('replay', 'direct') else app.transform_btn
                         self.assertTrue(action.winfo_viewable())
                         self.assertLessEqual(action.winfo_rooty() + action.winfo_height(), root.winfo_rooty() + height)
-                        self.assertGreater(app.view.winfo_width(), 200)
+                        self.assertGreater(app.view.master.master.winfo_width(), 200)   # room given to the 16:9 screen
+                        self.assertGreater(app.view.winfo_width(), 150)
                         # The real webcam has its own frame beside the avatar on live screens only.
                         self.assertEqual(bool(app.cam_box.winfo_viewable()), page in ('visual', 'voice'))
                         if page in ('replay', 'direct'):
@@ -64,6 +65,15 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertIsNotNone(app.cam_view.image)      # webcam shown in its own frame
                 self.assertFalse(app.cam_btn.winfo_manager())
                 self.assertTrue(app.ready.winfo_manager())    # big screen: avatar ready, not the webcam
+                # Swap Live fills the camera frame by default and the screen keeps the camera's 16:9 shape: no side bars.
+                self.assertTrue(app.live_fill)
+                self.assertEqual(app.live_fit.current(), 1)
+                screen = app.view.master
+                self.assertLess(abs(screen.winfo_width() * 9 - screen.winfo_height() * 16), 32)
+                self.assertGreaterEqual(app.view.image.width(), screen.winfo_width() - 2)
+                self.assertGreaterEqual(app.view.image.height(), screen.winfo_height() - 2)
+                self.assertEqual(A.screen_size(1000, 400), (711, 400))
+                self.assertEqual(A.screen_size(640, 900), (640, 360))
                 app.mirror = None
                 app.refresh(); root.update()
                 self.assertIsNone(app.cam_view.image)
