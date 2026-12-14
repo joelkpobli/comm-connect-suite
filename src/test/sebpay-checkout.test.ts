@@ -6,7 +6,7 @@ const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client.server', () => ({
   supabaseAdmin: { rpc, auth: { admin: { getUserById: vi.fn().mockResolvedValue({ data: { user: { app_metadata: { camera_license: true } } }, error: null }) } } },
 }));
-const session = (over: Record<string, unknown>) => new Response(JSON.stringify({ id: 'cs_1', status: 'completed', transaction_status: 'approved', amount: 49900, currency: 'XOF', metadata: { user_id: 'owner', item_id: 'standard' }, ...over }));
+const session = (over: Record<string, unknown>) => new Response(JSON.stringify({ id: 'cs_1', status: 'completed', transaction_status: 'approved', amount: 31900, currency: 'XOF', metadata: { user_id: 'owner', item_id: 'standard' }, ...over }));
 
 beforeEach(() => {
   vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks();

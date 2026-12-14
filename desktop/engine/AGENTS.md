@@ -12,3 +12,4 @@
 - Keep the Swap Live settings scrollable and the start/stop button outside the scroll area, so added voice settings cannot hide the call control on short screens.
 - Frames sent to Weechat Camera are always landscape in a size the Unity Capture filter offers, composed through weechat_cloud.compose (whole image or filled frame); the filter stretches any other shape, so portrait content is never sent as-is.
 - Studio Diffusion keeps its start button, balance and sound selector pinned to the bottom of the tab, so added settings cannot hide them in a small window.
+- The big preview shows the chosen avatar at once and the real webcam as a corner inset (weechat_cloud.inset) only before a call; new_session stops that capture first, because the live video link needs the webcam to itself. The inset is never sent to Weechat Camera.

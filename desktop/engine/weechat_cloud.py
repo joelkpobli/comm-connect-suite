@@ -60,3 +60,28 @@ def fit_canvas(bgr, size):
     x, y = (W - fw) // 2, (H - fh) // 2
     canvas[y:y + fh, x:x + fw] = scale(bgr, fw, fh)
     return canvas
+
+
+def read_image(path):
+    """Photo lue par ses octets (chemins Windows accentués) ; None si le fichier est illisible."""
+    try:
+        data = np.fromfile(path, dtype=np.uint8)
+        return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+    except (OSError, ValueError, cv2.error):
+        return None
+
+
+def inset(main, small, share=0.26, margin=10):
+    """Aperçu du logiciel : la webcam réelle en vignette en haut à gauche de la grande image, jamais envoyée aux appels."""
+    out = main.copy()
+    H, W = out.shape[:2]
+    h, w = small.shape[:2]
+    tw = max(2, int(W * share))
+    th = max(2, int(h * tw / w))
+    if th > H - 2 * margin:
+        th = max(2, H - 2 * margin); tw = max(2, int(w * th / h))
+    if tw + margin > W or th + margin > H or margin < 0:
+        return out
+    out[margin:margin + th, margin:margin + tw] = cv2.resize(small, (tw, th), interpolation=cv2.INTER_AREA)
+    cv2.rectangle(out, (margin, margin), (margin + tw - 1, margin + th - 1), (254, 181, 25), 2)
+    return out

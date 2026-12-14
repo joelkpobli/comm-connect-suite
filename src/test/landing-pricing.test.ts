@@ -4,9 +4,17 @@ import { swapPlans, audioPlans, momoCountries, consumption, landingCopy } from '
 describe('Grille tarifaire en points (présentation)', () => {
   it('propose les 5 packs Swap Live avec les prix et points exacts', () => {
     expect(swapPlans.map(p => p.id)).toEqual(['decouverte', 'starter', 'standard', 'premium', 'ultimate']);
-    expect(swapPlans.map(p => p.price.XOF)).toEqual(['4 999', '19 900', '49 900', '84 900', '150 000']);
+    expect(swapPlans.map(p => p.price.XOF)).toEqual(['3 900', '12 900', '31 900', '62 900', '124 900']);
     expect(swapPlans.map(p => p.points)).toEqual([720, 2400, 6000, 12000, 24000]);
     expect(swapPlans.find(p => p.id === 'standard')?.popular).toBe(true);
+  });
+
+  it('garde au moins 70 % de bénéfice sur chaque pack Swap Live', () => {
+    // Coût fournisseur de la vidéo en direct : 3,1 FCFA par seconde, soit 1,55 FCFA par point (2 points/s).
+    for (const p of swapPlans) {
+      const price = Number(p.price.XOF.replace(/\D/g, '')), cost = (p.points ?? 0) * 1.55;
+      expect((price - cost) / price).toBeGreaterThanOrEqual(0.7);
+    }
   });
 
   it('propose les 3 packs Audio avec les durées exactes', () => {

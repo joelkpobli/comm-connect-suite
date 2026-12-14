@@ -123,6 +123,10 @@ class App:
         self.worker = None
         self.face = None
         self.frame = None
+        self.avatar = None       # photo choisie, affichée en grand dès le choix
+        self.mirror = None       # webcam réelle, vignette de l'aperçu avant l'appel
+        self.mirror_stop = threading.Event()
+        self.mirror_thread = None
         self.models = None
         self.video = None
         self.live_fill = False
@@ -166,7 +170,7 @@ class App:
         box = tk.Frame(left, bg="black", width=720, height=540)
         box.pack(fill="both", expand=True, padx=12, pady=6)
         box.pack_propagate(False)
-        self.view = tk.Label(box, bg="black", fg=MUTED, text="L'image envoyée à vos appels s'affichera ici",
+        self.view = tk.Label(box, bg="black", fg=MUTED, text="Choisissez la photo de votre avatar : elle s'affichera ici",
                              font=(FONT, 11))
         self.view.pack(fill="both", expand=True)
         self.status = lbl(left, "Prêt. Utilisez uniquement des photos et vidéos dont vous avez les droits.",
@@ -562,8 +566,15 @@ class App:
     def pick(self):
         path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
         if path:
+            import weechat_cloud
+            img = weechat_cloud.read_image(path)
+            if img is None:
+                messagebox.showwarning("Weechat", "Photo illisible : choisissez une image JPG, PNG ou WebP.")
+                return
             self.face = path
-            self.face_lbl.config(text=path)
+            self.avatar = img
+            self.face_lbl.config(text="✓ Avatar prêt : " + os.path.basename(path), fg=OK)
+            self.log("Avatar prêt. Démarrez le Swap Live : il suivra vos mouvements dans cet écran et dans vos appels.")
 
     def pick_video(self):
         path = filedialog.askopenfilename(filetypes=[("Vidéos", "*.mp4 *.mov *.avi *.mkv *.webm")])
@@ -640,8 +651,17 @@ class App:
     def new_session(self):
         """Nouvel événement d'arrêt par session : un ancien compteur ne peut jamais repartir."""
         self.stop.set()
+        self.stop_mirror()  # la webcam doit être libre : pendant l'appel, c'est la liaison vidéo qui l'utilise
         self.stop = threading.Event()
         return self.stop
+
+    def stop_mirror(self):
+        """Arrête l'aperçu continu de la webcam et attend qu'elle soit libérée."""
+        self.mirror_stop.set()
+        t = self.mirror_thread
+        if t is not None and t.is_alive() and t is not threading.current_thread():
+            t.join(3)
+        self.mirror = None
 
     def start_meter(self, service, stop, floor=LOW_POINTS):
         threading.Thread(target=self.meter, args=(service, stop, floor), daemon=True).start()
@@ -911,21 +931,32 @@ class App:
         self.frame = (img, fps)
 
     def refresh(self):
-        if self.frame is not None:
-            img, fps = self.frame
+        if not self.busy():
+            self.frame = None  # appel terminé : l'écran revient à l'avatar choisi, pas à une image figée
+        live, small = self.frame, self.mirror
+        img = live[0] if live is not None else self.avatar if self.avatar is not None else small
+        if img is not None:
+            fps = live[1] if live is not None else 0
+            if live is not None or img is small:
+                small = None
             h, w = img.shape[:2]
             s = min(max(1, self.view.winfo_width() - 8) / w, max(1, self.view.winfo_height() - 8) / h)
             if s != 1.0:
                 img = cv2.resize(img, (int(w * s), int(h * s)),
                                  interpolation=cv2.INTER_AREA if s < 1.0 else cv2.INTER_LANCZOS4)
+            if small is not None:
+                import weechat_cloud
+                img = weechat_cloud.inset(img, small)
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             photo = ImageTk.PhotoImage(Image.fromarray(rgb))
             self.view.config(image=photo)
             self.view.image = photo
-            self.root.title(f"Weechat — {fps:.1f} img/s")
-            self.badge.config(text=f"● Weechat Camera active · {fps:.0f} img/s", fg=OK)
+            if live is not None:
+                self.root.title(f"Weechat — {fps:.1f} img/s")
+                self.badge.config(text=f"● Weechat Camera active · {fps:.0f} img/s", fg=OK)
         if not self.busy():
-            self.badge.config(text="● Weechat Camera inactive", fg=MUTED)
+            self.root.title("Weechat")
+            self.badge.config(text="● Avatar prêt · démarrez le Swap Live" if self.avatar is not None else "● Weechat Camera inactive", fg=MUTED)
         self.root.after(40, self.refresh)
 
     CAMERA_HELP = ("Comment débloquer la webcam :\n\n"
@@ -938,12 +969,15 @@ class App:
 
     def reset_check(self):
         self.cam_ok = None
+        self.stop_mirror()
         self.check_lbl.config(text="Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN)
 
     def check_camera(self):
         if self.busy():
             messagebox.showinfo("Weechat", "Arrêtez d'abord la diffusion en cours.")
             return
+        self.stop_mirror()
+        stop = self.mirror_stop = threading.Event()
         self.check_btn.config(state="disabled")
         self.check_lbl.config(text="Test de la webcam en cours (3 secondes)...", fg=MUTED)
         choice = self.cam.get()
@@ -954,24 +988,36 @@ class App:
             except Exception as exc:
                 self.root.after(0, lambda: self._camera_failed(str(exc)))
                 return
-            good, t0, n = 0, time.time(), 0
+            good, t0 = 0, time.time()
             try:
-                while time.time() - t0 < 3:
+                while time.time() - t0 < 3 and not stop.is_set():
                     ok, f = cap.read()
                     if ok and f is not None:
-                        n += 1
                         if f.mean() > 12:
                             good += 1
-                        self.on_frame(cv2.flip(f, 1), n / max(time.time() - t0, 0.01))
+                        self.mirror = cv2.flip(f, 1)
+                if stop.is_set():
+                    self.root.after(0, lambda: self.check_btn.config(state="normal"))
+                    return
+                if good < 5:
+                    self.root.after(0, lambda: self._camera_failed(
+                        "La webcam répond mais l'image reste noire."))
+                    return
+                self.root.after(0, lambda: self._camera_passed(index))
+                # Aperçu continu : votre image reste visible en vignette jusqu'au démarrage d'un appel.
+                while not stop.is_set():
+                    ok, f = cap.read()
+                    if ok and f is not None:
+                        self.mirror = cv2.flip(f, 1)
+                    else:
+                        stop.wait(0.05)
             finally:
                 cap.release()
-            if good < 5:
-                self.root.after(0, lambda: self._camera_failed(
-                    "La webcam répond mais l'image reste noire."))
-            else:
-                self.root.after(0, lambda: self._camera_passed(index))
+                if self.mirror_stop is stop:
+                    self.mirror = None
 
-        threading.Thread(target=job, daemon=True).start()
+        self.mirror_thread = threading.Thread(target=job, daemon=True)
+        self.mirror_thread.start()
 
     def _camera_passed(self, index):
         self.cam_ok = self.cam.get()
@@ -981,7 +1027,7 @@ class App:
 
     def _camera_failed(self, reason):
         self.cam_ok = None
-        self.frame = None
+        self.mirror = None
         self.check_btn.config(state="normal")
         self.check_lbl.config(text="✗ Webcam inaccessible : suivez le guide puis refaites le test.", fg=WARN)
         self.log(reason)
@@ -1051,6 +1097,7 @@ class App:
 
     def close(self):
         self.stop.set()
+        self.mirror_stop.set()
         self.root.after(300, self.root.destroy)
 
 

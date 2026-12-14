@@ -37,18 +37,18 @@ const liveLines = (points: number) => ({
 const pack = (p: Omit<Plan, 'lines'> & { points: number }, fr: string[], en: string[]): Plan => { const l = liveLines(p.points); return { ...p, lines: { fr: [...l.fr, ...fr], en: [...l.en, ...en] } }; };
 
 export const swapPlans: Plan[] = [
-  pack({ id: 'decouverte', name: 'Pack Découverte', badge: 'Offre découverte', price: { XOF: '4 999', EUR: '7,60', USD: '8,30' }, points: 720, validity: 7 },
+  pack({ id: 'decouverte', name: 'Pack Découverte', badge: 'Offre découverte', price: { XOF: '3 900', EUR: '5,95', USD: '6,50' }, points: 720, validity: 7 },
     ['Support WhatsApp standard', 'Valable 7 jours'], ['Standard WhatsApp support', 'Valid 7 days']),
-  pack({ id: 'starter', name: 'Starter', price: { XOF: '19 900', EUR: '30,50', USD: '33' }, points: 2400, bonusAiTokens: 100, validity: 30 },
+  pack({ id: 'starter', name: 'Starter', price: { XOF: '12 900', EUR: '19,70', USD: '21,50' }, points: 2400, bonusAiTokens: 100, validity: 30 },
     [`Studio Diffusion Vidéo : ${span(2400, 1)}`, 'Support WhatsApp standard', 'Bonus : 100 jetons IA', 'Valable 30 jours'],
     [`Studio Video Broadcast: ${span(2400, 1)}`, 'Standard WhatsApp support', 'Bonus: 100 AI tokens', 'Valid 30 days']),
-  pack({ id: 'standard', name: 'Standard', popular: true, price: { XOF: '49 900', EUR: '76', USD: '83' }, points: 6000, bonusAudioMin: 30, bonusAiTokens: 200, validity: 90 },
+  pack({ id: 'standard', name: 'Standard', popular: true, price: { XOF: '31 900', EUR: '48,60', USD: '53' }, points: 6000, bonusAudioMin: 30, bonusAiTokens: 200, validity: 90 },
     [`Studio Diffusion Vidéo : ${span(6000, 1)}`, `Studio Transformation Avatar : ${span(6000, 5)}`, 'Bonus : Traduction 30 min', 'Bonus : 200 jetons IA', 'Support prioritaire', 'Valable 90 jours'],
     [`Studio Video Broadcast: ${span(6000, 1)}`, `Studio Avatar Transformation: ${span(6000, 5)}`, 'Bonus: 30 min translation', 'Bonus: 200 AI tokens', 'Priority support', 'Valid 90 days']),
-  pack({ id: 'premium', name: 'Premium', price: { XOF: '84 900', EUR: '129', USD: '141' }, points: 12000, bonusAudioMin: 60, bonusAiTokens: 450, validity: 365 },
+  pack({ id: 'premium', name: 'Premium', price: { XOF: '62 900', EUR: '96', USD: '104,50' }, points: 12000, bonusAudioMin: 60, bonusAiTokens: 450, validity: 365 },
     [`Studio Diffusion Vidéo : ${span(12000, 1)}`, `Studio Transformation Avatar : ${span(12000, 5)}`, 'Bonus : Traduction 1 h', 'Bonus : 450 jetons IA', 'Caméra virtuelle à vie incluse', 'Support prioritaire 7j/7', 'Valable 365 jours'],
     [`Studio Video Broadcast: ${span(12000, 1)}`, `Studio Avatar Transformation: ${span(12000, 5)}`, 'Bonus: 1 h translation', 'Bonus: 450 AI tokens', 'Lifetime virtual camera included', 'Priority support 7 days a week', 'Valid 365 days']),
-  pack({ id: 'ultimate', name: 'Ultimate', price: { XOF: '150 000', EUR: '229', USD: '250' }, points: 24000, bonusAudioMin: 120, bonusAiTokens: 1000, validity: 365 },
+  pack({ id: 'ultimate', name: 'Ultimate', price: { XOF: '124 900', EUR: '190', USD: '207,50' }, points: 24000, bonusAudioMin: 120, bonusAiTokens: 1000, validity: 365 },
     [`Studio Diffusion Vidéo : ${span(24000, 1)}`, `Studio Transformation Avatar : ${span(24000, 5)}`, 'Bonus : Traduction 2 h', 'Bonus : 1 000 jetons IA', 'Caméra virtuelle à vie incluse', 'Support très prioritaire 24h/24, 7j/7', 'Valable 365 jours'],
     [`Studio Video Broadcast: ${span(24000, 1)}`, `Studio Avatar Transformation: ${span(24000, 5)}`, 'Bonus: 2 h translation', 'Bonus: 1,000 AI tokens', 'Lifetime virtual camera included', 'Top priority support 24/7', 'Valid 365 days']),
 ];
