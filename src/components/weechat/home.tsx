@@ -2,6 +2,8 @@ import { OfferSelector } from './offer-selector';
 import { useQuery } from '@tanstack/react-query';
 import { getStudioAvailability } from '@/lib/weechat/studio-hours.functions';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
+import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
+import { StreamFormulaPicker } from './stream-offers';
 import { VirtualNumbersOffer } from './virtual-numbers-offer';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -84,11 +86,12 @@ function HeroFaces({ fallback }: { fallback: string }) {
 export function HomePage() {
   const { locale } = useDemo(); const c = landingCopy(locale);
   const [tab, setTab] = useState(0);
-  const [mode, setMode] = useState<'swap' | 'audio' | 'tokens' | 'studio'>('swap');
+  const [mode, setMode] = useState<'swap' | 'audio' | 'tokens' | 'studio' | 'stream'>('swap');
+  const [formula, setFormula] = useState<StreamFormula>('duo');
   const { data: studioEnabled } = useQuery({ queryKey: ['studio-availability'], queryFn: () => getStudioAvailability(), staleTime: 60000 });
   const [cur, setCur] = useState<Currency>('XOF');
   const [open, setOpen] = useState<number | null>(0);
-  const plans = mode === 'swap' ? withStudioBonuses(swapPlans, studioEnabled === true) : mode === 'audio' ? audioPlans : mode === 'studio' ? studioPlans : tokenPlans;
+  const plans = mode === 'swap' ? withStudioBonuses(swapPlans, studioEnabled === true) : mode === 'audio' ? audioPlans : mode === 'studio' ? studioPlans : mode === 'stream' ? streamPlans(formula, locale) : tokenPlans;
   return <div className="lp">
 
     <section className="lp-hero">
@@ -145,11 +148,12 @@ export function HomePage() {
       <span className="lp-eyebrow">{c.priceEyebrow}</span><h2>{c.priceTitle}</h2><p className="lp-lead">{c.priceText}</p>
       <div className="recharge-toolbar">
         <div className="offer-categories" role="group" aria-label={locale === 'fr' ? 'Service' : 'Service'}>
-          {([['swap', c.modeSwap], ['audio', c.modeAudio], ['tokens', c.modeTokens], ...(studioEnabled ? [['studio', locale === 'fr' ? 'Diffusion Studio' : 'Studio broadcasting']] : [])] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
+          {([['swap', c.modeSwap], ['audio', c.modeAudio], ['tokens', c.modeTokens], ...(studioEnabled ? [['studio', locale === 'fr' ? 'Diffusion Studio' : 'Studio broadcasting']] : []), ['stream', locale === 'fr' ? 'Diffusion en direct' : 'Live broadcasting']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
         </div>
         <div className="offer-currencies" role="group" aria-label={locale === 'fr' ? 'Devise' : 'Currency'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
       </div>
-      <OfferSelector key={mode} plans={plans} currency={cur} locale={locale} />
+      {mode === 'stream' && <StreamFormulaPicker value={formula} onChange={setFormula} locale={locale} />}
+      <OfferSelector key={`${mode}-${formula}`} plans={plans} currency={cur} locale={locale} />
       {mode === 'swap' && <p className="camera-inline"><Camera size={18} /><span>{locale === 'fr' ? 'Weechat Camera : licence à vie, incluse avec Premium et Ultimate.' : 'Weechat Camera: lifetime licence, included in Premium and Ultimate.'}</span><Button asChild variant="ghost"><Link to="/credits">{locale === 'fr' ? 'Voir la licence' : 'View licence'}<ArrowRight size={15} /></Link></Button></p>}
       {mode === 'swap' && <PlanCompare locale={locale} cur={cur} studioEnabled={studioEnabled === true} />}
       <small className="lp-conso">{studioEnabled ? (locale === 'fr' ? 'Swap Live Visuel : 2 points/s · Voix & Traduction : 5 points/s · Transformation IA : 5 points/s · Diffusion Studio : solde d’heures indépendant.' : 'Swap Live Visual: 2 points/s · Voice & Translation: 5 points/s · AI transformation: 5 points/s · Studio broadcasting: separate hours balance.') : c.consumptionNote}</small>

@@ -1,8 +1,8 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, AudioLines, Camera, Coins, Globe, Image, Monitor, Sparkles, Users, Video, Languages, FolderOpen } from 'lucide-react';
+import { ArrowRight, AudioLines, Camera, Coins, Radio, Globe, Image, Monitor, Sparkles, Users, Video, Languages, FolderOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { creditsQuery, audioQuery, aiTokensQuery, validityQuery, studioQuery, fmtExpiry } from '@/lib/weechat/credits-query';
+import { creditsQuery, audioQuery, aiTokensQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
 import { profileQuery } from '@/lib/weechat/profile-query';
 import { getCameraLicense } from '@/lib/weechat/payments.functions';
 import { formatCredits } from '@/lib/weechat/demo-data';
@@ -10,6 +10,7 @@ import { TransactionRows } from './shared';
 import { useDemo } from './provider';
 import { VirtualNumbersOffer } from './virtual-numbers-offer';
 import { DashboardWelcome } from './dashboard-welcome';
+import { streamStatus } from './stream-offers';
 
 const mmss = (s: number) => `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
 
@@ -19,7 +20,7 @@ export function DashboardPage() {
   const { data: profile } = useSuspenseQuery(profileQuery);
   const { data: audio } = useQuery(audioQuery); const { data: tokens } = useQuery(aiTokensQuery); const { data: v } = useQuery(validityQuery);
   const { data: hasLicense } = useQuery({ queryKey: ['camera-license'], queryFn: () => getCameraLicense() });
-  const { data: studio } = useQuery(studioQuery);
+  const { data: studio } = useQuery(studioQuery); const { data: pass } = useQuery(streamQuery);
   const pts = credits.totals.balance;
   const rows = credits.entries.slice(0, 5).map(r => ({ id: r.id, date: new Date(r.created_at).toLocaleString(locale), title: r.reason, amount: r.amount, type: r.amount < 0 ? 'usage' as const : 'purchase' as const }));
 
@@ -52,6 +53,11 @@ export function DashboardPage() {
           ? <p className="text-2xl font-bold text-primary">{fr ? 'Active à vie ✓' : 'Lifetime active ✓'}</p>
           : <><p className="text-2xl font-bold text-foreground">{fr ? 'Non activée' : 'Not active'}</p><Button asChild className="mt-auto h-auto whitespace-normal text-center"><Link to="/credits" hash="camera">{fr ? 'Activer la caméra Weechat' : 'Activate Weechat Camera'}</Link></Button></>}
       </article>
+      {pass?.ready && <article className="min-w-0 flex flex-col gap-2 rounded-lg border border-border bg-card p-5 shadow-sm">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Radio size={18} className="text-primary" />{fr ? 'Diffusion en direct' : 'Live broadcasting'}</div>
+        {streamStatus(pass, locale).map(s => <p key={s.key} className="text-sm"><span className="block font-semibold text-foreground">{s.name}</span><span className={s.active ? 'text-primary' : 'text-muted-foreground'}>{s.text}</span></p>)}
+        <Link to="/credits" hash="diffusion" className="mt-auto inline-flex items-center gap-1 text-sm text-primary">{pass.replayActive || pass.liveActive ? (fr ? 'Prolonger' : 'Extend') : (fr ? 'Voir les formules' : 'View plans')}<ArrowRight size={15} /></Link>
+      </article>}
     </section>
 
     <section>

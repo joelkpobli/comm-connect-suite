@@ -568,7 +568,7 @@ class App:
         elif not self.license:
             text, fg = "2 mois de diffusion en direct offerts dès l'activation de Weechat Camera.", WARN
         else:
-            text, fg = "Votre période de diffusion est terminée. Renouvelez-la depuis votre compte.", WARN
+            text, fg = "Votre période de diffusion est terminée. Prolongez-la pour 7 jours, 30 jours ou 1 an depuis votre compte.", WARN
         self.pass_lbl.config(text=text, fg=fg)
 
     def toggle_stream(self):
@@ -604,8 +604,8 @@ class App:
             return
         self.render_pass(state)
         if not state[kind]:
-            if messagebox.askyesno("Weechat", "Votre période de diffusion en direct est terminée.\nOuvrir votre compte ?"):
-                webbrowser.open(weechat_account.SITE + "/credits")
+            if messagebox.askyesno("Weechat", "Votre période de diffusion en direct est terminée.\nVoir les formules (7 jours, 30 jours, 1 an) ?"):
+                webbrowser.open(weechat_account.SITE + "/credits#diffusion")
             return
         stop = self.new_session()
         self.previewing = False

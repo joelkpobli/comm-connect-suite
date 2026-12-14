@@ -1,9 +1,11 @@
 import { PlanCompare } from './pricing-extras';
 import { OfferSelector } from './offer-selector';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
+import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
+import { StreamFormulaPicker } from './stream-offers';
 import { useEffect, useState } from 'react';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { creditsQuery, audioQuery, aiTokensQuery, validityQuery, studioQuery, fmtExpiry } from '@/lib/weechat/credits-query';
+import { creditsQuery, audioQuery, aiTokensQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
 import { Link, useLocation } from '@tanstack/react-router';
 import { ArrowRight, AudioLines, Check, Clock, Coins, History, ShieldCheck, CreditCard, Smartphone, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,12 +38,14 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const en = locale === 'en';
   const { data: real } = useSuspenseQuery(creditsQuery); const { data: audio } = useQuery(audioQuery); const { data: tokens } = useQuery(aiTokensQuery); const { data: v } = useQuery(validityQuery);
   const [cur, setCur] = useState<Currency>('XOF');
-  const [kind, setKind] = useState<'swap' | 'audio' | 'tokens' | 'studio' | 'camera'>('swap');
+  const [kind, setKind] = useState<'swap' | 'audio' | 'tokens' | 'studio' | 'stream' | 'camera'>('swap');
+  const [formula, setFormula] = useState<StreamFormula>('duo');
   const hash = useLocation({ select: location => location.hash });
-  useEffect(() => { if (hash === 'camera') setKind('camera'); }, [hash]);
-  const { data: studio } = useQuery(studioQuery);
+  useEffect(() => { if (hash === 'camera') setKind('camera'); if (hash === 'diffusion') setKind('stream'); }, [hash]);
+  const { data: studio } = useQuery(studioQuery); const { data: pass } = useQuery(streamQuery);
   const checkout = useServerFn(startCheckout);
   const { data: hasLicense } = useQuery({ queryKey: ['camera-license'], queryFn: () => getCameraLicense() });
+  const needsCamera = (kind === 'studio' || kind === 'stream') && !hasLicense;
   const [busy, setBusy] = useState<string | null>(null);
   const [payError, setPayError] = useState(false);
   const [method, setMethod] = useState<'mobile' | 'card'>('mobile');
@@ -57,8 +61,8 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
     setBusy(null);
   };
   const c = landingCopy(locale);
-  const buy = (p: Plan) => <Button size="lg" className="w-full text-base font-semibold" variant={p.popular ? 'default' : 'outline'} disabled={busy !== null || (kind === 'studio' && !hasLicense)} onClick={() => pay(p.id)}>{busy === p.id ? '…' : (kind === 'studio' && !hasLicense ? (en ? 'Activate your camera licence first' : 'Activez d’abord votre licence caméra') : (en ? 'Continue to payment' : 'Continuer vers le paiement'))}</Button>;
-  const list = kind === 'swap' ? withStudioBonuses(swapPlans, studio?.enabled === true) : kind === 'audio' ? audioPlans : kind === 'studio' ? studioPlans : tokenPlans;
+  const buy = (p: Plan) => <Button size="lg" className="w-full text-base font-semibold" variant={p.popular ? 'default' : 'outline'} disabled={busy !== null || needsCamera} onClick={() => pay(p.id)}>{busy === p.id ? '…' : (needsCamera ? (en ? 'Activate your camera licence first' : 'Activez d’abord votre licence caméra') : (en ? 'Continue to payment' : 'Continuer vers le paiement'))}</Button>;
+  const list = kind === 'swap' ? withStudioBonuses(swapPlans, studio?.enabled === true) : kind === 'audio' ? audioPlans : kind === 'studio' ? studioPlans : kind === 'stream' ? streamPlans(formula, locale) : tokenPlans;
 
   return <>
     {!embedded && <>
@@ -72,7 +76,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
     </>}
     <div className="recharge-toolbar">
       <div className="offer-categories" role="group" aria-label={en ? 'Service' : 'Service'}>
-        {(['swap', 'audio', 'tokens', ...(studio?.enabled ? ['studio'] as const : []), 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? 'Swap Live' : k === 'audio' ? (en ? 'Translation' : 'Traduction') : k === 'tokens' ? 'Studio IA' : k === 'studio' ? (en ? 'Broadcasting' : 'Diffusion') : 'Weechat Camera'}</Button>)}
+        {(['swap', 'audio', 'tokens', ...(studio?.enabled ? ['studio'] as const : []), 'stream', 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? 'Swap Live' : k === 'audio' ? (en ? 'Translation' : 'Traduction') : k === 'tokens' ? 'Studio IA' : k === 'studio' ? (en ? 'Studio broadcasting' : 'Diffusion Studio') : k === 'stream' ? (en ? 'Live broadcasting' : 'Diffusion en direct') : 'Weechat Camera'}</Button>)}
       </div>
       <div className="offer-currencies" role="group" aria-label={en ? 'Currency' : 'Devise'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
     </div>
@@ -80,7 +84,8 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
       <Button size="sm" variant="ghost" role="radio" aria-checked={method === 'mobile'} aria-pressed={method === 'mobile'} onClick={() => { setMethod('mobile'); setCur('XOF'); setPayError(false); }}><Smartphone size={15} />Mobile Money</Button>
       <Button size="sm" variant="ghost" role="radio" aria-checked={method === 'card'} aria-pressed={method === 'card'} onClick={() => { setMethod('card'); setPayError(false); }}><CreditCard size={15} />{en ? 'Bank card' : 'Carte bancaire'}</Button>
     </div>
-    {kind !== 'camera' && <OfferSelector key={kind} plans={list} currency={cur} locale={locale} action={buy} />}
+    {kind === 'stream' && <StreamFormulaPicker value={formula} onChange={setFormula} locale={locale} pass={pass} />}
+    {kind !== 'camera' && <OfferSelector key={`${kind}-${formula}`} plans={list} currency={cur} locale={locale} action={buy} />}
     {payError && <p role="alert" className="mt-3 text-sm text-destructive">{en ? 'Payment could not start. Please try again.' : 'Le paiement n’a pas pu démarrer. Réessayez.'}</p>}
     {kind === 'camera' && <div className="lp-prices one camera-offer"><article className="lp-camcard">
       <header><h3>{c.camTitle}</h3><span className="lp-badge">{c.camSub}</span></header>

@@ -9,3 +9,6 @@ export const aiTokensQuery = queryOptions({ queryKey: ['ai-tokens'], queryFn: ()
 import { getBalanceValidity } from './usage.functions';
 export const validityQuery = queryOptions({ queryKey: ['balance-validity'], queryFn: () => getBalanceValidity(), staleTime: 0 });
 export const fmtExpiry = (iso: string | null | undefined, en: boolean) => iso ? `${en ? 'Expires' : 'Expire le'} ${new Date(iso).toLocaleDateString(en ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}` : (en ? 'No expiry date yet' : 'Pas encore d’échéance');
+
+import { getStreamPass } from './stream-pass.functions';
+export const streamQuery = queryOptions({ queryKey: ['stream-pass'], queryFn: () => getStreamPass(), staleTime: 0 });

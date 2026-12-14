@@ -16,6 +16,12 @@ export const startCheckout = createServerFn({ method: 'POST' }).middleware([requ
         const { data: account } = await context.supabase.auth.getUser();
         if (!account.user?.app_metadata?.['camera_license']) return { ok: false as const };
       }
+      if (data.itemId.startsWith('stream-')) {
+        // Broadcasting needs the camera licence, and a pass is only sold while its rights can be delivered.
+        const { data: account } = await context.supabase.auth.getUser();
+        if (!account.user?.app_metadata?.['camera_license']) return { ok: false as const };
+        if ((await context.supabase.rpc('get_stream_pass')).error) return { ok: false as const };
+      }
       if (data.method === 'card') { const { createWhopCheckout } = await import('./whop.server'); return { ok: true as const, url: (await createWhopCheckout(data.itemId, context.userId, origin)).url }; }
       const { createSebpayCheckout } = await import('./sebpay.server');
       return { ok: true as const, url: (await createSebpayCheckout(data.itemId, context.userId, origin)).url };

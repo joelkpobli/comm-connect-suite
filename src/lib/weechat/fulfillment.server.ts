@@ -14,6 +14,11 @@ export async function grantItem(item: CatalogueItem, userId: string, ref: string
     const r = await studioClient(supabaseAdmin).rpc('post_studio_operation', { p_user_id: userId, p_seconds: item.studioSeconds, p_reference: `studio:${ref}`, p_reason: reason, p_days: item.validityDays });
     if (r.error) throw new Error('Studio fulfillment failed');
   }
+  if (item.streamKind && (item.streamDays ?? 0) > 0) {
+    // The purchase reference makes a repeated delivery of the same payment add no extra days.
+    const r = await supabaseAdmin.rpc('grant_stream_pass', { p_user_id: userId, p_kind: item.streamKind, p_days: item.streamDays ?? 0, p_reference: `stream:${ref}` });
+    if (r.error) { console.error('stream pass failed', r.error.message); throw new Error('Stream fulfillment failed'); }
+  }
   if (item.points > 0) {
     const { error } = await supabaseAdmin.rpc('post_credit_operation', { p_user_id: userId, p_amount: item.points, p_kind: 'purchase', p_reason: reason, p_reference: ref });
     if (error) { console.error('credit failed', error.message); throw new Error('Fulfillment failed'); }
@@ -60,6 +65,7 @@ async function sendReceipt(item: CatalogueItem, userId: string, ref: string, pro
     if (!email) return;
     const lines: string[] = [];
     if ((item.studioSeconds ?? 0) > 0) lines.push(`${(item.studioSeconds ?? 0) / 3600} heures de diffusion Studio`);
+    if (item.streamKind) lines.push(`${item.streamKind === 'total' ? 'Rediffusion en direct et Direct caméra' : item.streamKind === 'replay' ? 'Rediffusion en direct' : 'Direct caméra'} : ${item.streamDays} jours de diffusion`);
     if (item.points > 0) lines.push(`${item.points.toLocaleString('fr-FR')} points`);
     if (item.audioSeconds > 0) lines.push(`${Math.round(item.audioSeconds / 60)} minutes de traduction`);
     if (item.aiTokens > 0) lines.push(`${item.aiTokens} jetons IA`);

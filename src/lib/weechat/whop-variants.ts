@@ -16,5 +16,14 @@ export const whopVariants: Record<string, string> = {
   "camera-license": "plan_u4zoIXAzCbbcl",
   "studio-week": "plan_AKKEDOkFZp4py",
   "studio-month": "plan_QPFsVAEAabT7O",
-  "studio-year": "plan_uPKIToSSzWul7"
+  "studio-year": "plan_uPKIToSSzWul7",
+  "stream-replay-7": "plan_UMuzPIFMrXToP",
+  "stream-replay-30": "plan_aNrlVxnWG2aAn",
+  "stream-replay-365": "plan_Vx3layq8lKUgl",
+  "stream-live-7": "plan_Sijty6Y0a7oPU",
+  "stream-live-30": "plan_tdvjOFLtCAhV0",
+  "stream-live-365": "plan_FvOIo8swlavgG",
+  "stream-duo-7": "plan_PApfGtFW3YSf7",
+  "stream-duo-30": "plan_IAuUbn6LLEsjA",
+  "stream-duo-365": "plan_B8EWEx2f8ylRo"
 };

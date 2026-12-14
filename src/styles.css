@@ -466,3 +466,7 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 @media(max-width:390px) { .public-header { column-gap:12px; padding-inline:16px; } .public-header>nav:last-child { justify-content:flex-end; min-width:0; } }
 
 @media(max-width:640px) { .public-header { grid-template-columns:auto minmax(0,1fr); gap:12px; padding-inline:16px; } .public-header .nav-login { display:none; } .public-header>nav:last-child { justify-content:flex-end; min-width:0; } }
+.stream-formulas { display:grid; gap:8px; margin-bottom:20px; text-align:left; }
+.stream-formulas p { margin:0; font-size:14px; color:var(--muted-foreground); }
+.stream-state { display:flex; flex-wrap:wrap; gap:6px 18px; }
+.stream-state span[data-active=true] { color:var(--primary); }
