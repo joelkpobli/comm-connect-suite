@@ -84,6 +84,15 @@ def devices():
     return parse_devices(r.stderr)
 
 
+def camera_name(index):
+    """Nom Windows de la webcam n° `index` (même ordre que la vérification de la webcam) ; vide si inconnu."""
+    try:
+        videos = devices()[0]
+    except Exception:
+        return ""
+    return videos[index] if index is not None and 0 <= index < len(videos) else ""
+
+
 def parse_devices(text):
     videos, audios = [], []
     for line in text.splitlines():

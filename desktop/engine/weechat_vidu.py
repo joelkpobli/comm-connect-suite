@@ -9,6 +9,7 @@ webcam et renvoie ici les images de l'avatar, qui partent dans Weechat Camera.
 à Weechat Camera : c'est le seul moment où le débit des points peut démarrer.
 """
 import asyncio, json, os, secrets, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 
 import aiohttp, cv2, numpy as np
@@ -32,6 +33,7 @@ PAGE_ERRORS = {
     "camera_missing": "Aucune webcam détectée.",
     "sdk": "La liaison vidéo n'a pas pu se charger : vérifiez votre connexion Internet.",
     "join": "La liaison vidéo n'a pas pu s'établir : vérifiez votre connexion Internet ou votre pare-feu.",
+    "browser": "Microsoft Edge ou Google Chrome est trop ancien pour le Swap Live : mettez-le à jour puis relancez.",
 }
 BROWSER_FLAGS = [
     "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-sync",
@@ -112,13 +114,28 @@ def signal(live, seq, payload, kind):
     return {"type": kind, "live_id": str(live["liveId"]), "conn_id": live["connId"], "seq_id": seq, "payload": payload}
 
 
-async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=(), fill=None, layout=None, on_local=None):
-    """Retourne « stopped » (arrêt demandé) ou « ended » (appel terminé par le service après avoir fonctionné)."""
+async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=(), fill=None, layout=None, on_local=None,
+              camera_name=""):
+    """`camera_name` : nom Windows de la webcam vérifiée dans Weechat, la seule que la fenêtre doit ouvrir.
+    Retourne « stopped » (arrêt demandé) ou « ended » (appel terminé par le service après avoir fonctionné)."""
     stopped = lambda: bool(stop and stop.is_set())
     nonce = secrets.token_urlsafe(18)
     events = asyncio.Queue()
     state = {"bridge": None, "live": False, "last": time.time(), "vcam": None, "fps": 0.0, "prev": time.time(), "error": None,
-             "verdict": None, "said": None}
+             "verdict": None, "said": None, "next": None}
+    fresh = asyncio.Event()
+    painter = ThreadPoolExecutor(max_workers=1)   # une seule file : Weechat Camera est toujours servie par le même fil
+
+    async def feed():
+        """Seule l'image d'avatar la plus récente est affichée : une image en retard est abandonnée, jamais mise en file,
+        sinon le retard s'accumule et l'avatar suit les gestes de plus en plus tard."""
+        loop = asyncio.get_running_loop()
+        while True:
+            await fresh.wait()
+            fresh.clear()
+            jpeg, state["next"] = state["next"], None
+            if jpeg is not None:
+                await loop.run_in_executor(painter, show, jpeg)
 
     def measured(stats):
         """Annonce ce qui limite la fluidité, une fois confirmé par deux mesures de suite, et seulement quand cela change."""
@@ -175,9 +192,8 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
                     if msg.data[:1] == LOCAL_MARK:   # une image d'avatar (JPEG) commence toujours par 0xFF
                         local(msg.data[1:])
                         continue
-                    show(msg.data)
-                    if state["error"]:
-                        break
+                    state["next"] = msg.data
+                    fresh.set()
                 elif msg.type == aiohttp.WSMsgType.TEXT:
                     await events.put(json.loads(msg.data))
         finally:
@@ -210,14 +226,19 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
     await site.start()
     port = site._server.sockets[0].getsockname()[1]
     proc, control, outcome = None, None, "stopped"
+    feeder = asyncio.ensure_future(feed())
     try:
         log("Ouverture de la liaison vidéo…")
         proc = launch(f"http://127.0.0.1:{port}/{nonce}/", browser_args)
         if await expect("hello", PAGE_TIMEOUT, "La fenêtre Weechat Live ne s'est pas ouverte.") is None:
             return outcome
-        await state["bridge"].send_json({"type": "config", "rtc": live["rtc"], "renderUid": live["renderUid"], "camera": str(camera), "send": SEND_PROFILE})
-        if await expect("camera_ok", PAGE_TIMEOUT, "La webcam n'a pas démarré dans la fenêtre Weechat Live.") is None:
+        await state["bridge"].send_json({"type": "config", "rtc": live["rtc"], "renderUid": live["renderUid"], "camera": str(camera), "cameraName": camera_name or "",
+                                            "send": SEND_PROFILE})
+        opened = await expect("camera_ok", PAGE_TIMEOUT, "La webcam n'a pas démarré dans la fenêtre Weechat Live.")
+        if opened is None:
             return outcome
+        if opened.get("label"):
+            log(f"Webcam utilisée pour l'appel : {opened['label']}")
         log("Préparation de votre avatar…")
         async with aiohttp.ClientSession(headers={"User-Agent": "Weechat/1.0"}) as http:
             query = urlencode({"live_id": live["liveId"], "conn_id": live["connId"], "client_secret": live["clientSecret"]})
@@ -306,6 +327,8 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
             pass
         close_browser(proc)
         await runner.cleanup()
+        feeder.cancel()
+        painter.shutdown(wait=True)
         if state["vcam"] is not None:
             try:
                 state["vcam"].close()
@@ -323,7 +346,7 @@ PAGE = r"""<!doctype html>
   #stage{flex:1;min-height:0;border-radius:12px;background:#0D1420;border:1px solid #1B2738;display:grid;place-items:center;overflow:hidden}
   #stage video{width:100%;height:100%;object-fit:contain;background:#000}
   #status{margin:0;color:#9FB0C6}#status.ok{color:#3DDC97}#status.bad{color:#FF6B6B}
-  small{color:#6F8198}select{width:100%;background:#0D1420;color:#E8EEF7;border:1px solid #1B2738;border-radius:8px;padding:6px}
+  small{color:#6F8198}
 </style>
 <script>
 // Keeps a handle on the call's connections, only to read their speed figures (frames per second, round trip): no media is touched.
@@ -342,7 +365,7 @@ window.weechatLinks = [];
   <h1><b>W</b> Weechat Live</h1>
   <div id="stage"><span id="wait">Préparation…</span></div>
   <p id="status">Ouverture…</p>
-  <label><small>Webcam utilisée (prise en compte au prochain appel)</small><select id="cams"></select></label>
+  <small id="cam"></small>
   <small>Gardez cette fenêtre ouverte pendant l'appel : elle peut être réduite. Pour arrêter, utilisez le bouton « Arrêter » de Weechat.</small>
 </main>
 <script>
@@ -353,29 +376,74 @@ window.weechatLinks = [];
   ws.binaryType = "arraybuffer";
   const send = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const fail = (code, detail) => { console.error(code, detail); say("Liaison interrompue.", "bad"); send({ type: "error", code }); };
-  let cfg = null, engine = null, warm = null, pumping = false, deviceId = null, self = null, selfTimer = null, statsTimer = null;
-  const VIRTUAL = /weechat|unity|virtual|obs|droidcam|snap|manycam|\bir\b|infrared|infrarouge/i;
+  let cfg = null, engine = null, warm = null, pumping = false, deviceId = null, self = null, statsTimer = null;
+  const VIRTUAL = /weechat|unity|virtual|virtuel|obs|droidcam|snap|manycam|iriun|epoccam|ivcam|camo\b|\bndi\b|\bir\b|infrared|infrarouge/i;
+  const PHONE = /phone|t[ée]l[ée]phone|mobile|android|galaxy|redmi|xiaomi|tecno|infinix|\bitel\b|huawei|\boppo\b|realme|lien avec windows|link to windows|continuity/i;
+  const BUILT_IN = /integrated|int[ée]gr[ée]e|built-?in|truevision|facetime|easycamera|hd camera|hd webcam|uvc/i;
+  const WIRED = /\([0-9a-f]{4}:[0-9a-f]{4}\)/i;   // a camera physically plugged into the PC carries its hardware number
+
+  // The PC's own webcam, the one checked in Weechat: never a phone that Windows offers as a camera, never a remembered choice.
+  function choose(all, name) {
+    const wanted = (name || "").trim().toLowerCase();
+    const named = wanted && all.find((d) => (d.label || "").toLowerCase().includes(wanted));
+    if (named) return named;
+    const real = all.filter((d) => !VIRTUAL.test(d.label) && !PHONE.test(d.label));
+    return real.find((d) => BUILT_IN.test(d.label)) || real.find((d) => WIRED.test(d.label)) || real[0]
+      || all.find((d) => !VIRTUAL.test(d.label)) || all[0] || null;
+  }
 
   async function openCamera() {
     if (!navigator.mediaDevices) throw Object.assign(new Error("no media"), { name: "NotFoundError" });
     warm = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
-    const real = all.filter((d) => !VIRTUAL.test(d.label));
-    const list = real.length ? real : all;
-    const saved = localStorage.getItem("weechat-camera");
-    const wanted = Number.parseInt(cfg.camera, 10);
-    const pick = list.find((d) => d.deviceId === saved) || (Number.isInteger(wanted) && list[wanted]) || list[0];
-    $("cams").innerHTML = "";
-    for (const d of list) { const o = new Option(d.label || "Webcam", d.deviceId, false, pick && d.deviceId === pick.deviceId); $("cams").add(o); }
-    $("cams").onchange = () => localStorage.setItem("weechat-camera", $("cams").value);
+    const pick = choose(all, cfg.cameraName);
     deviceId = pick ? pick.deviceId : null;
     const current = warm.getVideoTracks()[0];
     if (deviceId && current && current.getSettings().deviceId !== deviceId) {
       warm.getTracks().forEach((t) => t.stop());
       warm = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: deviceId } }, audio: false });
     }
-    return (warm.getVideoTracks()[0] || {}).label || "";
+    const label = (warm.getVideoTracks()[0] || {}).label || "";
+    $("cam").textContent = label ? "Webcam de l'ordinateur : " + label : "";
+    return label;
   }
+
+  // Pictures are prepared in a worker, never in the page itself: a page that is covered or reduced gets its timers slowed
+  // and its picture encoder delayed by a full second per picture, which made the avatar follow at one picture a second.
+  const waiters = [];
+  const nextTick = () => new Promise((r) => waiters.push(r));
+  const relay = new Worker(URL.createObjectURL(new Blob([`
+    setInterval(() => postMessage("tick"), 50);
+    onmessage = async ({ data: job }) => {
+      const canvas = new OffscreenCanvas(2, 2), ctx = canvas.getContext("2d"), reader = job.frames.getReader();
+      let last = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        try {
+          const now = performance.now(), w = value.displayWidth, h = value.displayHeight;
+          if (now - last < job.gap || !w || !h) continue;
+          last = now;
+          const k = Math.min(1, job.width / w), cw = Math.round(w * k), ch = Math.round(h * k);
+          if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+          ctx.drawImage(value, 0, 0, cw, ch);
+          const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: job.quality })).arrayBuffer());
+          const out = new Uint8Array(jpeg.length + job.mark.length);
+          out.set(job.mark); out.set(jpeg, job.mark.length);
+          postMessage(out.buffer, [out.buffer]);
+        } catch (e) { /* one lost picture, the next one follows */ } finally { value.close(); }
+      }
+    };
+  `], { type: "text/javascript" })));
+  relay.onmessage = (e) => {
+    if (e.data === "tick") { waiters.splice(0).forEach((r) => r()); return; }
+    if (ws.readyState === 1 && ws.bufferedAmount < 600000) ws.send(e.data);   // a picture that cannot leave at once is dropped
+  };
+  // Only the newest picture of a track is kept (maxBufferSize 1): no backlog, so no growing delay.
+  const forward = (track, job) => {
+    const frames = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable;
+    relay.postMessage(Object.assign({ frames }, job), [frames]);
+  };
 
   const cameraError = (e) => e && e.name === "NotAllowedError" ? "camera_denied" : e && (e.name === "NotReadableError" || e.name === "AbortError") ? "camera_busy" : "camera_missing";
   const optional = async (name, ...args) => { if (typeof engine[name] === "function") await engine[name](...args); };
@@ -456,62 +524,23 @@ window.weechatLinks = [];
   async function selfView() {
     try {
       self = await navigator.mediaDevices.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId } } : true, audio: false });
-      const video = document.createElement("video");
-      video.muted = true; video.playsInline = true; video.srcObject = self;
-      await video.play();
-      const canvas = new OffscreenCanvas(320, 180), ctx = canvas.getContext("2d");
-      let busy = false;
-      selfTimer = setInterval(async () => {
-        if (busy || !video.videoWidth || ws.readyState !== 1 || ws.bufferedAmount > 400000) return;
-        busy = true;
-        try {
-          const h = Math.round(320 * video.videoHeight / video.videoWidth);
-          if (canvas.height !== h) canvas.height = h;
-          ctx.drawImage(video, 0, 0, 320, h);
-          const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.6 })).arrayBuffer());
-          const out = new Uint8Array(jpeg.length + 1);
-          out[0] = 1; out.set(jpeg, 1);
-          if (ws.readyState === 1) ws.send(out.buffer);
-        } catch (e) { /* the monitor is optional */ } finally { busy = false; }
-      }, 110);
+      forward(self.getVideoTracks()[0], { width: 320, quality: 0.6, gap: 100, mark: [1] });
     } catch (e) { console.warn("self view unavailable", e); }
   }
 
-  // Sends the avatar pictures to Weechat (which feeds Weechat Camera). One picture at a time, never a backlog.
+  // Sends the avatar pictures to Weechat (which feeds Weechat Camera), each one as soon as it is received.
   async function pump(video) {
-    const canvas = new OffscreenCanvas(960, 540), ctx = canvas.getContext("2d");
-    let busy = false, last = 0;
-    const emit = async (source, w, h) => {
-      const now = performance.now();
-      if (busy || now - last < 38 || ws.bufferedAmount > 1500000 || !w || !h) return;
-      busy = true; last = now;
-      try {
-        const k = Math.min(1, 960 / w);
-        const cw = Math.round(w * k), ch = Math.round(h * k);
-        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-        ctx.drawImage(source, 0, 0, cw, ch);
-        const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 });
-        if (ws.readyState === 1) ws.send(await blob.arrayBuffer());
-      } finally { busy = false; }
-    };
-    for (let i = 0; i < 100 && !(video.srcObject && video.srcObject.getVideoTracks().length); i++) await new Promise((r) => setTimeout(r, 50));
+    if (!window.MediaStreamTrackProcessor) return fail("browser");
+    for (let i = 0; i < 200 && !(video.srcObject && video.srcObject.getVideoTracks().length); i++) await nextTick();
     const track = video.srcObject && video.srcObject.getVideoTracks()[0];
-    if (track && window.MediaStreamTrackProcessor) {
-      const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        try { await emit(value, value.displayWidth, value.displayHeight); } finally { value.close(); }
-      }
-      return;
-    }
-    setInterval(() => { if (video.readyState >= 2) emit(video, video.videoWidth, video.videoHeight); }, 40);
+    if (!track) return fail("join", "no avatar track");
+    forward(track, { width: 960, quality: 0.85, gap: 25, mark: [] });
   }
 
   async function leave() {
     try { if (engine) { await optional("stopPreview"); await optional("leaveChannel"); } } catch (e) { /* closing anyway */ }
     if (warm) warm.getTracks().forEach((t) => t.stop());
-    if (selfTimer) clearInterval(selfTimer);
+    relay.terminate();
     if (statsTimer) clearInterval(statsTimer);
     if (self) self.getTracks().forEach((t) => t.stop());
   }

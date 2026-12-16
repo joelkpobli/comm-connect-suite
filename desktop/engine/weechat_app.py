@@ -1551,6 +1551,7 @@ class App:
         self.log("Connexion au Swap Live… (environ 10 à 20 secondes, aucun point débité avant l'image)")
         self.btn.config(text="Arrêter")
         avatar_file, camera = self.face, self.cam.get()
+        index = int(camera) if str(camera).isdigit() else getattr(self, "cam_index", None)
         sid = str(uuid.uuid4())
 
         def job():
@@ -1559,6 +1560,7 @@ class App:
                 import asyncio
                 import weechat_cloud, weechat_vidu
                 avatar = weechat_cloud.encode_avatar(avatar_file)
+                camera_name = weechat_stream.camera_name(index)   # la webcam vérifiée à gauche, pas celle que le navigateur préfère
                 while not stop.is_set():
                     live = self.open_live(sid, avatar, mode)
                     if not live:
@@ -1575,7 +1577,7 @@ class App:
                         outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
                                                                on_live=lambda c=call: self.start_call(c, voice),
                                                                on_local=lambda img, c=call: None if c.is_set() else setattr(self, "mirror", img),
-                                                               fill=lambda: self.live_fill,
+                                                               fill=lambda: self.live_fill, camera_name=camera_name,
                                                                layout=lambda: (self.live_orientation, self.background)))
                     finally:
                         halted = call.is_set()
@@ -1730,7 +1732,7 @@ class App:
         self.mirror_thread.start()
 
     def _camera_passed(self, index):
-        self.cam_ok = self.cam.get()
+        self.cam_ok, self.cam_index = self.cam.get(), index
         self.check_btn.config(state="normal")
         self.check_lbl.config(text=f"✓ Webcam {index} autorisée et fonctionnelle. Vous pouvez démarrer.", fg=SUCCESS)
         self.log("Webcam vérifiée : aperçu correct.")

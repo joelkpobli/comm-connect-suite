@@ -32,3 +32,7 @@
 
 - The webcam is sent to the avatar service with weechat_vidu.SEND_PROFILE (lighter than the link's 720p default, framerate kept under congestion) because the service renders 540p and a heavy upload delays movements on modest connections; validate any change with a real call. The live window reports link figures only (no media), and diagnose() turns them into the one log line naming what limits fluidity.
 - The real-webcam frame (cam_box) is 16:9 and always filled through weechat_cloud.cover after trim_bars, so neither the frame nor a webcam's own pillarbox shows black bars.
+
+- The live window prepares every picture (avatar and private webcam monitor) in a worker fed by MediaStreamTrackProcessor, never with timers or a canvas encoder in the page: once the window is covered or reduced the page's own encoder waits a full second per picture, which showed as an avatar at 1 picture/s. tests/test_live_window.py runs the real window against a simulated service.
+- Avatar pictures are shown newest-only (weechat_vidu feed + single painter thread; maxBufferSize 1 in the window): a late picture is dropped, never queued, because any queue becomes a growing delay between the user's gesture and the avatar.
+- The call opens the webcam checked in Weechat, passed by its Windows name (weechat_stream.camera_name) and otherwise the built-in one; the live window has no camera selector and remembers no choice, so a phone that Windows offers as a camera is never picked.
