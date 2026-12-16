@@ -23,6 +23,9 @@ ACK_TIMEOUT = 120         # préparation de l'avatar côté service
 FIRST_FRAME_TIMEOUT = 60
 STALL_TIMEOUT = 20        # plus aucune image reçue en cours d'appel
 LOCAL_MARK = b"\x01"      # préfixe des images de la vraie webcam (retour privé dans le logiciel)
+# Envoi de la webcam : le service rend l'avatar en 540p, une image plus lourde n'apporte rien et sature les connexions
+# modestes (le réglage d'origine de la liaison est 1280×720 à 2 000 kbit/s), ce qui retarde les mouvements.
+SEND_PROFILE = {"width": 640, "height": 360, "frameRate": 30, "bitrate": 800}
 PAGE_ERRORS = {
     "camera_denied": "Accès à la webcam refusé : autorisez la caméra dans les réglages Windows.",
     "camera_busy": "La webcam est utilisée par une autre application : fermez-la puis réessayez.",
@@ -85,6 +88,26 @@ def close_browser(proc):
         pass
 
 
+def diagnose(stats):
+    """(code, phrase) : ce qui limite la fluidité d'après les mesures de la liaison — des chiffres seulement, aucune image."""
+    up, down = stats.get("up") or {}, stats.get("down") or {}
+    sent, got, rtt, loss = up.get("fps"), down.get("fps"), stats.get("rtt"), stats.get("loss") or 0
+    if up.get("limit") == "cpu":
+        return "pc", "Fluidité : ce PC est saturé et ralentit l'envoi de la webcam. Fermez les autres applications et onglets pendant l'appel."
+    if up.get("limit") == "bandwidth" or loss > 5 or (rtt or 0) > 400:
+        detail = f" (aller-retour {rtt:.0f} ms)" if rtt else ""
+        return "net", (f"Fluidité : votre connexion Internet est lente en envoi{detail}, l'avatar réagit donc en retard. "
+                       "Rapprochez-vous du Wi-Fi ou branchez un câble, et coupez les téléchargements.")
+    if sent is not None and sent < 15:
+        return "cam", (f"Fluidité : votre webcam ne fournit que {sent:.0f} images/s. "
+                       "Éclairez votre visage : une webcam ralentit dans la pénombre.")
+    if got is not None and got < 12:
+        return "service", f"Fluidité : le service d'avatar ne renvoie que {got:.0f} images/s en ce moment, votre connexion et votre webcam sont correctes."
+    if sent is None or got is None:
+        return None, ""
+    return "ok", f"Fluidité correcte : webcam {sent:.0f} images/s, avatar {got:.0f} images/s" + (f", réseau {rtt:.0f} ms." if rtt else ".")
+
+
 def signal(live, seq, payload, kind):
     return {"type": kind, "live_id": str(live["liveId"]), "conn_id": live["connId"], "seq_id": seq, "payload": payload}
 
@@ -94,7 +117,16 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
     stopped = lambda: bool(stop and stop.is_set())
     nonce = secrets.token_urlsafe(18)
     events = asyncio.Queue()
-    state = {"bridge": None, "live": False, "last": time.time(), "vcam": None, "fps": 0.0, "prev": time.time(), "error": None}
+    state = {"bridge": None, "live": False, "last": time.time(), "vcam": None, "fps": 0.0, "prev": time.time(), "error": None,
+             "verdict": None, "said": None}
+
+    def measured(stats):
+        """Annonce ce qui limite la fluidité, une fois confirmé par deux mesures de suite, et seulement quand cela change."""
+        code, text = diagnose(stats)
+        confirmed, state["verdict"] = code == state["verdict"], code
+        if code and confirmed and code != state["said"]:
+            state["said"] = code
+            log(text)
 
     def show(jpeg):
         bgr = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
@@ -183,7 +215,7 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
         proc = launch(f"http://127.0.0.1:{port}/{nonce}/", browser_args)
         if await expect("hello", PAGE_TIMEOUT, "La fenêtre Weechat Live ne s'est pas ouverte.") is None:
             return outcome
-        await state["bridge"].send_json({"type": "config", "rtc": live["rtc"], "renderUid": live["renderUid"], "camera": str(camera)})
+        await state["bridge"].send_json({"type": "config", "rtc": live["rtc"], "renderUid": live["renderUid"], "camera": str(camera), "send": SEND_PROFILE})
         if await expect("camera_ok", PAGE_TIMEOUT, "La webcam n'a pas démarré dans la fenêtre Weechat Live.") is None:
             return outcome
         log("Préparation de votre avatar…")
@@ -238,6 +270,8 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
                     except asyncio.QueueEmpty:
                         ev = None
                     if ev:
+                        if ev.get("type") == "stats":
+                            measured(ev)
                         if ev.get("type") == "error":
                             raise RuntimeError(PAGE_ERRORS.get(ev.get("code"), PAGE_ERRORS["join"]) + ("" if state["live"] else NOT_BILLED))
                         if ev.get("type") == "closed":
@@ -291,6 +325,18 @@ PAGE = r"""<!doctype html>
   #status{margin:0;color:#9FB0C6}#status.ok{color:#3DDC97}#status.bad{color:#FF6B6B}
   small{color:#6F8198}select{width:100%;background:#0D1420;color:#E8EEF7;border:1px solid #1B2738;border-radius:8px;padding:6px}
 </style>
+<script>
+// Keeps a handle on the call's connections, only to read their speed figures (frames per second, round trip): no media is touched.
+window.weechatLinks = [];
+(() => {
+  const Native = window.RTCPeerConnection;
+  if (!Native) return;
+  const Wrapped = function (...args) { const pc = new Native(...args); window.weechatLinks.push(pc); return pc; };
+  Wrapped.prototype = Native.prototype;
+  Object.setPrototypeOf(Wrapped, Native);
+  window.RTCPeerConnection = Wrapped;
+})();
+</script>
 <script src="https://g.alicdn.com/apsara-media-box/imp-web-rtc/7.1.9/aliyun-rtc-sdk.js"></script>
 </head><body><main>
   <h1><b>W</b> Weechat Live</h1>
@@ -307,7 +353,7 @@ PAGE = r"""<!doctype html>
   ws.binaryType = "arraybuffer";
   const send = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const fail = (code, detail) => { console.error(code, detail); say("Liaison interrompue.", "bad"); send({ type: "error", code }); };
-  let cfg = null, engine = null, warm = null, pumping = false, deviceId = null, self = null, selfTimer = null;
+  let cfg = null, engine = null, warm = null, pumping = false, deviceId = null, self = null, selfTimer = null, statsTimer = null;
   const VIRTUAL = /weechat|unity|virtual|obs|droidcam|snap|manycam|\bir\b|infrared|infrarouge/i;
 
   async function openCamera() {
@@ -348,13 +394,16 @@ PAGE = r"""<!doctype html>
       await optional("setDefaultSubscribeAllRemoteAudioStreams", false);
       await optional("setDefaultSubscribeAllRemoteVideoStreams", true);
       await optional("publishLocalAudioStream", false); // only the picture is sent: the microphone never leaves the PC here
-      if (deviceId) await optional("setCameraCapturerConfiguration", { deviceId });
+      // A light, steady picture reaches the avatar service sooner than a heavy one: movements are followed with less delay.
+      await optional("setCameraCapturerConfiguration", Object.assign({}, cfg.send || {}, deviceId ? { deviceId } : {}));
+      await optional("setCameraCapturerContentHint", "motion");
       say("Connexion de l'avatar…");
       await engine.joinChannel(cfg.rtc.token, cfg.rtc.userId);
       if (warm) { warm.getTracks().forEach((t) => t.stop()); warm = null; }
       await optional("startPreview", 1);
       await optional("publishLocalVideoStream", true);
       send({ type: "joined" });
+      statsTimer = setInterval(() => measure().catch(() => {}), 5000);
     } catch (e) { fail("join", e); }
   }
 
@@ -366,6 +415,41 @@ PAGE = r"""<!doctype html>
     video.play().catch(() => {});
     say("Avatar en direct dans Weechat Camera.", "ok");
     if (!pumping) { pumping = true; pump(video).catch((e) => fail("join", e)); selfView(); }
+  }
+
+  // Speed figures of the call, numbers only. Under a weak connection the picture keeps its rhythm and loses sharpness, not the reverse.
+  const seen = {};
+  async function measure() {
+    const out = { type: "stats", up: {}, down: {} };
+    for (const pc of window.weechatLinks) {
+      if (pc.connectionState === "closed") continue;
+      for (const sender of pc.getSenders()) {
+        if (!sender.track || sender.track.kind !== "video") continue;
+        const p = sender.getParameters();
+        if (p.encodings && p.encodings.length && p.degradationPreference !== "maintain-framerate") {
+          p.degradationPreference = "maintain-framerate";
+          sender.setParameters(p).catch(() => {});
+        }
+      }
+      (await pc.getStats()).forEach((r) => {
+        const rate = (key, value) => {
+          const old = seen[r.id + key]; seen[r.id + key] = [value, r.timestamp];
+          return old && r.timestamp > old[1] ? (value - old[0]) * 1000 / (r.timestamp - old[1]) : null;
+        };
+        if (r.type === "outbound-rtp" && r.kind === "video" && (r.frameWidth || 0) >= (out.up.w || 0)) {
+          const bits = rate("bytes", (r.bytesSent || 0) * 8);
+          out.up = { w: r.frameWidth, h: r.frameHeight, fps: r.framesPerSecond, limit: r.qualityLimitationReason, kbps: bits === null ? null : Math.round(bits / 1000) };
+        } else if (r.type === "inbound-rtp" && r.kind === "video" && r.framesDecoded) {
+          const wait = rate("wait", r.jitterBufferDelay || 0), emitted = rate("emitted", r.jitterBufferEmittedCount || 0);
+          out.down = { w: r.frameWidth, h: r.frameHeight, fps: r.framesPerSecond, buffer: wait !== null && emitted ? Math.round(wait / emitted * 1000) : null };
+        } else if (r.type === "candidate-pair" && r.nominated && r.currentRoundTripTime !== undefined) {
+          out.rtt = Math.round(r.currentRoundTripTime * 1000);
+        } else if (r.type === "remote-inbound-rtp" && r.kind === "video" && r.fractionLost !== undefined) {
+          out.loss = Math.round(r.fractionLost * 100);
+        }
+      });
+    }
+    send(out);
   }
 
   // Private monitor: the real webcam, shown only inside Weechat. Started once the avatar is live, and never allowed to end the call.
@@ -428,6 +512,7 @@ PAGE = r"""<!doctype html>
     try { if (engine) { await optional("stopPreview"); await optional("leaveChannel"); } } catch (e) { /* closing anyway */ }
     if (warm) warm.getTracks().forEach((t) => t.stop());
     if (selfTimer) clearInterval(selfTimer);
+    if (statsTimer) clearInterval(statsTimer);
     if (self) self.getTracks().forEach((t) => t.stop());
   }
 

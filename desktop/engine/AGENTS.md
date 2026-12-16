@@ -29,3 +29,6 @@
 - A live broadcast starts only after allowed() and a get_stream_pass check for that page's right (replay or live), re-checked every ten minutes; the server clock decides, so the app never compares dates itself.
 - Server side of those rights: stream_passes end dates (replay, live) are extended only by the service-role RPC grant_stream_pass with a unique reference (camera activation: cameraStreamGrant, once per account); time-based, never points, since broadcasting has no provider cost.
 - Swap Live starts in filled frame (live_fill) and the preview screen is a 16:9 frame sized by screen_size, so neither the call nor the app shows side bars unless the user picks the whole-image framing.
+
+- The webcam is sent to the avatar service with weechat_vidu.SEND_PROFILE (lighter than the link's 720p default, framerate kept under congestion) because the service renders 540p and a heavy upload delays movements on modest connections; validate any change with a real call. The live window reports link figures only (no media), and diagnose() turns them into the one log line naming what limits fluidity.
+- The real-webcam frame (cam_box) is 16:9 and always filled through weechat_cloud.cover after trim_bars, so neither the frame nor a webcam's own pillarbox shows black bars.

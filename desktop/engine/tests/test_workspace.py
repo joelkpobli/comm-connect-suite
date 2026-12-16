@@ -63,6 +63,9 @@ class WorkspaceTests(unittest.TestCase):
                 app.mirror = A.weechat_cloud.read_image(path)
                 app.refresh(); root.update()
                 self.assertIsNotNone(app.cam_view.image)      # webcam shown in its own frame
+                # The webcam fills its whole frame, even from an upright picture: no black bars beside it.
+                self.assertEqual((app.cam_view.image.width(), app.cam_view.image.height()), (app.cam_box.winfo_width(), app.cam_box.winfo_height()))
+                self.assertGreater(app.cam_box.winfo_width(), 1.6 * app.cam_box.winfo_height())
                 self.assertFalse(app.cam_btn.winfo_manager())
                 self.assertTrue(app.ready.winfo_manager())    # big screen: avatar ready, not the webcam
                 # Swap Live fills the camera frame by default and the screen keeps the camera's 16:9 shape: no side bars.

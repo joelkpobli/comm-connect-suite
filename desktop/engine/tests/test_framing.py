@@ -121,3 +121,16 @@ class PortraitPresentation(unittest.TestCase):
         self.assertEqual(sent[0].shape, (720, 1280, 3))
         w, h = disc_box(sent[0])
         self.assertLess(abs(w - h), 5)
+
+    def test_webcam_frame_is_filled_without_side_bars(self):
+        # Phone held upright as a webcam: the picture arrives inside a wide frame with black bars on both sides.
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[:, 370:910] = vertical()[:, :, ::-1].repeat(2, axis=0)[:720].repeat(2, axis=1)[:, :540] // 2 + 60
+        cut = weechat_cloud.trim_bars(frame)
+        self.assertLess(abs(cut.shape[1] - 540), 45)
+        shown = weechat_cloud.cover(cut, (306, 172), top=0.3)
+        self.assertEqual(shown.shape, (172, 306, 3))
+        self.assertGreater(int(shown.max(axis=2).min()), 24)          # no black column or row is left
+        # A dark room or an ordinary picture is never cropped.
+        self.assertEqual(weechat_cloud.trim_bars(np.full((480, 640, 3), 6, np.uint8)).shape, (480, 640, 3))
+        self.assertEqual(weechat_cloud.trim_bars(np.full((480, 640, 3), 120, np.uint8)).shape, (480, 640, 3))

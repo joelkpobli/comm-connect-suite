@@ -213,7 +213,7 @@ class App:
         self.page_rate.pack(anchor="w", padx=12, pady=(0, 8))
         self.page_rate.bind("<Configure>", lambda e: self.page_rate.config(wraplength=max(120, e.width)))
         # Cadre de la vraie webcam : l'utilisateur se voit ici, l'avatar occupe le grand écran.
-        self.cam_box = tk.Frame(right, bg="black", height=150)
+        self.cam_box = tk.Frame(right, bg="black", height=172)   # 16:9 sur toute la largeur du volet
         self.cam_box.pack_propagate(False)
         self.cam_view = tk.Label(self.cam_box, bg="black", fg=MUTED, text="Votre caméra", font=(FONT, 9))
         self.cam_view.pack(fill="both", expand=True)
@@ -1662,9 +1662,9 @@ class App:
             return
         if self.cam_btn.winfo_manager():
             self.cam_btn.place_forget()
-        h, w = small.shape[:2]
-        s = min(max(1, self.cam_box.winfo_width()) / w, max(1, self.cam_box.winfo_height()) / h)
-        shown = cv2.resize(small, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
+        # Le cadre est rempli en entier, sans bandes noires ; une image haute garde plutôt le haut, où se trouve le visage.
+        box = (max(1, self.cam_box.winfo_width()), max(1, self.cam_box.winfo_height()))
+        shown = weechat_cloud.cover(weechat_cloud.trim_bars(small), box, top=0.3)
         photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(shown, cv2.COLOR_BGR2RGB)), master=self.root)
         self.cam_view.config(image=photo, text="")
         self.cam_view.image = photo

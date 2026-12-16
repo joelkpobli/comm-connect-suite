@@ -40,6 +40,27 @@ def fill_canvas(bgr, size):
     return big[y:y + H, x:x + W]
 
 
+def trim_bars(bgr):
+    """Retire les bandes noires latérales qu'une webcam ajoute elle-même (téléphone tenu debout, capteur 4:3)."""
+    h, w = bgr.shape[:2]
+    lit = np.flatnonzero(cv2.resize(bgr, (64, 36), interpolation=cv2.INTER_AREA).max(axis=(0, 2)) > 24)
+    if lit.size == 0:
+        return bgr
+    x1, x2 = lit[0] * w // 64, (lit[-1] + 1) * w // 64
+    # seulement de vraies bandes : une pièce sombre ou un vêtement noir ne doivent pas rogner l'image
+    return bgr[:, x1:x2] if w * 0.3 <= x2 - x1 <= w * 0.94 else bgr
+
+
+def cover(bgr, size, top=0.5):
+    """Remplit tout le cadre sans bandes ; `top` place la partie gardée en hauteur (0 = haut de l'image, 0.5 = centre)."""
+    W, H = size
+    h, w = bgr.shape[:2]
+    k = max(W / w, H / h)
+    big = scale(bgr, max(W, int(w * k + 0.5)), max(H, int(h * k + 0.5)))
+    y, x = int((big.shape[0] - H) * top), (big.shape[1] - W) // 2
+    return big[y:y + H, x:x + W]
+
+
 def compose(bgr, size, fill=False):
     """Weechat Camera est toujours horizontale : soit l'image entière (bords floutés), soit le cadre rempli."""
     return fill_canvas(bgr, size) if fill else fit_canvas(bgr, size)

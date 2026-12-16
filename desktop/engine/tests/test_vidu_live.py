@@ -88,9 +88,11 @@ async def local(send_frames, not_ready=1):
                     await asyncio.sleep(0.1)
                     if not send_frames:
                         continue
-                    for _ in range(12):
+                    for i in range(12):
                         await ws.send_bytes(jpeg)
-                        await asyncio.sleep(0.03)
+                        if i < 3:   # mesures de la liaison : une connexion lente, confirmée par la 2e mesure
+                            await ws.send_json({"type": "stats", "up": {"fps": 29, "limit": "bandwidth"}, "down": {"fps": 16}, "rtt": 520})
+                        await asyncio.sleep(0.3 if i < 4 else 0.03)
                     stop.set()
                 elif m["type"] == "leave":
                     return
@@ -113,6 +115,7 @@ async def local(send_frames, not_ready=1):
         out = exc
     await asyncio.sleep(0.2)
     await runner.cleanup()
+    local.logs = logs
     return out, lived, (swap.vcam.frames if swap.vcam else []), seen, mine
 
 
@@ -123,6 +126,15 @@ async def offline():
     assert lived == [1], f"le débit doit démarrer une fois, après la 1re image envoyée à la caméra : {lived}"
     assert len(frames) == 12 and frames[0] == (540, 960, 3), frames[:2]
     assert seen[:2] == [1, 1] and seen[-1] == 5, f"« pas encore prêt » doit être redemandé, puis raccrochage : {seen}"
+    slow = [m for m in local.logs if m.startswith("Fluidité")]
+    assert len(slow) == 1 and "connexion Internet est lente" in slow[0] and "520 ms" in slow[0], f"une seule annonce, la vraie cause : {slow}"
+    d = weechat_vidu.diagnose
+    assert d({"up": {"fps": 30, "limit": "cpu"}, "down": {"fps": 16}})[0] == "pc"
+    assert d({"up": {"fps": 9, "limit": "none"}, "down": {"fps": 16}, "rtt": 90})[0] == "cam"
+    assert d({"up": {"fps": 30, "limit": "none"}, "down": {"fps": 8}, "rtt": 90})[0] == "service"
+    assert d({"up": {"fps": 30, "limit": "none"}, "down": {"fps": 16}, "rtt": 90})[0] == "ok"
+    assert d({"up": {}, "down": {}})[0] is None, "sans mesure, aucune conclusion"
+    assert weechat_vidu.SEND_PROFILE["width"] * weechat_vidu.SEND_PROFILE["height"] < 1280 * 720 and weechat_vidu.SEND_PROFILE["frameRate"] >= 25
     print("OK  avatar reçu : 12 images dans la caméra, débit démarré après la 1re, raccrochage envoyé")
 
     weechat_vidu.FIRST_FRAME_TIMEOUT = 1.5
