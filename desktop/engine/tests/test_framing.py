@@ -50,6 +50,20 @@ class FramingTests(unittest.TestCase):
         self.assertLess(abs(h - 711), 10)              # 200 px × 1280/360
         self.assertGreater(int(out[5, 5].max()), 200)  # coin rempli par la vidéo, aucune bande
 
+    def test_steadying_calms_flicker_without_delaying_a_gesture(self):
+        rng = np.random.default_rng(3)
+        still = np.full((540, 960, 3), 120, np.uint8)
+        flicker = np.clip(still.astype(np.int16) + rng.integers(-4, 5, still.shape), 0, 255).astype(np.uint8)
+        out = weechat_cloud.steady(still, flicker)
+        self.assertLess(np.abs(out.astype(int) - 120).mean(), np.abs(flicker.astype(int) - 120).mean() * 0.7)   # scintillement réduit
+        moved = still.copy()
+        moved[200:340, 400:560] = 255                                      # une main entre dans l'image
+        out = weechat_cloud.steady(still, moved)
+        self.assertGreater(int(out[270, 480].min()), 250)                  # le geste est montré tout de suite, sans fantôme
+        self.assertEqual(int(out[50, 50, 0]), 120)
+        self.assertIs(weechat_cloud.steady(None, moved), moved)            # première image : rien à stabiliser
+        self.assertIs(weechat_cloud.steady(still[:270], moved), moved)     # cadrage changé : on repart de l'image neuve
+
     def test_matching_frame_is_untouched(self):
         img = np.random.default_rng(1).integers(0, 255, (720, 1280, 3), dtype=np.uint8)
         for fill in (False, True):

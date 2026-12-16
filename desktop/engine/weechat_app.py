@@ -58,6 +58,12 @@ LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
 FRAMING_LIVE = ["Image entière (bords flous)", "Plein cadre (sans bords)"]
 FRAMING_VIDEO = FRAMING_LIVE
+MOTION = ["Naturels (image stabilisée)", "Bruts (sans retouche)"]
+# Affiché avant chaque appel : ces réglages décident du naturel de l'avatar, et chaque seconde d'appel coûte des points.
+CALL_TIPS = ("1. Lumière de face sur votre visage, jamais dans le dos.\n"
+             "2. Caméra à hauteur des yeux, à environ 60 cm.\n"
+             "3. Gestes calmes, comme dans un appel normal.\n"
+             "4. Wi-Fi proche ou câble, téléchargements coupés.")
 ORIENTATIONS = ["Paysage · 16:9", "Portrait · 9:16"]
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 
@@ -146,6 +152,7 @@ class App:
         self.video = None
         self.live_fill = True   # plein cadre par défaut : aucune bande sur les côtés pendant l'appel
         self.live_orientation = "landscape"
+        self.live_smooth = True   # image stabilisée par défaut : la peau et le décor ne scintillent pas
         self.background = None
         self.page = "visual"
         self.preview_video = None
@@ -273,6 +280,13 @@ class App:
         root.bind_all("<MouseWheel>", wheel, add="+")
         root.bind_all("<Button-4>", wheel, add="+")
         root.bind_all("<Button-5>", wheel, add="+")
+        tips = tk.Frame(live, bg=GOLD)
+        tips.pack(fill="x", padx=10, pady=(10, 0))
+        lbl(tips, "AVANT DE DÉMARRER", bg=GOLD, fg="#1a1204", size=9, bold=True).pack(anchor="w", padx=10, pady=(8, 0))
+        lbl(tips, "4 réglages pour un avatar naturel", bg=GOLD, fg="#1a1204", size=11, bold=True, wraplength=255, justify="left").pack(anchor="w", padx=10)
+        lbl(tips, CALL_TIPS, bg=GOLD, fg="#1a1204", wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(4, 4))
+        lbl(tips, "Chaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite.", bg=GOLD, fg="#1a1204", size=9, bold=True,
+            wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
         self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
         self.live_intro.pack(anchor="w", padx=10, pady=(12, 8))
         btn(live, "1. Choisir la photo de l'avatar", self.pick).pack(fill="x", padx=10, pady=4)
@@ -303,6 +317,13 @@ class App:
         self.live_format.set(ORIENTATIONS[0])
         self.live_format.pack(side="left", padx=6)
         self.live_format.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_orientation", "portrait" if self.live_format.current() == 1 else "landscape"))
+        row = tk.Frame(live, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(0, 8))
+        lbl(row, "Mouvements :").pack(side="left")
+        self.live_motion = ttk.Combobox(row, values=MOTION, width=22, state="readonly")
+        self.live_motion.set(MOTION[0])
+        self.live_motion.pack(side="left", padx=6)
+        self.live_motion.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_smooth", self.live_motion.current() == 0))
         lbl(live, "Paysage : correspondant sur ordinateur. Portrait : correspondant sur téléphone, l'avatar est placé au centre pour remplir son écran vertical.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
@@ -1577,7 +1598,7 @@ class App:
                         outcome = asyncio.run(weechat_vidu.run(live, camera=camera, log=self.log, stop=call, on_frame=self.on_frame,
                                                                on_live=lambda c=call: self.start_call(c, voice),
                                                                on_local=lambda img, c=call: None if c.is_set() else setattr(self, "mirror", img),
-                                                               fill=lambda: self.live_fill, camera_name=camera_name,
+                                                               fill=lambda: self.live_fill, camera_name=camera_name, smooth=lambda: self.live_smooth,
                                                                layout=lambda: (self.live_orientation, self.background)))
                     finally:
                         halted = call.is_set()

@@ -16,13 +16,14 @@ import aiohttp, cv2, numpy as np
 from aiohttp import web
 
 import weechat_swap
-from weechat_cloud import CAMERA_SIZE, NOT_BILLED, present
+from weechat_cloud import CAMERA_SIZE, NOT_BILLED, present, steady
 
 CONTROL_URL = "wss://api.vidu.com/live/ws/live/connect"
 PAGE_TIMEOUT = 45         # ouverture de la fenêtre + webcam
 ACK_TIMEOUT = 120         # préparation de l'avatar côté service
 FIRST_FRAME_TIMEOUT = 60
 STALL_TIMEOUT = 20        # plus aucune image reçue en cours d'appel
+STEADY_WITHIN = 0.25     # secondes : au-delà, l'image précédente est trop vieille pour stabiliser la suivante
 LOCAL_MARK = b"\x01"      # préfixe des images de la vraie webcam (retour privé dans le logiciel)
 # Envoi de la webcam : le service rend l'avatar en 540p, une image plus lourde n'apporte rien et sature les connexions
 # modestes (le réglage d'origine de la liaison est 1280×720 à 2 000 kbit/s), ce qui retarde les mouvements.
@@ -115,14 +116,14 @@ def signal(live, seq, payload, kind):
 
 
 async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=None, browser_args=(), fill=None, layout=None, on_local=None,
-              camera_name=""):
+              camera_name="", smooth=None):
     """`camera_name` : nom Windows de la webcam vérifiée dans Weechat, la seule que la fenêtre doit ouvrir.
     Retourne « stopped » (arrêt demandé) ou « ended » (appel terminé par le service après avoir fonctionné)."""
     stopped = lambda: bool(stop and stop.is_set())
     nonce = secrets.token_urlsafe(18)
     events = asyncio.Queue()
     state = {"bridge": None, "live": False, "last": time.time(), "vcam": None, "fps": 0.0, "prev": time.time(), "error": None,
-             "verdict": None, "said": None, "next": None}
+             "verdict": None, "said": None, "next": None, "shown": None}
     fresh = asyncio.Event()
     painter = ThreadPoolExecutor(max_workers=1)   # une seule file : Weechat Camera est toujours servie par le même fil
 
@@ -156,8 +157,12 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
                 return
         orientation, background = layout() if layout else ("landscape", None)
         bgr = present(bgr, CAMERA_SIZE, orientation, bool(fill and fill()), background)
-        state["vcam"].send(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
         now = time.time()
+        # Après une coupure, on repart de l'image neuve : stabiliser avec une vieille image ferait traîner l'avatar.
+        if smooth and smooth() and now - state["prev"] < STEADY_WITHIN:
+            bgr = steady(state["shown"], bgr)
+        state["shown"] = bgr
+        state["vcam"].send(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
         gap = max(now - state["prev"], 1e-3)
         state["fps"] = 0.9 * state["fps"] + 0.1 / gap if state["fps"] else 1 / gap
         state["prev"] = state["last"] = now

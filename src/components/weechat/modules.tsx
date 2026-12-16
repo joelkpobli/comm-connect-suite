@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from './shared';
+import { SwapTips } from './swap-tips';
 import { useDemo } from './provider';
 import { usagePolicy } from '@/lib/weechat/feature-status';
 
@@ -19,6 +20,7 @@ export function SwapLivePage() {
   ];
   return <><PageTitle title="Swap Live" subtitle={fr ? 'Votre avatar en direct dans tous vos appels vidéo.' : 'Your live avatar in all your video calls.'} />
     <section className="grid gap-5 border-y border-border py-6">
+      <SwapTips fr={fr} />
       <ol className="grid gap-4 md:grid-cols-3">{steps.map(([t, d], i) => <li key={t} className="rounded-lg border border-border bg-card p-5"><span className="text-sm font-semibold text-primary">{fr ? 'Étape' : 'Step'} {i + 1}</span><h2 className="mt-1 text-lg font-semibold">{t}</h2><p className="mt-2 text-sm text-muted-foreground">{d}</p></li>)}</ol>
       <p className="text-sm">{fr ? `Tarif : ${usagePolicy.swapPointsPerSecond} points par seconde d’appel, décomptés depuis votre solde Weechat. Vous êtes prévenu avant que votre solde soit épuisé.` : `Rate: ${usagePolicy.swapPointsPerSecond} points per second of call, deducted from your Weechat balance. You are alerted before your balance runs out.`}</p>
       <div className="flex flex-wrap gap-3"><Button asChild><Link to="/telecharger" hash="swap">{fr ? 'Télécharger l’application Windows' : 'Download the Windows app'}<ArrowRight /></Link></Button><Button asChild variant="outline"><Link to="/avatars">{fr ? 'Voir les avatars' : 'View avatars'}</Link></Button></div>

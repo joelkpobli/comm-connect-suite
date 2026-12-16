@@ -43,10 +43,10 @@ def fill_canvas(bgr, size):
 def trim_bars(bgr):
     """Retire les bandes noires latérales qu'une webcam ajoute elle-même (téléphone tenu debout, capteur 4:3)."""
     h, w = bgr.shape[:2]
-    lit = np.flatnonzero(cv2.resize(bgr, (64, 36), interpolation=cv2.INTER_AREA).max(axis=(0, 2)) > 24)
+    lit = np.flatnonzero(bgr[::8].max(axis=2).mean(axis=0) > 24)   # colonne par colonne : aucun liseré noir ne reste au bord
     if lit.size == 0:
         return bgr
-    x1, x2 = lit[0] * w // 64, (lit[-1] + 1) * w // 64
+    x1, x2 = int(lit[0]), int(lit[-1]) + 1
     # seulement de vraies bandes : une pièce sombre ou un vêtement noir ne doivent pas rogner l'image
     return bgr[:, x1:x2] if w * 0.3 <= x2 - x1 <= w * 0.94 else bgr
 
@@ -59,6 +59,20 @@ def cover(bgr, size, top=0.5):
     big = scale(bgr, max(W, int(w * k + 0.5)), max(H, int(h * k + 0.5)))
     y, x = int((big.shape[0] - H) * top), (big.shape[1] - W) // 2
     return big[y:y + H, x:x + W]
+
+
+def steady(prev, new, weight=0.5, calm=6, moving=20):
+    """Stabilise l'image d'avatar : les zones qui ne bougent presque pas gardent une part de l'image précédente
+    (peau et décor cessent de scintiller), les zones en mouvement prennent l'image neuve telle quelle —
+    donc aucun retard sur les gestes et aucune image fantôme."""
+    if prev is None or prev.shape != new.shape:
+        return new
+    h, w = new.shape[:2]
+    small = (max(1, w // 4), max(1, h // 4))
+    change = cv2.absdiff(cv2.resize(new, small, interpolation=cv2.INTER_AREA), cv2.resize(prev, small, interpolation=cv2.INTER_AREA))
+    change = cv2.blur(cv2.max(cv2.max(change[:, :, 0], change[:, :, 1]), change[:, :, 2]), (3, 3)).astype(np.float32)
+    keep = cv2.resize(weight * np.clip((moving - change) / (moving - calm), 0, 1), (w, h), interpolation=cv2.INTER_LINEAR)
+    return cv2.blendLinear(prev, new, keep, 1 - keep)
 
 
 def compose(bgr, size, fill=False):
