@@ -92,3 +92,7 @@
 - [ ] Vente des formules validées (7 jours, 30 jours, 1 an ; une diffusion ou les deux) sur la page Recharge, Mobile Money et carte : à construire avant la fin des 60 jours offerts.
 - [ ] Afficher la date de fin de diffusion dans l'espace compte du site.
 - [ ] Essai réel vers YouTube / Facebook / TikTok et capture caméra, écran et micro sur un vrai PC Windows : attend le nouvel installateur et les clés de diffusion du propriétaire.
+
+## Plein écran Swap Live (16 décembre)
+- [x] Bouton et double-clic pour agrandir uniquement l’avatar ; retour par Échap/clic ; images successives et absence de nouveau débit vérifiées sous écran simulé.
+- [ ] Livraison Windows et confirmation sur le PC : attend la compilation du nouvel installateur et le PC du propriétaire.

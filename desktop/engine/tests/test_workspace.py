@@ -9,6 +9,7 @@ import types
 import unittest
 from unittest.mock import patch
 from PIL import Image
+import numpy as np
 
 
 @unittest.skipUnless(os.environ.get('DISPLAY') or sys.platform == 'win32', 'requires a Tk display')
@@ -22,7 +23,7 @@ class WorkspaceTests(unittest.TestCase):
         import weechat_app as A
         with patch.object(A.weechat_account, 'restore', return_value=None), \
              patch.object(A.weechat_audio, 'outputs', return_value=[]), \
-             patch.object(A.App, 'load_library'), patch.object(A.App, 'load_voice'):
+             patch.object(A.App, 'load_library'), patch.object(A.App, 'load_voice'), patch.object(A.App, 'load_devices'):
             root = tk.Tk()
             failures = []
             root.report_callback_exception = lambda kind, exc, tb: failures.append(exc)
@@ -77,6 +78,43 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertGreaterEqual(app.view.image.height(), screen.winfo_height() - 2)
                 self.assertEqual(A.screen_size(1000, 400), (711, 400))
                 self.assertEqual(A.screen_size(640, 900), (640, 360))
+                # Fullscreen shares the latest avatar frames; no provider call or debit is started.
+                with patch.object(app, 'start_meter') as meter, patch.object(app, 'toggle') as start:
+                    app.fullscreen_btn.invoke(); root.update()
+                    win = app.fullscreen_window
+                    self.assertIsNotNone(win)
+                    self.assertTrue(win.attributes('-fullscreen'))
+                    app.refresh(); root.update()
+                    self.assertIsNotNone(app.fullscreen_view.image)
+                    self.assertEqual((app.fullscreen_view.image.width(), app.fullscreen_view.image.height()),
+                                     (app.fullscreen_view.winfo_width(), app.fullscreen_view.winfo_height()))
+                    app.open_fullscreen()
+                    self.assertIs(app.fullscreen_window, win)  # no duplicate window
+                    # A running session keeps updating the enlarged avatar, not a frozen snapshot.
+                    app.worker = types.SimpleNamespace(is_alive=lambda: True)
+                    app.on_frame(np.full((540, 960, 3), (0, 0, 255), dtype='uint8'), 25)
+                    app.refresh(); root.update()
+                    photo = app.fullscreen_view.image
+                    self.assertEqual(root.tk.call(str(photo), 'get', 20, 20), (255, 0, 0))
+                    app.on_frame(np.full((540, 960, 3), (255, 0, 0), dtype='uint8'), 25)
+                    app.refresh(); root.update()
+                    self.assertEqual(root.tk.call(str(app.fullscreen_view.image), 'get', 20, 20), (0, 0, 255))
+                    win.event_generate('<Escape>'); root.update()
+                    self.assertIsNone(app.fullscreen_window)
+                    self.assertTrue(app.worker.is_alive())
+                    self.assertFalse(app.stop.is_set())
+                    app.refresh(); root.update()
+                    self.assertEqual(root.tk.call(str(app.view.image), 'get', 20, 20), (0, 0, 255))
+                    app.open_fullscreen(); root.update()
+                    app.fullscreen_view.event_generate('<Button-1>'); root.update()
+                    self.assertIsNone(app.fullscreen_window)
+                    meter.assert_not_called(); start.assert_not_called()
+                    app.worker = None
+                app.open_fullscreen(); root.update()
+                app.select_page('studio'); root.update()
+                self.assertIsNone(app.fullscreen_window)
+                self.assertFalse(app.fullscreen_btn.winfo_manager())
+                app.select_page('visual'); root.update()
                 app.mirror = None
                 app.refresh(); root.update()
                 self.assertIsNone(app.cam_view.image)

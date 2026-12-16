@@ -38,3 +38,5 @@
 - The call opens the webcam checked in Weechat, passed by its Windows name (weechat_stream.camera_name) and otherwise the built-in one; the live window has no camera selector and remembers no choice, so a phone that Windows offers as a camera is never picked.
 - Avatar pictures are steadied by weechat_cloud.steady (near-still areas keep part of the previous picture, moving areas take the new one untouched) and never by whole-frame blending, which was tried on a real recording and left a ghost hand over the face; it adds no queue or delay, is skipped after a gap (STEADY_WITHIN) and can be turned off under "Mouvements".
 - The gold "AVANT DE DÉMARRER" box (CALL_TIPS) opens the Swap Live settings; keep its four tips in step with src/lib/weechat/swap-tips so the app and the site give the same advice before points are spent.
+
+- Fullscreen is a local avatar-only view rendered by the existing refresh loop into one target; opening/closing it never opens, meters or changes a call, and cover cropping affects only that display.

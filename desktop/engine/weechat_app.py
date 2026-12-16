@@ -165,6 +165,8 @@ class App:
         self.session = None
         self.license = False
         self.previewing = False
+        self.fullscreen_window = None
+        self.fullscreen_view = None
         self.streaming = 0        # nombre de destinations du direct en cours
         self.stream_video = None
         self.stream_still = None
@@ -238,6 +240,8 @@ class App:
         lbl(top, "Aperçu", size=12, bold=True).pack(side="left")
         self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
         self.badge.pack(side="right")
+        self.fullscreen_btn = btn(top, "Plein écran", self.open_fullscreen, bg=ACCENT, padx=8, pady=4)
+        self.fullscreen_btn.pack(side="right", padx=(0, 8))
         # L'écran garde la forme de Weechat Camera (16:9) : l'image le remplit, sans bandes noires autour.
         holder = tk.Frame(left, bg=PANEL)
         holder.pack(fill="both", expand=True, padx=12, pady=6)
@@ -246,6 +250,7 @@ class App:
         holder.bind("<Configure>", lambda e: screen.place(relx=0.5, rely=0.5, anchor="center", **dict(zip(("width", "height"), screen_size(e.width, e.height)))))
         self.view = tk.Label(screen, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11), bd=0, padx=0, pady=0)
         self.view.pack(fill="both", expand=True)
+        self.view.bind("<Double-Button-1>", lambda e: self.open_fullscreen())
         self.ready = tk.Label(screen, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
         self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
                           fg=WARN, bold=True, wraplength=500, justify="left")
@@ -694,7 +699,11 @@ class App:
         if page != self.page and self.busy():
             messagebox.showinfo("Weechat", "Arrêtez la session en cours avant de changer de fonction.")
             return
+        self.close_fullscreen()
         self.page = page
+        self.fullscreen_btn.pack_forget()
+        if page in ("visual", "voice"):
+            self.fullscreen_btn.pack(side="right", padx=(0, 8))
         self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page in ("replay", "direct") else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
         for frame in (self.live_tab, self.studio_tab, self.transform_tab, self.stream_tab):
             frame.pack_forget()
@@ -1622,6 +1631,35 @@ class App:
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()
 
+    def open_fullscreen(self):
+        """Enlarge only the local avatar preview; never open, meter or alter a call."""
+        if self.page not in ("visual", "voice"):
+            return
+        if self.fullscreen_window is not None:
+            self.fullscreen_window.lift()
+            return
+        win = tk.Toplevel(self.root)
+        self.fullscreen_window = win
+        win.title("Weechat — Avatar plein écran")
+        win.configure(bg="black")
+        win.attributes("-fullscreen", True)
+        self.fullscreen_view = tk.Label(win, bg="black", fg=FG, bd=0, padx=0, pady=0,
+                                        text="Choisissez un avatar avant d'agrandir l'aperçu", font=(FONT, 14))
+        self.fullscreen_view.pack(fill="both", expand=True)
+        self.fullscreen_view.image = None
+        win.bind("<Escape>", lambda e: self.close_fullscreen())
+        self.fullscreen_view.bind("<Button-1>", lambda e: self.close_fullscreen())
+        win.protocol("WM_DELETE_WINDOW", self.close_fullscreen)
+        win.focus_set()
+
+    def close_fullscreen(self):
+        """Return to the original preview without stopping or restarting the session."""
+        win = self.fullscreen_window
+        self.fullscreen_window = self.fullscreen_view = None
+        if win is not None:
+            win.destroy()
+            self.view.focus_set()
+
     def on_frame(self, img, fps):
         self.frame = (img, fps)
 
@@ -1636,17 +1674,20 @@ class App:
             if getattr(self, "still_key", None) != key:   # recomposer seulement quand l'avatar ou son cadrage change
                 self.still, self.still_key = weechat_cloud.present(img, (960, 540), self.live_orientation, self.live_fill, self.background), key
             img = self.still
+        target = self.fullscreen_view if self.fullscreen_view is not None else self.view
         if img is not None:
             fps = live[1] if live is not None else 0
+            if self.fullscreen_view is not None:
+                img = weechat_cloud.cover(img, (max(1, target.winfo_width()), max(1, target.winfo_height())))
             h, w = img.shape[:2]
-            s = min(max(1, self.view.winfo_width()) / w, max(1, self.view.winfo_height()) / h)
+            s = min(max(1, target.winfo_width()) / w, max(1, target.winfo_height()) / h)
             if s != 1.0:
                 img = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))),
                                  interpolation=cv2.INTER_AREA if s < 1.0 else cv2.INTER_LANCZOS4)
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             photo = ImageTk.PhotoImage(Image.fromarray(rgb), master=self.root)
-            self.view.config(image=photo)
-            self.view.image = photo
+            target.config(image=photo, text="")
+            target.image = photo
             if live is not None:
                 self.root.title(f"Weechat — {fps:.1f} img/s")
                 if self.streaming:
@@ -1655,8 +1696,8 @@ class App:
                     self.badge.config(text="● APERÇU sur ce PC · rien n'est diffusé" if self.previewing else f"● Weechat Camera active · {fps:.0f} img/s",
                                       fg=WARN if self.previewing else SUCCESS)
         if img is None:
-            self.view.config(image="", text="Choisissez une vidéo" if self.page in ("studio", "replay") else "L'image apparaît ici\npendant le direct" if self.page == "direct" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
-            self.view.image = None
+            target.config(image="", text="Choisissez une vidéo" if self.page in ("studio", "replay") else "L'image apparaît ici\npendant le direct" if self.page == "direct" else "Choisissez vos fichiers" if self.page == "transform" else "Choisissez un avatar")
+            target.image = None
         ready = live is None and not self.busy() and self.avatar is not None and self.page in ("visual", "voice")
         if ready != bool(self.ready.winfo_manager()):
             if ready:
