@@ -1,6 +1,8 @@
 import { template as paymentReceipt } from './payment-receipt'
 import { template as lowBalance } from './low-balance'
 import { template as welcome } from './welcome'
+import { template as swapLive } from './swap-live'
+import { template as liveStreaming } from './live-streaming'
 import type { ComponentType } from 'react'
 
 export interface TemplateEntry {
@@ -24,4 +26,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'payment-receipt': paymentReceipt,
   'low-balance': lowBalance,
   'welcome': welcome,
+  'swap-live': swapLive,
+  'live-streaming': liveStreaming,
 }
