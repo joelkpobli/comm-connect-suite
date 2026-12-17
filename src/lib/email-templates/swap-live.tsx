@@ -1,6 +1,7 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Link, Preview, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { whatsappMessage } from './email-kit'
 
 interface Props { name?: string }
 
@@ -20,7 +21,7 @@ const Email = ({ name }: Props) => (
         <Text style={text}><strong>Pour l’utiliser dans votre appel</strong><br />Choisissez votre avatar et votre mode dans Weechat, puis sélectionnez « Weechat Camera » dans les réglages vidéo de WhatsApp, Zoom ou Teams sur votre ordinateur. Pour le mode voix, suivez aussi les réglages audio du logiciel.</Text>
         <Button href="https://t.me/weechat3" style={button}>Voir les démonstrations sur Telegram</Button>
         <Text style={text}>Besoin d’aide pour installer le logiciel ou configurer votre appel ?</Text>
-        <Link href="https://wa.me/2250504989523" style={link}>Écrire à l’équipe sur WhatsApp</Link>
+        <Link href={whatsappMessage("Bonjour Weechat, j'ai besoin d'aide.")} style={link}>Écrire à l’équipe sur WhatsApp</Link>
         <Text style={text}>À bientôt,<br />L’équipe Weechat</Text>
       </Container>
     </Body>

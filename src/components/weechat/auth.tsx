@@ -66,7 +66,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         navigate({ to: '/tableau-de-bord' });
       } else if (mode === 'signup') {
         const name = String(data.get('name') ?? '').trim().slice(0, 80);
-        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { display_name: name } } });
+        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { display_name: name, ui_locale: locale } } });
         if (error) { setNotice(authError(error.message, locale)); return; }
         form.reset();
         setNotice(tr('Compte créé. Ouvrez le lien envoyé par e-mail pour confirmer votre adresse, puis connectez-vous.'));

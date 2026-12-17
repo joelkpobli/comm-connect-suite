@@ -1,6 +1,7 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Link, Preview, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { whatsappMessage } from './email-kit'
 
 interface Props { name?: string }
 
@@ -21,7 +22,7 @@ const Email = ({ name }: Props) => (
         <Text style={text}>Votre ordinateur doit rester allumé et connecté pendant la diffusion. Utilisez uniquement des vidéos que vous avez le droit de diffuser et indiquez à votre public lorsqu’il s’agit d’un enregistrement.</Text>
         <Button href="https://t.me/weechat3" style={button}>Voir les démonstrations sur Telegram</Button>
         <Text style={text}>Besoin d’un accompagnement pour configurer votre diffusion ?</Text>
-        <Link href="https://wa.me/2250504989523" style={link}>Écrire à l’équipe sur WhatsApp</Link>
+        <Link href={whatsappMessage("Bonjour Weechat, j'ai besoin d'aide.")} style={link}>Écrire à l’équipe sur WhatsApp</Link>
         <Text style={text}>À bientôt,<br />L’équipe Weechat</Text>
       </Container>
     </Body>

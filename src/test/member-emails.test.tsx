@@ -35,7 +35,7 @@ describe('E-mails aux membres', () => {
     expect(page).toContain('https://wa.me/2250504989523');
   });
   it('envoie tous les liens d’aide vers le numéro WhatsApp de Weechat', () => {
-    for (const name of NAMES) {
+    for (const name of [...NAMES, 'swap-live', 'live-streaming']) {
       const links = html(name, { locale: 'fr' }).match(/https:\/\/wa\.me\/[^"?]*/g) ?? [];
       expect(links.length).toBeGreaterThan(0);
       expect(new Set(links)).toEqual(new Set(['https://wa.me/2250504989523']));
