@@ -311,6 +311,43 @@ export type Database = {
         }
         Relationships: []
       }
+      member_feedback: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          kind: string
+          locale: string
+          rating: number | null
+          topic: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          locale?: string
+          rating?: number | null
+          topic: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          locale?: string
+          rating?: number | null
+          topic?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
