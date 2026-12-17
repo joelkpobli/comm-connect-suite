@@ -13,7 +13,7 @@ describe('Bienvenue après confirmation du compte', () => {
     const d = delivery();
     await deliverWelcome(account(), d);
     expect(d.send).toHaveBeenCalledWith('welcome', 'awa@example.com', {
-      templateData: { name: 'Awa' }, idempotencyKey: 'welcome-v1-confirmed-account-id',
+      templateData: { name: 'Awa', locale: 'fr' }, idempotencyKey: 'welcome-v1-confirmed-account-id',
     });
     expect(d.mark).toHaveBeenCalledWith('confirmed-account-id', 'sent');
   });
@@ -51,6 +51,11 @@ describe('Bienvenue après confirmation du compte', () => {
   it('ignore un faux marqueur placé dans les préférences modifiables par le membre', async () => {
     const d = delivery();
     await deliverWelcome({ ...account(), user_metadata: { display_name: '', weechat_welcome_v1: 'sent' } }, d);
-    expect(d.send).toHaveBeenCalledWith('welcome', 'awa@example.com', expect.objectContaining({ templateData: {} }));
+    expect(d.send).toHaveBeenCalledWith('welcome', 'awa@example.com', expect.objectContaining({ templateData: { locale: 'fr' } }));
+  });
+  it('écrit au membre anglophone en anglais', async () => {
+    const d = delivery();
+    await deliverWelcome(account(), d, 'en');
+    expect(d.send.mock.calls[0]?.[2]).toMatchObject({ templateData: { name: 'Awa', locale: 'en' } });
   });
 });

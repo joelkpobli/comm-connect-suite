@@ -10,6 +10,8 @@ export const sendAccountWelcome = createServerFn({ method: 'POST' })
     const { deliverWelcome } = await import('../email-templates/welcome-delivery.server');
     const { sendTemplateEmail } = await import('../email-templates/send-email');
     try {
+      // The member's saved interface language decides the language of the message.
+      const { data: profile } = await context.supabase.from('profiles').select('ui_locale').eq('id', context.userId).maybeSingle();
       return await deliverWelcome(data.user, {
         send: sendTemplateEmail,
         mark: async (userId, outcome) => {
@@ -19,7 +21,7 @@ export const sendAccountWelcome = createServerFn({ method: 'POST' })
           });
           if (updateError) throw new Error('Welcome delivery status could not be saved');
         },
-      });
+      }, profile?.ui_locale === 'en' ? 'en' : 'fr');
     } catch {
       // A failed welcome must never block account access. A later visit can retry
       // with the same provider idempotency key; do not bypass suppression.

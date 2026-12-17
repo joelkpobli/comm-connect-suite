@@ -3,6 +3,10 @@ import { template as lowBalance } from './low-balance'
 import { template as welcome } from './welcome'
 import { template as swapLive } from './swap-live'
 import { template as liveStreaming } from './live-streaming'
+import { template as purchaseThanks } from './purchase-thanks'
+import { template as firstSteps } from './first-steps'
+import { template as feedbackStars } from './feedback-stars'
+import { template as featureWishes } from './feature-wishes'
 import type { ComponentType } from 'react'
 
 export interface TemplateEntry {
@@ -28,4 +32,8 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'welcome': welcome,
   'swap-live': swapLive,
   'live-streaming': liveStreaming,
+  'purchase-thanks': purchaseThanks,
+  'first-steps': firstSteps,
+  'feedback-stars': feedbackStars,
+  'feature-wishes': featureWishes,
 }

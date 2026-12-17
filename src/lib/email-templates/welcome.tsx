@@ -1,44 +1,50 @@
 import React from 'react'
-import { Body, Button, Container, Head, Heading, Html, Link, Preview, Text } from '@react-email/components'
+import { Button, Link, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { DASHBOARD_URL, DOWNLOAD_URL, EmailFrame, TELEGRAM_URL, emailLocale, styles } from './email-kit'
 
-interface Props { name?: string }
+interface Props { locale?: string; name?: string }
 
-const Email = ({ name }: Props) => (
-  <Html lang="fr" dir="ltr">
-    <Head />
-    <Preview>Votre compte Weechat est prêt : voici comment démarrer.</Preview>
-    <Body style={main}>
-      <Container style={container}>
-        <Text style={brand}>Weechat</Text>
-        <Heading style={heading}>Bienvenue sur Weechat</Heading>
-        <Text style={text}>{name?.trim() ? `Bonjour ${name.trim()},` : 'Bonjour,'}</Text>
-        <Text style={text}>Merci d’avoir créé votre compte. Voici les étapes pour prendre en main votre espace et le logiciel Windows.</Text>
-        <Text style={text}><strong>1. Consultez les démonstrations.</strong><br />Les vidéos de notre canal Telegram vous montrent le fonctionnement du logiciel avant de démarrer.</Text>
-        <Link href="https://t.me/weechat3" style={link}>Voir les démonstrations sur Telegram</Link>
-        <Text style={text}><strong>2. Installez le logiciel sur votre ordinateur Windows.</strong><br />La page de téléchargement contient le logiciel et les instructions d’installation.</Text>
-        <Button href="https://www.weechat.online/telecharger" style={button}>Télécharger Weechat pour Windows</Button>
-        <Text style={text}><strong>3. Retrouvez votre espace personnel.</strong><br />Connectez-vous avec le compte que vous venez de créer pour accéder à votre tableau de bord.</Text>
-        <Link href="https://www.weechat.online/tableau-de-bord" style={link}>Ouvrir mon tableau de bord</Link>
-        <Text style={text}>Besoin d’aide pour l’installation ou la configuration ? Contactez-nous directement sur WhatsApp.</Text>
-        <Link href="https://wa.me/2250504989523" style={link}>Écrire à l’équipe sur WhatsApp</Link>
-        <Text style={text}>À bientôt,<br />L’équipe Weechat</Text>
-      </Container>
-    </Body>
-  </Html>
-)
+const COPY = {
+  fr: {
+    subject: 'Bienvenue sur Weechat — vos premières étapes',
+    preview: 'Votre compte Weechat est prêt : voici comment démarrer.',
+    title: 'Bienvenue sur Weechat',
+    intro: 'Merci d’avoir créé votre compte. Voici les étapes pour prendre en main votre espace et le logiciel Windows.',
+    demoHead: '1. Consultez les démonstrations.', demoBody: 'Les vidéos de notre canal Telegram vous montrent le fonctionnement du logiciel avant de démarrer.', demoLink: 'Voir les démonstrations sur Telegram',
+    installHead: '2. Installez le logiciel sur votre ordinateur Windows.', installBody: 'La page de téléchargement contient le logiciel et les instructions d’installation.', installButton: 'Télécharger Weechat pour Windows',
+    spaceHead: '3. Retrouvez votre espace personnel.', spaceBody: 'Connectez-vous avec le compte que vous venez de créer pour accéder à votre tableau de bord.', spaceLink: 'Ouvrir mon tableau de bord',
+  },
+  en: {
+    subject: 'Welcome to Weechat — your first steps',
+    preview: 'Your Weechat account is ready: here is how to get started.',
+    title: 'Welcome to Weechat',
+    intro: 'Thank you for creating your account. Here are the steps to get to know your workspace and the Windows software.',
+    demoHead: '1. Watch the demonstrations.', demoBody: 'The videos on our Telegram channel show you how the software works before you start.', demoLink: 'Watch the demonstrations on Telegram',
+    installHead: '2. Install the software on your Windows computer.', installBody: 'The download page contains the software and the installation instructions.', installButton: 'Download Weechat for Windows',
+    spaceHead: '3. Find your personal workspace.', spaceBody: 'Sign in with the account you just created to open your dashboard.', spaceLink: 'Open my dashboard',
+  },
+} as const
+
+const Email = ({ locale, name }: Props) => {
+  const l = emailLocale(locale)
+  const c = COPY[l]
+  return (
+    <EmailFrame locale={l} preview={c.preview} title={c.title} name={name}>
+      <Text style={styles.text}>{c.intro}</Text>
+      <Text style={styles.text}><strong>{c.demoHead}</strong><br />{c.demoBody}</Text>
+      <Link href={TELEGRAM_URL} style={styles.link}>{c.demoLink}</Link>
+      <Text style={styles.text}><strong>{c.installHead}</strong><br />{c.installBody}</Text>
+      <Button href={DOWNLOAD_URL} style={styles.button}>{c.installButton}</Button>
+      <Text style={styles.text}><strong>{c.spaceHead}</strong><br />{c.spaceBody}</Text>
+      <Link href={DASHBOARD_URL} style={styles.link}>{c.spaceLink}</Link>
+    </EmailFrame>
+  )
+}
 
 export const template = {
   component: Email,
-  subject: 'Bienvenue sur Weechat — vos premières étapes',
+  subject: (d: Record<string, any>) => COPY[emailLocale(d['locale'])].subject,
   displayName: 'Bienvenue et démarrage',
-  previewData: { name: 'Awa' },
+  previewData: { locale: 'fr', name: 'Awa' },
 } satisfies TemplateEntry
-
-const main = { backgroundColor: '#ffffff', fontFamily: 'Inter, Segoe UI, Arial, sans-serif' }
-const container = { maxWidth: '560px', padding: '32px 24px', margin: '0 auto' }
-const brand = { color: '#070B12', fontSize: '22px', fontWeight: 700 }
-const heading = { color: '#070B12', fontSize: '24px', lineHeight: '32px' }
-const text = { color: '#334155', fontSize: '15px', lineHeight: '24px', margin: '20px 0' }
-const link = { color: '#087cae', textDecoration: 'underline', fontSize: '15px' }
-const button = { backgroundColor: '#19B5FE', color: '#070B12', borderRadius: '8px', padding: '13px 20px', fontSize: '15px', fontWeight: 700, textDecoration: 'none' }

@@ -7,6 +7,10 @@
 - [x] Bienvenue raccordé à la première connexion après confirmation (nouveaux comptes uniquement), destinataire vérifié et référence anti-doublon ; suppression respectée.
 - [ ] Bienvenue : publication et essai réel avec une nouvelle inscription à confirmer ; aucun envoi de test aux membres existants.
 - [x] Modèles découverte Swap Live et diffusion enregistrés pour aperçu dans Plus → E-mails, sans tarifs ni test gratuit.
+- [x] Modèles remerciement d’achat, encouragement, avis en étoiles et boîte à idées, en français et en anglais ; bienvenue envoyé dans la langue du membre.
+- [ ] Découverte Swap Live et diffusion : encore en français seulement.
+- [ ] Notes en étoiles et idées : les enregistrer aussi dans l’espace fondateur, en plus de WhatsApp (demandé le 17 déc.).
+- [ ] Envoi automatique (remerciement, encouragement, avis, idées) : non raccordé ; les réponses arrivent sur WhatsApp en attendant le choix du propriétaire.
 - [ ] Envoi des découvertes et relances : attend connexion au service marketing et accord sur les contacts/consentements avant tout transfert ou envoi.
 - [x] Modèles e-mails d’authentification (6 créés et rendus ; activation à la publication)
 - [ ] Finitions packs
