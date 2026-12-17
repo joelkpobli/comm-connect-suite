@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Activity, AlertTriangle, Ban, Bell, CreditCard, ExternalLink, Search, ShieldCheck, Trash2, Users, Wallet, Wrench } from 'lucide-react';
+import { Activity, AlertTriangle, Ban, Bell, CreditCard, ExternalLink, Search, ShieldCheck, Star, Trash2, Users, Wallet, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { amIFounder, founderAdjustBalance, founderDeleteUser, founderNotifyUser, founderProviderHealth, founderSetMaintenance, founderSetSuspended, getFounderOverview, listFounderUsers } from '@/lib/weechat/founder.functions';
 import { MAINTENANCE_MODULES, MODULE_LABELS, PROVIDER_BILLING_URLS, type MaintenanceModule } from '@/lib/weechat/founder-shared';
 import { listContactMessages } from '@/lib/weechat/contact.functions';
+import { listFeedback } from '@/lib/weechat/feedback.functions';
+import { TOPIC_LABELS } from '@/lib/weechat/feedback';
 import { maintenanceQuery } from './system-banners';
 import { PageTitle } from './shared';
 
@@ -28,12 +30,13 @@ export function FounderPage() {
     <PageTitle title="Espace Fondateur" subtitle="Ventes, utilisateurs, maintenance et santé des fournisseurs IA." />
     <ProviderAlerts />
     <Tabs defaultValue="overview">
-      <TabsList className="flex h-auto flex-wrap"><TabsTrigger value="overview"><Activity className="mr-1 size-4" />Vue d'ensemble</TabsTrigger><TabsTrigger value="users"><Users className="mr-1 size-4" />Utilisateurs</TabsTrigger><TabsTrigger value="maintenance"><Wrench className="mr-1 size-4" />Maintenance</TabsTrigger><TabsTrigger value="providers"><ShieldCheck className="mr-1 size-4" />Fournisseurs IA</TabsTrigger><TabsTrigger value="messages"><Bell className="mr-1 size-4" />Messages</TabsTrigger></TabsList>
+      <TabsList className="flex h-auto flex-wrap"><TabsTrigger value="overview"><Activity className="mr-1 size-4" />Vue d'ensemble</TabsTrigger><TabsTrigger value="users"><Users className="mr-1 size-4" />Utilisateurs</TabsTrigger><TabsTrigger value="maintenance"><Wrench className="mr-1 size-4" />Maintenance</TabsTrigger><TabsTrigger value="providers"><ShieldCheck className="mr-1 size-4" />Fournisseurs IA</TabsTrigger><TabsTrigger value="messages"><Bell className="mr-1 size-4" />Messages</TabsTrigger><TabsTrigger value="feedback"><Star className="mr-1 size-4" />Avis</TabsTrigger></TabsList>
       <TabsContent value="overview"><Overview /></TabsContent>
       <TabsContent value="users"><UsersPanel /></TabsContent>
       <TabsContent value="maintenance"><MaintenancePanel /></TabsContent>
       <TabsContent value="providers"><ProvidersPanel /></TabsContent>
       <TabsContent value="messages"><MessagesPanel /></TabsContent>
+      <TabsContent value="feedback"><FeedbackPanel /></TabsContent>
     </Tabs>
   </div>;
 }
@@ -163,4 +166,30 @@ function MessagesPanel() {
   if (isError) return <p className="text-destructive">Messages indisponibles : la table contact_messages n'est peut-être pas encore créée.</p>;
   if (!data?.length) return <p className="text-muted-foreground">Aucun message reçu pour l'instant.</p>;
   return <div className="space-y-3">{data.map(m => <div key={m.id} className={card}><div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground"><span><strong className="text-foreground">{m.name}</strong> · {m.contact} · {m.kind}</span><span>{new Date(m.created_at).toLocaleString('fr-FR')}</span></div><p className="mt-2 whitespace-pre-wrap">{m.message}</p></div>)}</div>;
+}
+
+const topicLabel = (topic: string) => (TOPIC_LABELS as Record<string, { fr: string } | undefined>)[topic]?.fr ?? topic;
+
+function FeedbackPanel() {
+  const list = useServerFn(listFeedback);
+  const { data, isLoading, isError } = useQuery({ queryKey: ['founder-feedback'], queryFn: () => list() });
+  if (isLoading) return <p className="text-muted-foreground">Chargement…</p>;
+  if (isError) return <p className="text-destructive">Avis indisponibles pour le moment.</p>;
+  if (!data?.length) return <p className="text-muted-foreground">Aucun avis reçu pour l'instant.</p>;
+  const ratings = data.filter(r => r.kind === 'rating' && r.rating !== null);
+  const ideas = data.filter(r => r.kind === 'idea');
+  const average = ratings.length ? ratings.reduce((sum, r) => sum + (r.rating ?? 0), 0) / ratings.length : null;
+  const wishes: Record<string, number> = {};
+  for (const i of ideas) wishes[i.topic] = (wishes[i.topic] ?? 0) + 1;
+  return <div className="space-y-4">
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className={card}><p className="text-sm text-muted-foreground">Note moyenne</p><p className="mt-1 text-2xl font-semibold">{average === null ? '—' : `${average.toFixed(1)} / 5`}</p><p className="text-sm text-muted-foreground">{ratings.length} note{ratings.length > 1 ? 's' : ''}</p></div>
+      <div className={card}><p className="text-sm text-muted-foreground">Idées les plus demandées</p>{ideas.length ? <ul className="mt-1 space-y-1 text-sm">{Object.entries(wishes).sort((a, b) => b[1] - a[1]).map(([topic, count]) => <li key={topic} className="flex justify-between gap-3"><span className="min-w-0 truncate">{topicLabel(topic)}</span><strong>{count}</strong></li>)}</ul> : <p className="mt-1 text-sm">Aucune idée reçue.</p>}</div>
+    </div>
+    <div className="space-y-3">{data.map(r => <div key={r.id} className={card}>
+      <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground"><span className="min-w-0 break-all"><strong className="text-foreground">{r.email || 'Membre'}</strong> · {r.kind === 'rating' ? `Note : ${topicLabel(r.topic)}` : `Idée : ${topicLabel(r.topic)}`}</span><span>{new Date(r.at).toLocaleString('fr-FR')}</span></div>
+      {r.rating !== null ? <p className="mt-2 text-amber-400" aria-label={`${r.rating} sur 5`}>{'★'.repeat(r.rating)}<span className="text-muted-foreground">{'★'.repeat(5 - r.rating)}</span></p> : null}
+      {r.comment ? <p className="mt-2 whitespace-pre-wrap">{r.comment}</p> : null}
+    </div>)}</div>
+  </div>;
 }

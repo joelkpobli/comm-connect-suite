@@ -17,7 +17,7 @@ const subject = (name: string, data: Record<string, unknown>) => {
 describe('E-mails aux membres', () => {
   it.each(NAMES)('%s ne parle ni de prix, ni de points, ni de test gratuit', (name) => {
     for (const locale of ['fr', 'en']) {
-      expect(html(name, { locale, name: 'Awa', packLabel: 'Pack Starter', feature: 'Swap Live' })).not.toMatch(/FCFA|points?\b|€|\$|gratuit|free trial|per second|par seconde/i);
+      expect(html(name, { locale, name: 'Awa', packLabel: 'Pack Starter', topic: 'swap-live' })).not.toMatch(/FCFA|points?\b|€|\$|gratuit|free trial|per second|par seconde/i);
     }
   });
   it.each(NAMES)('%s s’adapte à la langue du membre', (name) => {
@@ -25,9 +25,14 @@ describe('E-mails aux membres', () => {
     expect(html(name, { locale: 'fr', name: 'Awa' })).toContain('Bonjour Awa,');
     expect(subject(name, { locale: 'en' })).not.toBe(subject(name, { locale: 'fr' }));
   });
-  it('propose cinq étoiles, chacune avec sa note déjà écrite', () => {
-    const page = html('feedback-stars', { locale: 'fr', feature: 'Swap Live' });
-    for (const n of [1, 2, 3, 4, 5]) expect(page).toContain(encodeURIComponent(`ma note pour Swap Live : ${n}/5`));
+  it('propose cinq étoiles, chacune ouvrant la page d’avis avec sa note', () => {
+    const page = html('feedback-stars', { locale: 'en', topic: 'swap-live' });
+    for (const n of [1, 2, 3, 4, 5]) expect(page).toContain(`https://www.weechat.online/avis?sujet=swap-live&amp;note=${n}&amp;lang=en`);
+  });
+  it('propose chaque idée en un clic, plus WhatsApp', () => {
+    const page = html('feature-wishes', { locale: 'fr' });
+    for (const idea of ['avatars', 'decors', 'voix', 'directs', 'autre']) expect(page).toContain(`https://www.weechat.online/avis?idee=${idea}&amp;lang=fr`);
+    expect(page).toContain('https://wa.me/2250504989523');
   });
   it('envoie tous les liens d’aide vers le numéro WhatsApp de Weechat', () => {
     for (const name of NAMES) {

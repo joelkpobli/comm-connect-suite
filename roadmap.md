@@ -9,8 +9,9 @@
 - [x] Modèles découverte Swap Live et diffusion enregistrés pour aperçu dans Plus → E-mails, sans tarifs ni test gratuit.
 - [x] Modèles remerciement d’achat, encouragement, avis en étoiles et boîte à idées, en français et en anglais ; bienvenue envoyé dans la langue du membre.
 - [ ] Découverte Swap Live et diffusion : encore en français seulement.
-- [ ] Notes en étoiles et idées : les enregistrer aussi dans l’espace fondateur, en plus de WhatsApp (demandé le 17 déc.).
-- [ ] Envoi automatique (remerciement, encouragement, avis, idées) : non raccordé ; les réponses arrivent sur WhatsApp en attendant le choix du propriétaire.
+- [x] Notes en étoiles et idées : page /avis, enregistrement pour les membres connectés, onglet Avis de l’espace fondateur, WhatsApp en parallèle.
+- [ ] Avis : enregistrement réel à vérifier avec un compte connecté après publication.
+- [ ] Envoi automatique (remerciement, encouragement, avis, idées) : non raccordé ; attend un service d’envoi marketing.
 - [ ] Envoi des découvertes et relances : attend connexion au service marketing et accord sur les contacts/consentements avant tout transfert ou envoi.
 - [x] Modèles e-mails d’authentification (6 créés et rendus ; activation à la publication)
 - [ ] Finitions packs
