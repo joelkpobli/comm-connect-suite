@@ -4,7 +4,8 @@
 - [x] Partenaires pied de page (Grey, Wise, Volet en liens de parrainage)
 - [ ] Modèles e-mails transactionnels (reçu créé, envoi réel à vérifier)
 - [x] Modèle de bienvenue non promotionnel enregistré pour aperçu dans Plus → E-mails.
-- [ ] Envoi unique du bienvenue après confirmation du compte : déclenchement serveur et essai réel à raccorder.
+- [x] Bienvenue raccordé à la première connexion après confirmation (nouveaux comptes uniquement), destinataire vérifié et référence anti-doublon ; suppression respectée.
+- [ ] Bienvenue : publication et essai réel avec une nouvelle inscription à confirmer ; aucun envoi de test aux membres existants.
 - [ ] Découverte Swap Live et diffusion, puis relances : attend connexion au service marketing et accord sur les contacts/consentements avant tout transfert ou envoi.
 - [x] Modèles e-mails d’authentification (6 créés et rendus ; activation à la publication)
 - [ ] Finitions packs

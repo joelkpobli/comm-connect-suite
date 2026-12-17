@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { useServerFn } from '@tanstack/react-start';
+import { useMutation } from '@tanstack/react-query';
+import { sendAccountWelcome } from '@/lib/weechat/welcome.functions';
 
 export function useSessionUser() {
   const [user, setUser] = useState<User | null>(null);
+  const sendWelcome = useServerFn(sendAccountWelcome);
+  const { mutate } = useMutation({ mutationFn: () => sendWelcome(), retry: false });
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) mutate();
+  }, [userId, mutate]);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
