@@ -10,7 +10,7 @@ import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
 const SITE_NAME = "Weechat"
-const SENDER_DOMAIN = "notify.weechat.online"
+const SENDER_DOMAIN = "send.weechat.online"
 const ROOT_DOMAIN = "www.weechat.online"
 const FROM_DOMAIN = "weechat.online"
 const SITE_URL = `https://${ROOT_DOMAIN}`
