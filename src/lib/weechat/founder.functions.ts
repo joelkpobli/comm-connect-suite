@@ -1,4 +1,5 @@
 // Founder (admin) server functions. Every handler verifies the admin role through the caller's own session first.
+import { canRemind, CONFIRMATION_HELP_MARK, CONFIRMATION_PAGE } from './confirmation-reminder';
 import { palabraLevel } from './founder-shared';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
@@ -81,15 +82,19 @@ export const getFounderOverview = createServerFn({ method: 'GET' }).middleware([
 
 export const listFounderUsers = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = await admin(context);
-  const [users, credits, audio] = await Promise.all([
+  const [users, credits, audio, profiles] = await Promise.all([
     db.auth.admin.listUsers({ perPage: 1000 }),
     all<{ user_id: string; amount: number }>((a, b) => db.from('credit_transactions').select('user_id, amount').range(a, b)),
     all<{ user_id: string; seconds: number }>((a, b) => db.from('audio_time_transactions').select('user_id, seconds').range(a, b)),
+    all<{ id: string; display_name: string | null; ui_locale: string }>((a, b) => db.from('profiles').select('id, display_name, ui_locale').range(a, b)),
   ]);
   const bal = (rows: { user_id: string }[], f: (r: never) => number) => { const m: Record<string, number> = {}; for (const r of rows) m[r.user_id] = (m[r.user_id] ?? 0) + f(r as never); return m; };
   const p = bal(credits, (r: { amount: number }) => r.amount), a = bal(audio, (r: { seconds: number }) => r.seconds);
   return (users.data?.users ?? []).map((u) => ({
     id: u.id, email: u.email ?? '', createdAt: u.created_at, lastSignIn: u.last_sign_in_at ?? null,
+    name: profiles.find(p => p.id === u.id)?.display_name ?? (typeof u.user_metadata['display_name'] === 'string' ? u.user_metadata['display_name'].trim().slice(0, 80) : typeof u.user_metadata['full_name'] === 'string' ? u.user_metadata['full_name'].trim().slice(0, 80) : ''),
+    locale: (profiles.find(p => p.id === u.id)?.ui_locale ?? u.user_metadata['ui_locale']) === 'en' ? 'en' as const : 'fr' as const,
+    confirmationHelp: Boolean(u.app_metadata[CONFIRMATION_HELP_MARK]),
     confirmed: Boolean(u.email_confirmed_at), suspended: Boolean((u as { banned_until?: string | null }).banned_until && new Date((u as { banned_until?: string }).banned_until!) > new Date()),
     cameraLicense: (u.app_metadata as Record<string, unknown>)?.['camera_license'] === true,
     points: p[u.id] ?? 0, audioSeconds: a[u.id] ?? 0,
@@ -180,3 +185,37 @@ async function palabraHealth(key: string | undefined) {
     return { ...base, status: palabraLevel(min), httpStatus: r.status, ms: Date.now() - t, minutesLeft: Math.round(min) };
   } catch { return { ...base, status: 'error' as const, ms: Date.now() - t }; }
 }
+
+
+/** Recipient and account status are re-read server-side; only an admin can trigger this. */
+export const founderConfirmationAction = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ userId: z.string().uuid(), action: z.enum(['official', 'help']) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { data: account, error } = await db.auth.admin.getUserById(data.userId);
+    const user = account.user;
+    if (error || !user || !canRemind(user)) return { ok: false, error: 'Ce compte est confirmé, suspendu ou introuvable.' };
+    try {
+      if (data.action === 'official') {
+        const { error: resendError } = await db.auth.resend({ type: 'signup', email: user.email!, options: { emailRedirectTo: CONFIRMATION_PAGE } });
+        if (resendError) return { ok: false, error: resendError.status === 429 ? 'Limite d’envoi atteinte. Patientez avant de réessayer.' : 'Le renvoi n’a pas été accepté. Réessayez plus tard.' };
+        return { ok: true };
+      }
+      const { data: profile, error: profileError } = await db.from('profiles').select('display_name, ui_locale').eq('id', user.id).maybeSingle();
+      if (profileError) return { ok: false, error: 'Impossible de lire la langue du membre. Réessayez plus tard.' };
+      const rawName = profile?.display_name ?? user.user_metadata['display_name'] ?? user.user_metadata['full_name'];
+      const name = typeof rawName === 'string' ? rawName.trim().slice(0, 80) : '';
+      const locale = (profile?.ui_locale ?? user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr';
+      const { deliverConfirmationHelp } = await import('../email-templates/confirmation-delivery.server');
+      const { sendTemplateEmail } = await import('../email-templates/send-email');
+      return await deliverConfirmationHelp(user, name, locale, {
+        send: sendTemplateEmail,
+        mark: async outcome => {
+          const { error: markError } = await db.auth.admin.updateUserById(user.id, { app_metadata: { [CONFIRMATION_HELP_MARK]: outcome } });
+          if (markError) throw new Error('Cannot record reminder');
+        },
+      });
+    } catch {
+      return { ok: false, error: 'Envoi non confirmé. Consultez le suivi des e-mails avant de réessayer.' };
+    }
+  });

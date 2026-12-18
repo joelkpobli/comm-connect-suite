@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { amIFounder, founderAdjustBalance, founderDeleteUser, founderNotifyUser, founderProviderHealth, founderSetMaintenance, founderSetSuspended, getFounderOverview, listFounderUsers } from '@/lib/weechat/founder.functions';
+import { amIFounder, founderAdjustBalance, founderConfirmationAction, founderDeleteUser, founderNotifyUser, founderProviderHealth, founderSetMaintenance, founderSetSuspended, getFounderOverview, listFounderUsers } from '@/lib/weechat/founder.functions';
 import { MAINTENANCE_MODULES, MODULE_LABELS, PROVIDER_BILLING_URLS, type MaintenanceModule } from '@/lib/weechat/founder-shared';
 import { listContactMessages } from '@/lib/weechat/contact.functions';
 import { listFeedback } from '@/lib/weechat/feedback.functions';
+import { confirmationCopy } from '@/lib/weechat/confirmation-reminder';
 import { TOPIC_LABELS } from '@/lib/weechat/feedback';
 import { maintenanceQuery } from './system-banners';
 import { PageTitle } from './shared';
@@ -70,7 +71,7 @@ function UsersPanel() {
   return <div className="space-y-3">
     <div className="relative max-w-md"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="pl-9" placeholder="Rechercher par e-mail ou identifiant" value={q} onChange={e => setQ(e.target.value)} /></div>
     {isLoading ? <p className="text-muted-foreground">Chargement…</p> : <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full text-sm"><thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr><th className="p-3">E-mail</th><th className="p-3">Inscription</th><th className="p-3 text-right">Points</th><th className="p-3 text-right">Minutes</th><th className="p-3">Statut</th><th className="p-3" /></tr></thead><tbody>
-      {rows.map(u => <tr key={u.id} className="border-t border-border"><td className="p-3">{u.email}{u.cameraLicense && <span className="ml-2 rounded bg-primary/15 px-1.5 text-xs text-primary">Camera</span>}</td><td className="p-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString('fr-FR')}</td><td className="p-3 text-right">{u.points}</td><td className="p-3 text-right">{Math.floor(u.audioSeconds / 60)}</td><td className="p-3">{u.suspended ? <span className="text-destructive">Suspendu</span> : u.confirmed ? 'Actif' : 'E-mail non confirmé'}</td><td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => setSel(u)}>Gérer</Button></td></tr>)}
+      {rows.map(u => <tr key={u.id} className="border-t border-border"><td className="p-3">{u.email}{u.cameraLicense && <span className="ml-2 rounded bg-primary/15 px-1.5 text-xs text-primary">Camera</span>}</td><td className="p-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString('fr-FR')}</td><td className="p-3 text-right">{u.points}</td><td className="p-3 text-right">{Math.floor(u.audioSeconds / 60)}</td><td className="p-3">{u.suspended ? <span className="text-destructive">Suspendu</span> : u.confirmed ? 'Actif' : 'E-mail non confirmé'}</td><td className="p-3 text-right"><div className="flex flex-wrap justify-end gap-2">{!u.confirmed && !u.suspended && <Button size="sm" onClick={() => setSel(u)}>Relancer</Button>}<Button size="sm" variant="outline" onClick={() => setSel(u)}>Gérer</Button></div></td></tr>)}
       {!rows.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">Aucun utilisateur.</td></tr>}
     </tbody></table></div>}
     <Dialog open={Boolean(sel)} onOpenChange={o => !o && setSel(null)}><DialogContent className="max-h-[90vh] overflow-y-auto">{sel && <UserActions u={sel} onDone={() => setSel(null)} />}</DialogContent></Dialog>
@@ -88,6 +89,7 @@ function UserActions({ u, onDone }: { u: U; onDone: () => void }) {
   return <>
     <DialogHeader><DialogTitle>{u.email}</DialogTitle></DialogHeader>
     <p className="text-sm text-muted-foreground">{u.points} pts · {Math.floor(u.audioSeconds / 60)} min</p>
+    {!u.confirmed && !u.suspended && <ConfirmationActions u={u} />}
     <section className="space-y-2"><h4 className="flex items-center gap-2 font-medium"><Wallet className="size-4" />Recharge / retrait manuel</h4>
       <div className="flex gap-2"><select className={sel} value={wallet} onChange={e => setWallet(e.target.value as typeof wallet)}><option value="points">Points</option><option value="audio_minutes">Minutes audio</option></select><Input type="number" placeholder="ex. 500 ou -100" value={amount} onChange={e => setAmount(e.target.value)} /></div>
       <Input placeholder="Motif (ex. geste commercial)" value={reason} onChange={e => setReason(e.target.value)} />
@@ -192,4 +194,35 @@ function FeedbackPanel() {
       {r.comment ? <p className="mt-2 whitespace-pre-wrap">{r.comment}</p> : null}
     </div>)}</div>
   </div>;
+}
+
+
+export function ConfirmationActions({ u }: { u: Pick<U, 'id' | 'name' | 'locale' | 'confirmationHelp'> }) {
+  const send = useServerFn(founderConfirmationAction);
+  const qc = useQueryClient();
+  const [processed, setProcessed] = useState(u.confirmationHelp);
+  const copy = confirmationCopy(u.name, u.locale);
+  const mutation = useMutation({
+    mutationFn: (input: { data: { userId: string; action: 'official' | 'help' } }) => send(input),
+    onSuccess: (r, vars) => {
+      if (r.ok) {
+        toast.success(vars.data.action === 'official' ? 'Renvoi accepté. La réception reste à vérifier.' : 'Message d’aide accepté. La réception reste à vérifier.');
+        if (vars.data.action === 'help') setProcessed(true);
+        qc.invalidateQueries({ queryKey: ['founder-users'] });
+      } else toast.error(r.error ?? 'Envoi refusé.');
+    },
+    onError: () => toast.error('Envoi non confirmé. Réessayez plus tard.'),
+  });
+  return <section className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+    <h4 className="font-medium">Confirmation du compte</h4>
+    <p className="text-xs text-muted-foreground">Message en {u.locale === 'en' ? 'anglais' : 'français'}. L’aide personnalisée est envoyée une seule fois. Le renvoi officiel reste soumis aux limites d’envoi.</p>
+    <p className="text-sm font-medium">{copy.subject}</p>
+    <textarea aria-label="Message personnalisé" readOnly value={copy.text} className="min-h-48 w-full rounded-md border border-input bg-background p-3 text-sm" />
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={mutation.isPending} onClick={() => mutation.mutate({ data: { userId: u.id, action: 'official' } })}>Renvoyer l’e-mail officiel</Button>
+      <Button variant="outline" disabled={mutation.isPending || processed} onClick={() => mutation.mutate({ data: { userId: u.id, action: 'help' } })}>{processed ? 'Aide déjà traitée' : 'Envoyer le message d’aide'}</Button>
+      <Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(copy.text); toast.success('Message copié.'); } catch { toast.error('Copie impossible. Sélectionnez le texte ci-dessus.'); } }}>Copier le texte</Button>
+    </div>
+    {mutation.isPending && <p role="status" className="text-sm text-muted-foreground">Envoi en cours…</p>}
+  </section>;
 }

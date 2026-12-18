@@ -106,3 +106,7 @@
 ## Plein écran Swap Live (16 décembre)
 - [x] Bouton et double-clic pour agrandir uniquement l’avatar ; retour par Échap/clic ; images successives et absence de nouveau débit vérifiées sous écran simulé.
 - [ ] Livraison Windows et confirmation sur le PC : attend la compilation du nouvel installateur et le PC du propriétaire.
+
+## Relance des comptes non confirmés
+- [x] Actions manuelles : aperçu FR/EN, copier, renvoyer la confirmation officielle, aide personnalisée unique par compte ; statut recontrôlé et accès administrateur obligatoire.
+- [ ] Réception réelle : à vérifier après publication avec une relance choisie par le fondateur ; aucun membre contacté pendant les tests.

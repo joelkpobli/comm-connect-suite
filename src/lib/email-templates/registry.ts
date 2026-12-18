@@ -7,6 +7,7 @@ import { template as purchaseThanks } from './purchase-thanks'
 import { template as firstSteps } from './first-steps'
 import { template as feedbackStars } from './feedback-stars'
 import { template as featureWishes } from './feature-wishes'
+import { template as confirmationHelp } from './confirmation-help'
 import type { ComponentType } from 'react'
 
 export interface TemplateEntry {
@@ -30,6 +31,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'payment-receipt': paymentReceipt,
   'low-balance': lowBalance,
   'welcome': welcome,
+  'confirmation-help': confirmationHelp,
   'swap-live': swapLive,
   'live-streaming': liveStreaming,
   'purchase-thanks': purchaseThanks,
