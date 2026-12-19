@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Brand, Notice } from './shared';
 import { useDemo } from './provider';
 import { authCopy } from '@/lib/weechat/auth-copy';
+import { suggestEmailCorrection } from '@/lib/weechat/email-suggestion';
 
 type Mode = 'login' | 'signup' | 'reset' | 'update';
 
@@ -35,6 +36,8 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [visible, setVisible] = useState(false); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
   const [resendNotice, setResendNotice] = useState(''); const [resendOk, setResendOk] = useState(false); const [resendBusy, setResendBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
+  const [reviewedEmail, setReviewedEmail] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -57,6 +60,10 @@ export function AuthPage({ mode }: { mode: Mode }) {
     e.preventDefault(); setNotice('');
     const form = e.currentTarget; const data = new FormData(form);
     const email = String(data.get('email') ?? '').trim(); const password = String(data.get('password') ?? '');
+    if (mode === 'signup' && reviewedEmail !== email) {
+      const suggestion = suggestEmailCorrection(email);
+      if (suggestion) { setEmailSuggestion(suggestion); return; }
+    }
     if ((mode === 'signup' || mode === 'update') && password !== data.get('confirm')) { setNotice(tr('Les mots de passe ne correspondent pas.')); return; }
     setBusy(true);
     try {
@@ -73,6 +80,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           return;
         }
         form.reset();
+        setEmailSuggestion(null); setReviewedEmail(null);
         setNotice(tr('Compte créé. Ouvrez le lien envoyé par e-mail pour confirmer votre adresse, puis connectez-vous.'));
       } else if (mode === 'reset') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reinitialisation` });
@@ -117,7 +125,22 @@ export function AuthPage({ mode }: { mode: Mode }) {
     {mode === 'signup' && <><button type="button" className="google-btn" disabled={busy} onClick={signInWithGoogle}><GoogleLogo /><span>{tr('S’inscrire avec Google')}</span></button><div className="auth-divider"><span>{tr('OU')}</span></div></>}
     <form ref={formRef} onSubmit={submit}>
       {mode === 'signup' && <label className="field"><span>{t('name')}</span><div className="input-icon"><UserRound /><Input name="name" placeholder="Jean Dupont" required maxLength={80} autoComplete="name" /></div></label>}
-      {withEmail && <label className="field"><span>{t('email')}</span><div className="input-icon"><Mail /><Input name="email" type="email" placeholder="vous@exemple.com" required maxLength={255} autoComplete="email" /></div></label>}
+      {withEmail && <label className="field"><span>{t('email')}</span><div className="input-icon"><Mail /><Input name="email" type="email" placeholder="vous@exemple.com" required maxLength={255} autoComplete="email" aria-describedby={mode === 'signup' && emailSuggestion ? 'email-suggestion' : undefined} onChange={() => { setEmailSuggestion(null); setReviewedEmail(null); }} onBlur={e => { if (mode === 'signup' && reviewedEmail !== e.currentTarget.value.trim()) setEmailSuggestion(suggestEmailCorrection(e.currentTarget.value)); }} /></div></label>}
+      {mode === 'signup' && emailSuggestion && <div id="email-suggestion" className="mb-4 rounded-lg border border-border bg-muted/40 p-3 text-sm" role="status" aria-live="polite">
+        <p className="break-all">{tr('Vouliez-vous dire')} <strong>{emailSuggestion}</strong> ?</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            const input = formRef.current?.elements.namedItem('email');
+            if (input instanceof HTMLInputElement) { input.value = emailSuggestion; input.focus(); }
+            setEmailSuggestion(null); setReviewedEmail(null);
+          }}>{tr('Utiliser cette adresse')}</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => {
+            const input = formRef.current?.elements.namedItem('email');
+            if (input instanceof HTMLInputElement) setReviewedEmail(input.value.trim());
+            setEmailSuggestion(null);
+          }}>{tr('Garder mon adresse')}</Button>
+        </div>
+      </div>}
       {withPassword && <><label className="field"><span>{t('password')}</span><div className="input-icon"><LockKeyhole /><Input name="password" type={visible ? 'text' : 'password'} placeholder={tr('Votre mot de passe')} required minLength={mode === 'login' ? 1 : 8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /><Button type="button" variant="ghost" size="icon" aria-label={visible ? tr('Masquer le mot de passe') : tr('Afficher le mot de passe')} onClick={() => setVisible(v => !v)}>{visible ? <EyeOff /> : <Eye />}</Button></div></label>
         {(mode === 'signup' || mode === 'update') && <label className="field"><span>{t('confirm')}</span><div className="input-icon"><LockKeyhole /><Input name="confirm" type={visible ? 'text' : 'password'} placeholder={tr('Confirmez votre mot de passe')} required minLength={8} autoComplete="new-password" /></div></label>}</>}
       {mode === 'login' && <div className="auth-options"><span /><Link to="/recuperation">{t('forgot')}</Link></div>}

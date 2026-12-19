@@ -42,4 +42,33 @@ describe('Signup session handling', () => {
     await screen.findByText('Trop de tentatives. Réessayez dans quelques minutes.');
     expect(navigate).not.toHaveBeenCalled();
   });
+  it('asks before sending a known typo and sends the correction only when accepted', async () => {
+    signUp.mockResolvedValue({ data: { session: null }, error: null });
+    render(<DemoProvider><AuthPage mode="signup" /></DemoProvider>);
+    const email = screen.getByLabelText('Adresse e-mail');
+    fireEvent.change(email, { target: { value: 'Jean+test@gamil.com' } });
+    const form = email.closest('form')!;
+    fireEvent.submit(form);
+    expect(signUp).not.toHaveBeenCalled();
+    expect(email).toHaveValue('Jean+test@gamil.com');
+    fireEvent.click(screen.getByRole('button', { name: /^Utiliser cette adresse$/ }));
+    expect(email).toHaveValue('Jean+test@gmail.com');
+    expect(signUp).not.toHaveBeenCalled();
+    fireEvent.submit(form);
+    await waitFor(() => expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ email: 'Jean+test@gmail.com' })));
+  });
+  it('lets the user keep their original address and reviews it again after edits', async () => {
+    signUp.mockResolvedValue({ data: { session: null }, error: null });
+    render(<DemoProvider><AuthPage mode="signup" /></DemoProvider>);
+    const email = screen.getByLabelText('Adresse e-mail');
+    fireEvent.change(email, { target: { value: 'jean@gamil.com' } });
+    fireEvent.blur(email);
+    fireEvent.click(screen.getByRole('button', { name: /^Garder mon adresse$/ }));
+    fireEvent.submit(email.closest('form')!);
+    await waitFor(() => expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ email: 'jean@gamil.com' })));
+    fireEvent.change(email, { target: { value: 'autre@gamil.com' } });
+    fireEvent.submit(email.closest('form')!);
+    expect(signUp).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('autre@gmail.com')).toBeInTheDocument();
+  });
 });
