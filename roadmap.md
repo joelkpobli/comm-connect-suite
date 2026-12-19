@@ -110,3 +110,9 @@
 ## Relance des comptes non confirmés
 - [x] Actions manuelles : aperçu FR/EN, copier, renvoyer la confirmation officielle, aide personnalisée unique par compte ; statut recontrôlé et accès administrateur obligatoire.
 - [ ] Réception réelle : à vérifier après publication avec une relance choisie par le fondateur ; aucun membre contacté pendant les tests.
+
+## Test Facebook et Instagram (19 décembre)
+- [x] Déclaration de catégorie spéciale : aucune, réponse explicite du propriétaire.
+- [x] Vidéo paysage conservée et déclinaison verticale montée, contrôlées et transférées à Meta.
+- [ ] Création en pause : attend validation des deux vidéos et du texte publicitaire.
+- [ ] Lancement : attend aperçu validé, budget/schedule acceptés par Meta et approbation distincte ; aucune dépense déclenchée.
