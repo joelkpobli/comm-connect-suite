@@ -13,3 +13,7 @@ export function whatsappLink(locale: 'fr' | 'en' = 'fr'): string {
   const message = PREFILL[locale] ?? PREFILL.fr;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
+
+// Chaînes officielles où sont publiées les démonstrations vidéo (liens fournis par le propriétaire).
+export const WHATSAPP_CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEmcYL29757RyrI4V0o';
+export const TELEGRAM_CHANNEL_URL = 'https://t.me/weechat3';
