@@ -66,8 +66,12 @@ export function AuthPage({ mode }: { mode: Mode }) {
         navigate({ to: '/tableau-de-bord' });
       } else if (mode === 'signup') {
         const name = String(data.get('name') ?? '').trim().slice(0, 80);
-        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { display_name: name, ui_locale: locale } } });
+        const { data: signup, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { display_name: name, ui_locale: locale } } });
         if (error) { setNotice(authError(error.message, locale)); return; }
+        if (signup.session) {
+          navigate({ to: '/tableau-de-bord', replace: true });
+          return;
+        }
         form.reset();
         setNotice(tr('Compte créé. Ouvrez le lien envoyé par e-mail pour confirmer votre adresse, puis connectez-vous.'));
       } else if (mode === 'reset') {
@@ -110,6 +114,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const cta = mode === 'login' ? t('login') : mode === 'signup' ? t('create') : mode === 'reset' ? t('send') : tr('Enregistrer');
 
   return <section className="auth-page"><div className="auth-story"><Brand /><span className="eyebrow">{tr('CHAQUE CONVERSATION EST UN DÉPART.')}</span><h2>{tr('Moins de barrières.')}<br /><span>{tr('Plus de connexions.')}</span></h2><p>{tr('Votre monde ne s’arrête pas à votre langue.')}</p><div className="auth-globe"><Globe2 strokeWidth={.5} /><span>FR</span><span>EN</span><span>ES</span></div></div><div className="auth-form-wrap"><div className="auth-form"><span className="auth-symbol">{mode === 'reset' || mode === 'update' ? <LockKeyhole /> : <AudioIcon />}</span><h1>{title}</h1><p className="auth-subtitle">{sub}</p>
+    {mode === 'signup' && <><button type="button" className="google-btn" disabled={busy} onClick={signInWithGoogle}><GoogleLogo /><span>{tr('S’inscrire avec Google')}</span></button><div className="auth-divider"><span>{tr('OU')}</span></div></>}
     <form ref={formRef} onSubmit={submit}>
       {mode === 'signup' && <label className="field"><span>{t('name')}</span><div className="input-icon"><UserRound /><Input name="name" placeholder="Jean Dupont" required maxLength={80} autoComplete="name" /></div></label>}
       {withEmail && <label className="field"><span>{t('email')}</span><div className="input-icon"><Mail /><Input name="email" type="email" placeholder="vous@exemple.com" required maxLength={255} autoComplete="email" /></div></label>}
@@ -118,7 +123,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
       {mode === 'login' && <div className="auth-options"><span /><Link to="/recuperation">{t('forgot')}</Link></div>}
       <Button className="w-full" size="lg" type="submit" disabled={busy}>{busy ? tr('Patientez…') : cta}<ArrowRight /></Button>
     </form>
-    {(mode === 'login' || mode === 'signup') && <><div className="auth-divider"><span>{tr('OU')}</span></div><button type="button" className="google-btn" disabled={busy} onClick={signInWithGoogle}><GoogleLogo /><span>{mode === 'login' ? tr('Se connecter avec Google') : tr('S’inscrire avec Google')}</span></button></>}
+    {mode === 'login' && <><div className="auth-divider"><span>{tr('OU')}</span></div><button type="button" className="google-btn" disabled={busy} onClick={signInWithGoogle}><GoogleLogo /><span>{tr('Se connecter avec Google')}</span></button></>}
     {notice && <Notice>{notice}</Notice>}
     {mode === 'login' && <div className="auth-resend"><div className="auth-resend-side"><Button type="button" variant="outline" size="sm" disabled={resendBusy || cooldown > 0} onClick={resendConfirmation}><Mail size={14} />{resendBusy ? t('resendSending') : cooldown > 0 ? t('resendWait').replace('{s}', String(cooldown)) : t('resendConfirm')}</Button>{cooldown > 0 && <span className="auth-resend-timer" aria-hidden="true"><i style={{ width: `${(cooldown / RESEND_COOLDOWN_SECONDS) * 100}%` }} /></span>}</div>{resendNotice && <small data-ok={resendOk ? 'true' : 'false'}>{resendNotice}</small>}</div>}
     <div className="auth-divider"><span>WEECHAT</span></div>

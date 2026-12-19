@@ -108,6 +108,8 @@
 - [ ] Livraison Windows et confirmation sur le PC : attend la compilation du nouvel installateur et le PC du propriétaire.
 
 ## Relance des comptes non confirmés
+ - [x] Google prioritaire à l'inscription ; accès au tableau de bord uniquement si Supabase renvoie une session réelle (tests simulés).
+ - [ ] Accès immédiat par e-mail : attend la désactivation de « Confirm email » par le propriétaire dans Supabase, puis une inscription réelle ; aucun compte existant confirmé artificiellement.
 - [x] Actions manuelles : aperçu FR/EN, copier, renvoyer la confirmation officielle, aide personnalisée unique par compte ; statut recontrôlé et accès administrateur obligatoire.
 - [ ] Réception réelle : à vérifier après publication avec une relance choisie par le fondateur ; aucun membre contacté pendant les tests.
 

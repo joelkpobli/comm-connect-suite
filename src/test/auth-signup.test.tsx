@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { signUp, navigate, oauth } = vi.hoisted(() => ({ signUp: vi.fn(), navigate: vi.fn(), oauth: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { auth: { signUp, signInWithOAuth: oauth, onAuthStateChange: vi.fn() } },
+}));
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { children?: ReactNode }) => <a>{children}</a>,
+  useNavigate: () => navigate,
+}));
+import { AuthPage } from '@/components/weechat/auth';
+import { DemoProvider } from '@/components/weechat/provider';
+
+function submitSignup() {
+  render(<DemoProvider><AuthPage mode="signup" /></DemoProvider>);
+  fireEvent.change(screen.getByPlaceholderText('Jean Dupont'), { target: { value: 'Jean' } });
+  fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'jean@example.com' } });
+  fireEvent.change(screen.getByPlaceholderText('Votre mot de passe'), { target: { value: 'Secure-password-123' } });
+  fireEvent.change(screen.getByPlaceholderText('Confirmez votre mot de passe'), { target: { value: 'Secure-password-123' } });
+  fireEvent.submit(screen.getByPlaceholderText('Jean Dupont').closest('form')!);
+}
+
+describe('Signup session handling', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+  it('opens the dashboard immediately when signup returns an authenticated session', async () => {
+    signUp.mockResolvedValue({ data: { session: { access_token: 'test-only' } }, error: null });
+    submitSignup();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/tableau-de-bord', replace: true }));
+    expect(screen.queryByText(/Compte créé\. Ouvrez/)).not.toBeInTheDocument();
+  });
+  it('does not claim login when confirmation is still required', async () => {
+    signUp.mockResolvedValue({ data: { session: null }, error: null });
+    submitSignup();
+    await screen.findByText('Compte créé. Ouvrez le lien envoyé par e-mail pour confirmer votre adresse, puis connectez-vous.');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+  it('keeps a failed signup on the form', async () => {
+    signUp.mockResolvedValue({ data: { session: null }, error: { message: 'rate limit' } });
+    submitSignup();
+    await screen.findByText('Trop de tentatives. Réessayez dans quelques minutes.');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
