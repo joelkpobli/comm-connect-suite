@@ -116,3 +116,9 @@
 - [x] Vidéo paysage conservée et déclinaison verticale montée, contrôlées et transférées à Meta.
 - [ ] Création en pause : attend validation des deux vidéos et du texte publicitaire.
 - [ ] Lancement : attend aperçu validé, budget/schedule acceptés par Meta et approbation distincte ; aucune dépense déclenchée.
+
+## Thèmes (19 décembre)
+- [x] Sélecteur trois palettes sur site et logiciel Windows, sans modifier les médias ou appels.
+- [x] Contrastes et menu clavier du site vérifiés à 375 / 502 / 1280 px ; changement des couleurs Tk testé sans appel.
+- [ ] Vérifier la fenêtre Windows complète et le thème pendant un appel sur PC : attend nouvel installateur.
+- [ ] Livraison Windows : attend nouvel installateur et validation sur PC.

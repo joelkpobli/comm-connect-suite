@@ -54,6 +54,22 @@ FONT = "Segoe UI"
 SUCCESS = "#6ed7a6"
 GOLD = "#ffb020"
 LOCKED = "#b8630a"
+# Only interface colours change; frames, media devices and paid sessions are untouched.
+THEMES = {
+    "Or & Ambre": ("#070B12", "#101C2E", "#FFFFFF", "#AABBD0", "#FFB020"),
+    "Bleu Cobalt Pro": ("#060D17", "#0E1A2B", "#FFFFFF", "#A0B2C6", "#38BDF8"),
+    "Émeraude Studio": ("#080E0D", "#0F1D1A", "#FFFFFF", "#A3C2BB", "#22C55E"),
+}
+BASE_COLORS = (BG, PANEL, FG, MUTED, ACCENT, GOLD)
+BG, PANEL, FG, MUTED, ACCENT = THEMES["Or & Ambre"]
+GOLD = ACCENT
+
+
+def theme_color(value):
+    targets = (BG, PANEL, FG, MUTED, ACCENT, GOLD)
+    return dict(zip(BASE_COLORS, targets)).get(value, value)
+
+
 LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
 FRAMING_LIVE = ["Image entière (bords flous)", "Plein cadre (sans bords)"]
@@ -75,13 +91,14 @@ def screen_size(width, height):
 
 
 def btn(parent, text, cmd, **kw):
-    return tk.Button(parent, text=text, command=cmd, bg=kw.pop("bg", ACCENT), fg="white", relief="flat",
-                     activebackground="#4a80ff", activeforeground="white", cursor="hand2",
+    background = theme_color(kw.pop("bg", ACCENT))
+    return tk.Button(parent, text=text, command=cmd, bg=background, fg=BG if background == ACCENT else FG, relief="flat",
+                     activebackground=ACCENT, activeforeground=BG, cursor="hand2",
                      font=(FONT, 10, "bold"), padx=kw.pop("padx", 14), pady=kw.pop("pady", 7), bd=0, **kw)
 
 
 def lbl(parent, text="", fg=FG, size=10, bold=False, bg=PANEL, **kw):
-    return tk.Label(parent, text=text, bg=bg, fg=fg, font=(FONT, size, "bold" if bold else "normal"), **kw)
+    return tk.Label(parent, text=text, bg=theme_color(bg), fg=theme_color(fg), font=(FONT, size, "bold" if bold else "normal"), **kw)
 
 
 class Subtitles:
@@ -136,6 +153,45 @@ class Subtitles:
 
 
 class App:
+    def change_theme(self):
+        global BG, PANEL, FG, MUTED, ACCENT, GOLD
+        previous = (BG, PANEL, FG, MUTED, ACCENT, GOLD)
+        BG, PANEL, FG, MUTED, ACCENT = THEMES[self.theme_choice.get()]
+        GOLD = ACCENT
+        mapping = dict(zip(previous, (BG, PANEL, FG, MUTED, ACCENT, GOLD)))
+
+        def recolor(widget):
+            try:
+                old_bg = str(widget.cget("background"))
+            except tk.TclError:
+                old_bg = ""
+            for option in ("background", "foreground", "activebackground", "activeforeground", "highlightbackground", "selectbackground", "selectforeground"):
+                try:
+                    value = str(widget.cget(option))
+                    if value in mapping:
+                        widget.configure(**{option: mapping[value]})
+                except tk.TclError:
+                    pass
+            if old_bg == previous[4]:
+                try:
+                    widget.configure(foreground=BG, activeforeground=BG)
+                except tk.TclError:
+                    pass
+            for child in widget.winfo_children():
+                recolor(child)
+
+        recolor(self.root)
+        st = ttk.Style(self.root)
+        st.configure("TNotebook", background=PANEL)
+        st.configure("TNotebook.Tab", background=BG, foreground=MUTED)
+        st.map("TNotebook.Tab", background=[("selected", ACCENT)], foreground=[("selected", BG)])
+        st.configure("TCombobox", fieldbackground=PANEL, background=PANEL, foreground=FG, arrowcolor=FG)
+        st.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", FG)], selectbackground=[("readonly", PANEL)], selectforeground=[("readonly", FG)])
+        self.root.option_add("*TCombobox*Listbox.background", PANEL)
+        self.root.option_add("*TCombobox*Listbox.foreground", FG)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", BG)
+
     def __init__(self, root):
         self.root = root
         self.stop = threading.Event()
@@ -186,13 +242,19 @@ class App:
         st.theme_use("clam")
         st.configure("TNotebook", background=PANEL, borderwidth=0)
         st.configure("TNotebook.Tab", background=BG, foreground=MUTED, padding=(14, 8), font=(FONT, 10, "bold"))
-        st.map("TNotebook.Tab", background=[("selected", ACCENT)], foreground=[("selected", "white")])
+        st.map("TNotebook.Tab", background=[("selected", ACCENT)], foreground=[("selected", BG)])
 
         # En-tête : logo + compte
         head = tk.Frame(root, bg=BG)
         head.pack(fill="x", padx=18, pady=(12, 6))
-        tk.Label(head, text="W", bg=ACCENT, fg="white", font=(FONT, 16, "bold"), width=2).pack(side="left")
+        tk.Label(head, text="W", bg=ACCENT, fg=BG, font=(FONT, 16, "bold"), width=2).pack(side="left")
         tk.Label(head, text="  Weechat", bg=BG, fg=FG, font=(FONT, 18, "bold")).pack(side="left")
+        self.theme_choice = ttk.Combobox(head, values=list(THEMES), width=20, state="readonly")
+        self.theme_choice.set("Or & Ambre")
+        self.theme_choice.pack(side="right", padx=(12, 0))
+        self.theme_choice.bind("<<ComboboxSelected>>", lambda e: self.change_theme())
+        self.change_theme()
+        lbl(head, "Thème", bg=BG).pack(side="right")
         self.account = tk.Frame(head, bg=BG)
         self.account.pack(side="left", fill="x", expand=True, padx=(20, 0))
 
@@ -645,7 +707,7 @@ class App:
         stop = self.new_session()
         self.previewing = False
         self.streaming = len(targets)
-        self.stream_btn.config(text="Arrêter le direct", bg=LOCKED)
+        self.stream_btn.config(text="Arrêter le direct", bg=LOCKED, fg=FG)
         quality, portrait = self.stream_quality.get(), self.stream_format.current() == 1
         secrets = [d["key"] for d in chosen]
 
@@ -672,7 +734,7 @@ class App:
             finally:
                 stop.set()
                 self.streaming = 0
-                self.root.after(0, lambda: self.stream_btn.config(text="Démarrer le direct", bg=OK))
+                self.root.after(0, lambda: self.stream_btn.config(text="Démarrer le direct", bg=OK, fg=FG))
         threading.Thread(target=guard, daemon=True).start()
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()
@@ -726,7 +788,7 @@ class App:
         else:
             self.stop_mirror()
         for key, button in self.nav_buttons.items():
-            button.config(bg=ACCENT if key == page else PANEL)
+            button.config(bg=ACCENT if key == page else PANEL, fg=BG if key == page else FG)
         self.btn.config(text="Démarrer avec la voix" if page == "voice" else "Démarrer le Swap Live")
         self.update_video_preview()
         self.update_license()
@@ -969,9 +1031,9 @@ class App:
         if not self.license_btn.winfo_manager():
             self.license_btn.pack(anchor="w", padx=12, pady=(2, 4), before=self.camera_hint)
         if self.session and self.license:
-            self.license_btn.config(text="✔ Weechat Camera activée à vie", bg=OK)
+            self.license_btn.config(text="✔ Weechat Camera activée à vie", bg=OK, fg=FG)
         else:
-            self.license_btn.config(text="Activer Weechat Camera · 10 000 FCFA à vie", bg=LOCKED)
+            self.license_btn.config(text="Activer Weechat Camera · 10 000 FCFA à vie", bg=LOCKED, fg=FG)
         if not self.busy():
             state = "normal" if self.session and self.license else "disabled"
             self.btn.config(state=state)
