@@ -125,7 +125,8 @@
 
 ## Profil et langues (19 décembre)
 - [x] Accès propriétaire au profil et stockage privé des photos ajoutés.
-- [ ] Drapeaux et menu du profil ; choix d’avatar/photo enregistré et partagé dans le SaaS.
-- [ ] Nom et photo partagés avec Windows à la connexion et à l’actualisation.
-- [ ] Tests automatiques et contrôle visuel ; validation connectée réelle si session disponible.
+- [x] Drapeaux et menu du profil ; choix d’avatar/photo enregistré dans le SaaS (actions testées automatiquement).
+- [x] Nom et photo reliés au profil propriétaire dans Windows à la connexion et à l’actualisation ; lecture testée, affichage du nom/avatar testé en fenêtre simulée.
+- [x] 14 tests web et 3 tests Windows passés ; drapeaux/menu contrôlés à 375 / 768 / 1280 px dans les trois thèmes, compilation OK.
+- [ ] Enregistrement et synchronisation réels avec compte connecté, photo dans la fenêtre Windows complète : session externe indisponible ici ; attend publication, installateur et PC du propriétaire.
 - [ ] Publication et livraison Windows : attend décision du propriétaire et nouvel installateur.

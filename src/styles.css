@@ -525,7 +525,7 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 @media(max-width:640px) { .public-header>nav:last-child { gap:7px; } .public-header .theme-trigger { width:34px; height:36px; } .workspace-header>.flex { gap:7px; flex-wrap:wrap; justify-content:flex-end; } }
 
 /* Account identity stays separate from live-call avatars. */
-.language-flag { width:20px; height:15px; flex-shrink:0; border-radius:2px; box-shadow:0 0 0 1px var(--border); }
+.fi.language-flag { width:20px; height:15px; flex-shrink:0; border-radius:2px; box-shadow:0 0 0 1px var(--border); }
 .language-trigger { display:flex; align-items:center; gap:7px; color:var(--foreground); flex-shrink:0; }
 .profile-trigger { flex-shrink:0; border-radius:50%; }
 .profile-menu { width:240px; max-width:calc(100vw - 24px); }
@@ -543,3 +543,5 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 .sidebar-profile>div { min-width:0; overflow:hidden; }
 .sidebar-profile strong,.sidebar-profile small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media(max-width:600px) { .profile-avatar-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .workspace-header>.flex { gap:6px; } .language-trigger { padding:5px; } }
+
+@media(max-width:390px) { .public-header { column-gap:8px; } .public-header>.brand { font-size:18px; gap:6px; } .public-header>.brand .brand-mark { width:24px; } .public-header>nav:last-child { gap:4px; } }

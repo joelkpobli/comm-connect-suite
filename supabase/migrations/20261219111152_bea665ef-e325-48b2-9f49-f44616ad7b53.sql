@@ -1,0 +1,1 @@
+GRANT UPDATE (avatar_choice, avatar_path) ON public.profiles TO authenticated;
