@@ -61,6 +61,43 @@ def sign_in(email, password):
     return s
 
 
+def profile(session):
+    """Profil propriétaire commun au site ; aucun avatar d'appel n'est modifié."""
+    owner = session.get("user", {}).get("id")
+    if not owner:
+        raise AuthError("Reconnectez-vous pour charger votre profil.")
+    token = session["access_token"]
+    rows = _req("/rest/v1/profiles?id=eq." + owner +
+                "&select=display_name,avatar_choice,avatar_path&limit=1", token=token)
+    if not rows:
+        raise AuthError("Profil indisponible.")
+    row = rows[0]
+    result = {"name": row.get("display_name") or session.get("user", {}).get("email", ""),
+              "choice": row.get("avatar_choice") or "initials", "photo": None}
+    path = row.get("avatar_path")
+    if result["choice"] == "photo" and path and path.startswith(owner + "/"):
+        try:
+            import urllib.parse
+            signed = _req("/storage/v1/object/sign/profile-photos/" + urllib.parse.quote(path, safe="/"),
+                          {"expiresIn": 60}, token=token)
+            relative = signed.get("signedURL", "")
+            if not relative.startswith("/object/sign/profile-photos/" + owner + "/"):
+                return result
+            # A private signed URL is used only here, never logged or persisted.
+            with urllib.request.urlopen(URL + "/storage/v1" + relative, timeout=10) as response:
+                raw = response.read(2 * 1024 * 1024 + 1)
+                if len(raw) <= 2 * 1024 * 1024:
+                    result["photo"] = raw
+        except (AuthError, urllib.error.URLError, OSError, ValueError, TypeError):
+            pass  # Identity stays usable when the optional photo cannot be loaded.
+    return result
+
+
+def profile_symbol(name, choice):
+    symbols = {"orbit": "◎", "spark": "✦", "leaf": "♧", "wave": "≋"}
+    return symbols.get(choice) or "".join(p[0].upper() for p in name.split()[:2]) or "W"
+
+
 GOOGLE_PORT = 53682
 GOOGLE_REDIRECT = f"http://127.0.0.1:{GOOGLE_PORT}/callback"
 

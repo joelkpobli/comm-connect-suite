@@ -523,3 +523,23 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 .lp { --lp-glow:color-mix(in srgb,var(--primary) 70%,transparent); }
 .lp-beam:before { background:linear-gradient(0deg,color-mix(in srgb,var(--primary) 25%,transparent),transparent); }
 @media(max-width:640px) { .public-header>nav:last-child { gap:7px; } .public-header .theme-trigger { width:34px; height:36px; } .workspace-header>.flex { gap:7px; flex-wrap:wrap; justify-content:flex-end; } }
+
+/* Account identity stays separate from live-call avatars. */
+.language-flag { width:20px; height:15px; flex-shrink:0; border-radius:2px; box-shadow:0 0 0 1px var(--border); }
+.language-trigger { display:flex; align-items:center; gap:7px; color:var(--foreground); flex-shrink:0; }
+.profile-trigger { flex-shrink:0; border-radius:50%; }
+.profile-menu { width:240px; max-width:calc(100vw - 24px); }
+.profile-avatar-fallback { background:var(--secondary); color:var(--primary); }
+.profile-choices { border:0; min-width:0; padding:0; margin:0 0 24px; }
+.profile-choices legend { font-size:14px; margin-bottom:12px; }
+.profile-avatar-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.profile-avatar-grid button { height:auto; padding:12px 6px; display:flex; flex-direction:column; gap:8px; font-size:12px; }
+.profile-avatar-grid button[aria-pressed=true] { border-color:var(--primary); background:var(--primary-soft); }
+.profile-note { color:var(--muted-foreground); font-size:13px; line-height:1.8; }
+.profile-error { color:var(--destructive); margin-top:18px; font-size:14px; }
+.settings-avatar { min-width:0; }
+.settings-avatar>div { min-width:0; }
+.settings-avatar strong { overflow-wrap:anywhere; }
+.sidebar-profile>div { min-width:0; overflow:hidden; }
+.sidebar-profile strong,.sidebar-profile small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media(max-width:600px) { .profile-avatar-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .workspace-header>.flex { gap:6px; } .language-trigger { padding:5px; } }

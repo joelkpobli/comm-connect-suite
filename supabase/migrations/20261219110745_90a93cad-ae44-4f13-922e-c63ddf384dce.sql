@@ -1,0 +1,5 @@
+ALTER TABLE public.profiles ADD COLUMN avatar_choice text NOT NULL DEFAULT 'initials' CHECK (avatar_choice IN ('initials','orbit','spark','leaf','wave','photo')), ADD COLUMN avatar_path text;
+ALTER TABLE public.profiles ADD CONSTRAINT profile_photo_owner_path CHECK (avatar_path IS NULL OR (avatar_path LIKE id::text || '/%' AND length(avatar_path) < 180));
+CREATE POLICY "Profile photos own read" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'profile-photos' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Profile photos own upload" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'profile-photos' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Profile photos own remove" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'profile-photos' AND (storage.foldername(name))[1] = auth.uid()::text);

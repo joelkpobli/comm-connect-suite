@@ -350,6 +350,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_choice: string
+          avatar_path: string | null
           created_at: string
           display_name: string | null
           id: string
@@ -359,6 +361,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar_choice?: string
+          avatar_path?: string | null
           created_at?: string
           display_name?: string | null
           id: string
@@ -367,6 +371,8 @@ export type Database = {
           voice_language?: string
         }
         Update: {
+          avatar_choice?: string
+          avatar_path?: string | null
           created_at?: string
           display_name?: string | null
           id?: string

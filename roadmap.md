@@ -122,3 +122,10 @@
 - [x] Contrastes et menu clavier du site vérifiés à 375 / 502 / 1280 px ; changement des couleurs Tk testé sans appel.
 - [ ] Vérifier la fenêtre Windows complète et le thème pendant un appel sur PC : attend nouvel installateur.
 - [ ] Livraison Windows : attend nouvel installateur et validation sur PC.
+
+## Profil et langues (19 décembre)
+- [x] Accès propriétaire au profil et stockage privé des photos ajoutés.
+- [ ] Drapeaux et menu du profil ; choix d’avatar/photo enregistré et partagé dans le SaaS.
+- [ ] Nom et photo partagés avec Windows à la connexion et à l’actualisation.
+- [ ] Tests automatiques et contrôle visuel ; validation connectée réelle si session disponible.
+- [ ] Publication et livraison Windows : attend décision du propriétaire et nouvel installateur.

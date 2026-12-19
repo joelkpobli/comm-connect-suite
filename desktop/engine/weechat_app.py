@@ -219,6 +219,8 @@ class App:
         self.library_kind = "avatars"
         self.library_photos = []
         self.session = None
+        self.account_profile = None
+        self.account_photo = None
         self.license = False
         self.previewing = False
         self.fullscreen_window = None
@@ -1065,10 +1067,29 @@ class App:
             f"{points} pts  ·  {seconds // 60} min audio  ·  Caméra {'active à vie' if self.license else 'à activer'}"
         info = tk.Frame(self.account, bg=BG)
         info.pack(fill="x")
+        profile = self.account_profile or {}
+        identity = tk.Frame(info, bg=BG)
+        identity.pack(fill="x")
+        name = profile.get("name") or self.session.get("user", {}).get("email", "")
+        badge = tk.Label(identity, text=weechat_account.profile_symbol(name, profile.get("choice")),
+                         bg=PANEL, fg=ACCENT, font=(FONT, 13, "bold"), width=3)
+        self.account_photo = None
+        if profile.get("photo"):
+            try:
+                import io
+                from PIL import ImageOps
+                image = ImageOps.fit(Image.open(io.BytesIO(profile["photo"])).convert("RGB"), (30, 30))
+                self.account_photo = ImageTk.PhotoImage(image)
+                badge.config(image=self.account_photo, text="", width=30)
+            except (OSError, ValueError):
+                pass
+        badge.pack(side="left", padx=(0, 6))
+        tk.Label(identity, text=name[:28], bg=BG, fg=FG, font=(FONT, 10, "bold"), anchor="w").pack(side="left")
         tk.Label(info, text=bal, bg=BG, fg=SUCCESS, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
         actions = tk.Frame(self.account, bg=BG)
         actions.pack(anchor="w", pady=(4, 0))
         btn(actions, "Mon compte", lambda: webbrowser.open(weechat_account.SITE + "/credits"), bg=PANEL).pack(side="left", padx=(0, 4))
+        btn(actions, "Mon profil", lambda: webbrowser.open(weechat_account.SITE + "/parametres"), bg=PANEL).pack(side="left", padx=4)
         btn(actions, "Actualiser", self.load_balances, bg=PANEL).pack(side="left", padx=4)
         btn(actions, "Déconnexion", self.logout, bg=PANEL).pack(side="left", padx=4)
 
@@ -1077,7 +1098,17 @@ class App:
 
         def job():
             try:
-                p, s = weechat_account.balances(self.live())
+                session = self.live()
+                owner = session.get("user", {}).get("id")
+                try:
+                    profile = weechat_account.profile(session)
+                except weechat_account.AuthError:
+                    profile = None
+                def apply_profile():
+                    if (self.session or {}).get("user", {}).get("id") == owner and profile:
+                        self.account_profile = profile
+                self.root.after(0, apply_profile)
+                p, s = weechat_account.balances(session)
                 self.license = weechat_account.has_license(self.session)
                 studio = weechat_account.studio_seconds(self.session)
                 self.studio_enabled = studio is not None
@@ -1097,6 +1128,8 @@ class App:
         self.stop.set()
         weechat_account.sign_out()
         self.session = None
+        self.account_profile = None
+        self.account_photo = None
         self.license = False
         self.set_voice("none")
         self.subtitles.hide()
