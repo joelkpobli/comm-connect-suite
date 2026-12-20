@@ -140,3 +140,5 @@
 ## Guide audio Windows (20 décembre)
 - [x] Explication distincte des deux Swap Live, guide VB-CABLE et vérification locale avec lien officiel, sans modifier les appels.
 - [ ] Affichage complet et son dans un vrai appel Windows : attend le nouvel installateur et le PC du propriétaire.
+- [x] Publicité verticale FR « appel WhatsApp avec avatar » (22 s, voix off) livrée dans les Fichiers.
+- [ ] Version anglaise de cette publicité : attend la validation de la version française par le propriétaire.
