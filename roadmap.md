@@ -144,3 +144,6 @@
 - [x] Publicité FR en extrait brut de l'écran (52 s, voix off masculine, contacts floutés, logos des réseaux, sous-titres) livrée dans les Fichiers.
 - [x] Version anglaise (texte court validé) : 52 secondes, mêmes images/flous/logos, narration masculine générée avec consigne d’accent nigérian puis ralentie, 22 sous-titres stables ; décodage et toutes les lignes contrôlés, livrée dans les Fichiers.
 - [ ] Validation à l’écoute de l’accent nigérian et du débit : attend le propriétaire, aucune écoute disponible ici.
+
+## Déclinaisons verticales (20 décembre)
+- [x] Versions FR/EN 1080×1920 livrées : écran complet sans rognage, sous-titres hors démonstration, 56 images contrôlées, décodage complet et audio identique aux versions validées.
