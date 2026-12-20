@@ -41,9 +41,14 @@ export function readCreate(status: number, body: unknown, connId: string): Creat
 
 export async function createLive(key: string, image: string, connId: string): Promise<CreateResult> {
   try {
-    const r = await fetch(`${API}/live/s_editing/realtime`, {
+    const r = await fetch(`${API}/live/v1/streams`, {
       method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_url: image, editing_type: 'subject_replacement' }), signal: AbortSignal.timeout(30000),
+      // S3 rejects S2's image_url/editing_type fields. The avatar already arrives as a Base64 data URI.
+      body: JSON.stringify({
+        model: 'vidu-s3',
+        prompt: 'Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person\'s movements, gestures and facial expressions. Preserve the live video background and camera framing.',
+        images: [image], enhance: true, resolution: '720p', moderation: 'strict',
+      }), signal: AbortSignal.timeout(30000),
     });
     const body: unknown = await r.json().catch(() => null);
     const out = readCreate(r.status, body, connId);
