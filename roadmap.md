@@ -142,4 +142,4 @@
 - [ ] Affichage complet et son dans un vrai appel Windows : attend le nouvel installateur et le PC du propriétaire.
 - [x] Publicité verticale FR « appel WhatsApp avec avatar » (22 s) : rejetée par le propriétaire le 20 décembre 2026 (montage trop transformé).
 - [x] Publicité FR en extrait brut de l'écran (52 s, voix off masculine, contacts floutés, logos des réseaux, sous-titres) livrée dans les Fichiers.
-- [ ] Version anglaise de la publicité validée : images, flous et logos conservés ; corriger la voix masculine vers un accent africain, posé, clair et lent. Attend la précision Nigeria/Niger et l’accord pour raccourcir le texte afin de garder 52 secondes. Aucun rendu vidéo anglais lancé.
+- [ ] Version anglaise de la publicité validée : images, flous et logos conservés ; corriger la voix masculine vers un accent nigérian naturel, posé, clair et lent. Attend l’accord pour raccourcir le texte afin de garder 52 secondes. Aucun rendu vidéo anglais lancé.
