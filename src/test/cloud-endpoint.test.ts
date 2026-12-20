@@ -47,8 +47,8 @@ describe('Swap Live session request', () => {
   it('opens the session of a funded licensed user with their portrait and debits nothing', async () => {
     balance = 20;
     const body = await (await post(call)).json();
-    expect(body).toEqual({ status: 'ready', engine: 'vidu', mode: 'visual', sessionId: sid, live });
-    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual');
+    expect(body).toEqual({ status: 'ready', engine: 'vidu', mode: 'visual', scene: 'avatar', sessionId: sid, live });
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual', 'avatar');
     expect(rpc.mock.calls.some(c => c[0] === 'post_credit_operation')).toBe(false);
   });
   it('requires one 10-second block at 5 points per second (50 points) to open a call with the translated voice', async () => {
@@ -57,12 +57,21 @@ describe('Swap Live session request', () => {
     expect(start).not.toHaveBeenCalled();
     balance = 50;
     expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
-    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice');
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice', 'avatar');
   });
   it('opens the voice mode to an ordinary funded account, not only to the owner', async () => {
     admin = false;
     expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
-    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice');
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice', 'avatar');
+  });
+  it('passes on the décor ticked before the call, and refuses a value that is neither choice', async () => {
+    expect(await (await post({ ...call, scene: 'room' })).json()).toMatchObject({ status: 'ready', scene: 'room' });
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'visual', 'room');
+    expect(await (await post({ ...call, scene: 'avatar' })).json()).toMatchObject({ status: 'ready', scene: 'avatar' });
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'visual', 'avatar');
+    start.mockClear();
+    expect((await post({ ...call, scene: 'beach' })).status).toBe(400);
+    expect(start).not.toHaveBeenCalled();
   });
   it('asks Windows builds made for the former video servers to update, without opening a session', async () => {
     for (const old of [{}, { sessionId: sid }, { sessionId: sid, action: 'start' }]) {

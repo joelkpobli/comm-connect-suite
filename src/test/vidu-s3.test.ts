@@ -20,11 +20,28 @@ describe('Vidu S3 session creation', () => {
     expect(url).toBe('https://api.vidu.com/live/v1/streams');
     expect(options.method).toBe('POST');
     expect(options.headers).toEqual({ Authorization: 'test-key', 'Content-Type': 'application/json' });
-    expect(JSON.parse(String(options.body))).toEqual({
-      model: 'vidu-s3', images: [image], enhance: true, resolution: '720p', moderation: 'strict',
-      prompt: 'Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person\'s movements, gestures and facial expressions. Preserve the live video background and camera framing.',
-    });
+    const sent = JSON.parse(String(options.body)) as { prompt: string };
+    expect(sent).toEqual({ model: 'vidu-s3', images: [image], enhance: true, resolution: '720p', moderation: 'strict', prompt: expect.any(String) });
+    // No choice sent (older Windows builds): the avatar keeps its own setting, not the caller's room.
+    expect(sent.prompt).toContain('Replace the entire person');
+    expect(sent.prompt).toContain('Replace the live video background with the setting shown behind the character in the reference image');
+    expect(sent.prompt).not.toContain('Preserve the live video background');
     expect(result).toMatchObject({ ok: true, live: { liveId: 'live-s3', connId: 'connection' } });
+  });
+
+  it('asks for the décor the caller chose: the avatar\'s own setting, or the caller\'s real room', async () => {
+    const prompts: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      prompts.push((JSON.parse(String(options.body)) as { prompt: string }).prompt);
+      return new Response('{}', { status: 200 });
+    }));
+    await createLive('test-key', 'data:image/jpeg;base64,YXZhdGFy', 'c', 'avatar');
+    await createLive('test-key', 'data:image/jpeg;base64,YXZhdGFy', 'c', 'room');
+    expect(prompts[0]).toContain('Replace the live video background with the setting shown behind the character');
+    expect(prompts[0]).not.toContain('Preserve the live video background');
+    expect(prompts[1]).toContain('Preserve the live video background');
+    expect(prompts[1]).not.toContain('Replace the live video background');
+    for (const p of prompts) expect(p).toContain('Replace the entire person');
   });
 
   it('does not hand out incomplete credentials or retry a failed creation', async () => {

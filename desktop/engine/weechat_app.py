@@ -75,6 +75,8 @@ LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 FRAMING_LIVE = ["Image entière (bords flous)", "Plein cadre (sans bords)"]
 FRAMING_VIDEO = FRAMING_LIVE
 MOTION = ["Naturels (image stabilisée)", "Bruts (sans retouche)"]
+# Décor derrière l'avatar pendant l'appel : choisi avant de démarrer, fixé pour tout l'appel.
+SCENES = [("avatar", "Décor de l'avatar"), ("room", "Mon décor réel")]
 # Affiché avant chaque appel : ces réglages décident du naturel de l'avatar, et chaque seconde d'appel coûte des points.
 CALL_TIPS = ("1. Lumière de face sur votre visage, jamais dans le dos.\n"
              "2. Caméra à hauteur des yeux, à environ 60 cm.\n"
@@ -372,6 +374,15 @@ class App:
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
                              wraplength=285, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
+        lbl(live, "Décor derrière l'avatar :").pack(anchor="w", padx=10)
+        self.scene = tk.StringVar(value="avatar")
+        self.scene_buttons = []
+        for value, text in SCENES:
+            b = tk.Radiobutton(live, text=text, value=value, variable=self.scene, bg=PANEL, fg=FG, selectcolor=BG,
+                               activebackground=PANEL, activeforeground=FG, font=(FONT, 10), anchor="w", highlightthickness=0)
+            b.pack(fill="x", padx=14)
+            self.scene_buttons.append(b)
+        lbl(live, "À choisir avant de démarrer : le choix vaut pour tout l'appel.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
         lbl(row, "Cadrage :").pack(side="left")
@@ -1644,10 +1655,10 @@ class App:
     CLOUD_UNAVAILABLE = "Le Swap Live est momentanément indisponible. Réessayez dans quelques minutes, aucun point n'a été débité."
     RENEW_AFTER = 600  # un appel coupé par le service après ce délai est rouvert tout seul
 
-    def open_live(self, sid, avatar, mode="visual"):
+    def open_live(self, sid, avatar, mode="visual", scene="avatar"):
         """Demande au site d'ouvrir la session vidéo de ce compte. Aucun point n'est débité ici."""
         try:
-            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar, mode=mode)
+            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar, mode=mode, scene=scene)
         except weechat_account.ChargeError as exc:
             self.log(self.CLOUD_REFUSED.get(exc.code, self.CLOUD_UNAVAILABLE))
             return None
@@ -1672,6 +1683,7 @@ class App:
             if not voice:
                 return
         mode = "voice" if voice else "visual"
+        scene = self.scene.get()   # lu une fois : changer le bouton pendant l'appel ne change pas l'appel en cours
         stop = self.new_session()
         self.log("Connexion au Swap Live… (environ 10 à 20 secondes, aucun point débité avant l'image)")
         self.btn.config(text="Arrêter")
@@ -1687,7 +1699,7 @@ class App:
                 avatar = weechat_cloud.encode_avatar(avatar_file)
                 camera_name = weechat_stream.camera_name(index)   # la webcam vérifiée à gauche, pas celle que le navigateur préfère
                 while not stop.is_set():
-                    live = self.open_live(sid, avatar, mode)
+                    live = self.open_live(sid, avatar, mode, scene)
                     if not live:
                         break
                     opened = True

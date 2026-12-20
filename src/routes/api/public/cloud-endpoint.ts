@@ -17,6 +17,8 @@ const Body = z.object({
   engine: z.literal('vidu').optional(),
   // Chosen in the Windows app before the call and fixed for its whole duration; absent means the avatar-only mode.
   mode: z.enum(['visual', 'voice']).optional(),
+  // Décor behind the avatar, chosen before the call; builds that do not send it get the avatar's own setting.
+  scene: z.enum(['avatar', 'room']).optional(),
   avatar: z.string().min(1000).max(MAX_AVATAR).regex(/^[A-Za-z0-9+/=]+$/).optional(),
 });
 const REFUSED: Record<string, number> = { insufficient: 402, busy: 429, avatar: 422, provider_balance: 503, failed: 502 };
@@ -52,9 +54,9 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         await supabaseAdmin.rpc('expire_balances', { p_user_id: user.id });
         const bal = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> }).rpc('gpu_credit_balance', { p_user_id: user.id });
         if (bal.error || Number(bal.data ?? 0) < desktopBlockCost('swap_live', mode)) return json({ error: bal.error ? 'failed' : 'insufficient' }, bal.error ? 500 : 402);
-        const reply = await startLive(deps, user.id, parsed.data.sessionId, `data:image/jpeg;base64,${parsed.data.avatar}`, mode);
+        const reply = await startLive(deps, user.id, parsed.data.sessionId, `data:image/jpeg;base64,${parsed.data.avatar}`, mode, parsed.data.scene ?? 'avatar');
         if (reply.status === 'refused') return json({ error: reply.error, status: 'unavailable' }, REFUSED[reply.error] ?? 502);
-        return json({ status: 'ready', engine: 'vidu', mode, sessionId: parsed.data.sessionId, live: reply.live });
+        return json({ status: 'ready', engine: 'vidu', mode, scene: parsed.data.scene ?? 'avatar', sessionId: parsed.data.sessionId, live: reply.live });
       },
     },
   },

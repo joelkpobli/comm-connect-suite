@@ -132,3 +132,7 @@
 - [x] 14 tests web et 3 tests Windows passés ; drapeaux/menu contrôlés à 375 / 768 / 1280 px dans les trois thèmes, compilation OK.
 - [ ] Enregistrement et synchronisation réels avec compte connecté, photo dans la fenêtre Windows complète : session externe indisponible ici ; attend publication, installateur et PC du propriétaire.
 - [ ] Publication et livraison Windows : attend décision du propriétaire et nouvel installateur.
+
+## Décor du Swap Live (20 décembre)
+- [x] Deux choix avant l'appel dans le logiciel Windows (décor de l'avatar par défaut, ou décor réel), transmis au serveur et à la consigne envoyée au service vidéo ; tests web et Windows passés.
+- [ ] Vérifier dans un vrai appel que chaque choix donne bien le décor attendu : attend publication du site, nouvel installateur Windows et test du propriétaire (consomme des crédits du service vidéo).

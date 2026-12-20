@@ -71,6 +71,17 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertTrue(app.ready.winfo_manager())    # big screen: avatar ready, not the webcam
                 # Swap Live fills the camera frame by default and the screen keeps the camera's 16:9 shape: no side bars.
                 self.assertTrue(app.live_fill)
+                # Décor: two choices, the avatar's own setting by default; the ticked one is what the call request carries.
+                self.assertEqual([b.cget('text') for b in app.scene_buttons], ["Décor de l'avatar", "Mon décor réel"])
+                self.assertEqual(app.scene.get(), 'avatar')
+                self.assertTrue(all(b.winfo_manager() for b in app.scene_buttons))
+                sent = []
+                with patch.object(A.weechat_account, 'cloud_session', side_effect=lambda *a, **k: sent.append(k) or {'status': 'refused'}), \
+                     patch.object(A.App, 'live', return_value={}):
+                    app.open_live('sid', 'img', 'visual', app.scene.get())
+                    app.scene_buttons[1].invoke()
+                    app.open_live('sid', 'img', 'visual', app.scene.get())
+                self.assertEqual([k['scene'] for k in sent], ['avatar', 'room'])
                 self.assertEqual(app.live_fit.current(), 1)
                 screen = app.view.master
                 self.assertLess(abs(screen.winfo_width() * 9 - screen.winfo_height() * 16), 32)

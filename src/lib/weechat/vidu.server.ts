@@ -39,14 +39,21 @@ export function readCreate(status: number, body: unknown, connId: string): Creat
   return complete ? { ok: true, live: t } : { ok: false, error: 'failed' };
 }
 
-export async function createLive(key: string, image: string, connId: string): Promise<CreateResult> {
+/** What stays behind the avatar, chosen in the Windows app before the call: the avatar photo's own setting, or the caller's real room. */
+export type SwapScene = 'avatar' | 'room';
+const PERSON = 'Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person\'s movements, gestures and facial expressions.';
+export const scenePrompt = (scene: SwapScene) => scene === 'room'
+  ? `${PERSON} Preserve the live video background and camera framing.`
+  : `${PERSON} Replace the live video background with the setting shown behind the character in the reference image, and keep the camera framing.`;
+
+export async function createLive(key: string, image: string, connId: string, scene: SwapScene = 'avatar'): Promise<CreateResult> {
   try {
     const r = await fetch(`${API}/live/v1/streams`, {
       method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json' },
       // S3 rejects S2's image_url/editing_type fields. The avatar already arrives as a Base64 data URI.
       body: JSON.stringify({
         model: 'vidu-s3',
-        prompt: 'Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person\'s movements, gestures and facial expressions. Preserve the live video background and camera framing.',
+        prompt: scenePrompt(scene),
         images: [image], enhance: true, resolution: '720p', moderation: 'strict',
       }), signal: AbortSignal.timeout(30000),
     });
@@ -102,7 +109,7 @@ export type Debit = 'ok' | 'insufficient' | 'failed';
 export type LiveDeps = {
   now(): number;
   newConnId(): string;
-  create(image: string, connId: string): Promise<CreateResult>;
+  create(image: string, connId: string, scene: SwapScene): Promise<CreateResult>;
   state(liveId: string): Promise<LiveState | null>;
   hangup(liveId: string, connId: string, clientSecret: string): Promise<boolean>;
   /** Calls not settled yet, for one user or for everyone. */
@@ -169,7 +176,7 @@ export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 
 export type StartReply = { status: 'ready'; live: LiveTicket } | { status: 'refused'; error: 'insufficient' | CreateError };
 
 /** One call per account: older calls are ended and settled first, and nothing starts while seconds are owed. */
-export async function startLive(d: LiveDeps, userId: string, sessionId: string, image: string, mode: SwapMode = 'visual'): Promise<StartReply> {
+export async function startLive(d: LiveDeps, userId: string, sessionId: string, image: string, mode: SwapMode = 'visual', scene: SwapScene = 'avatar'): Promise<StartReply> {
   for (const row of await d.open(userId)) await closeLive(d, row);
   for (const row of await d.unpaid(userId)) {
     const r = await d.debit(userId, owedPoints(row.billed_seconds ?? 0, row.paid_seconds, rowMode(row)), settleRef(row.live_id));
@@ -177,7 +184,7 @@ export async function startLive(d: LiveDeps, userId: string, sessionId: string, 
     await d.update(row.live_id, { close_reason: 'settled_late' });
   }
   const connId = d.newConnId();
-  const made = await d.create(image, connId);
+  const made = await d.create(image, connId, scene);
   if (!made.ok) return { status: 'refused', error: made.error };
   if (!(await d.insert(userId, sessionId, made.live, mode))) {
     await d.hangup(made.live.liveId, connId, made.live.clientSecret); // untracked calls are never handed out
