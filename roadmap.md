@@ -136,3 +136,7 @@
 ## Décor du Swap Live (20 décembre)
 - [x] Deux choix avant l'appel dans le logiciel Windows (décor de l'avatar par défaut, ou décor réel), transmis au serveur et à la consigne envoyée au service vidéo ; tests web et Windows passés.
 - [ ] Vérifier dans un vrai appel que chaque choix donne bien le décor attendu : attend publication du site, nouvel installateur Windows et test du propriétaire (consomme des crédits du service vidéo).
+
+## Guide audio Windows (20 décembre)
+- [x] Explication distincte des deux Swap Live, guide VB-CABLE et vérification locale avec lien officiel, sans modifier les appels.
+- [ ] Affichage complet et son dans un vrai appel Windows : attend le nouvel installateur et le PC du propriétaire.

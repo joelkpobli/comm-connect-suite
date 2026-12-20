@@ -358,6 +358,8 @@ class App:
         lbl(tips, CALL_TIPS, bg=GOLD, fg="#1a1204", wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(4, 4))
         lbl(tips, "Chaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite.", bg=GOLD, fg="#1a1204", size=9, bold=True,
             wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
+        self.mode_hint = lbl(live, "", fg=MUTED, wraplength=285, justify="left")
+        self.mode_hint.pack(anchor="w", padx=10, pady=(10, 0))
         self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
         self.live_intro.pack(anchor="w", padx=10, pady=(12, 8))
         btn(live, "1. Choisir la photo de l'avatar", self.pick).pack(fill="x", padx=10, pady=4)
@@ -408,6 +410,31 @@ class App:
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
         self.voice_box = tk.Frame(live, bg=PANEL)
+        lbl(self.voice_box, "AVANT L’APPEL · VOIX & TRADUCTION", fg=GOLD, bold=True,
+            wraplength=285, justify="left").pack(anchor="w", pady=(6, 4))
+        self.cable_status = lbl(self.voice_box, "VB-CABLE : à vérifier", fg=WARN,
+                                wraplength=285, justify="left")
+        self.cable_status.pack(anchor="w")
+        btn(self.voice_box, "Installer VB-CABLE · site officiel", lambda: webbrowser.open("https://vb-audio.com/Cable/"),
+            bg=PANEL).pack(fill="x", pady=3)
+        btn(self.voice_box, "Revérifier VB-CABLE", self.refresh_cable, bg=PANEL).pack(fill="x", pady=3)
+        lbl(self.voice_box,
+            "1. Installez VB-CABLE depuis son site officiel : extrayez le téléchargement, lancez l’installateur "
+            "en administrateur, puis redémarrez le PC. Il s’installe séparément de Weechat.\n\n"
+            "2. Dans Windows, gardez votre vrai micro comme entrée par défaut. Choisissez votre casque comme "
+            "sortie par défaut, jamais CABLE Input.\n\n"
+            "3. Ci-dessous, choisissez « Je parle », « L’autre entend » et une voix féminine, masculine ou importée "
+            "avec autorisation. Choisissez aussi votre avatar et son décor, puis démarrez le Swap Live.\n\n"
+            "4. Dans l’application d’appel sur ce PC : caméra = Weechat Camera ; micro = CABLE Output "
+            "(VB-Audio Virtual Cable), pas votre vrai micro ; haut-parleurs = le même casque que dans Windows.\n\n"
+            "5. Weechat envoie automatiquement la voix traduite dans CABLE Input. Aucun choix de sortie n’est "
+            "nécessaire ici. Faites un appel court avec une personne consentante pour vérifier image et traduction.\n\n"
+            "6. Pour lire la réponse traduite, activez les sous-titres avec votre consentement. Arrêtez le Swap Live "
+            "à la fin de l’appel.\n\n"
+            "Ces réglages nécessitent une application qui permet de choisir sa caméra et son micro ; "
+            "ils ne garantissent pas la compatibilité de tous les réseaux sociaux. La traduction peut avoir un délai : "
+            "les lèvres suivent vos mouvements, pas les syllabes traduites.",
+            fg=MUTED, wraplength=285, justify="left").pack(anchor="w", pady=(4, 10))
         names = list(weechat_voice.LANGUAGES.values())
         boxes = []
         for text, values, first in (("Voix de l'avatar", list(weechat_voice.VOICES), next(iter(weechat_voice.VOICES))),
@@ -1202,13 +1229,26 @@ class App:
             pass
         self.root.after(0, lambda: self.status.config(text=msg))
 
+    def refresh_cable(self):
+        """Vérification locale du périphérique, sans capture ni ouverture d'appel."""
+        found = weechat_voice.cable_output() is not None
+        self.cable_status.config(
+            text="VB-CABLE détecté · vérifiez CABLE Output dans l’appel." if found else
+                 "VB-CABLE non détecté · installez-le puis redémarrez le PC. La voix traduite ne peut pas démarrer sans lui.",
+            fg=SUCCESS if found else WARN)
+
     def show_voice(self):
         """Les réglages de voix n'apparaissent que dans le mode Voix & Traduction."""
         if self.mode.get() == "voice":
             self.voice_box.pack(fill="x", padx=10, pady=4, before=self.live_intro)
+            self.mode_hint.config(text="Voix & Traduction : l’avatar suit vos mouvements ; votre interlocuteur entend "
+                                       "la voix choisie dans la langue sélectionnée. VB-CABLE est nécessaire.")
+            self.refresh_cable()
             self.load_voice()
         else:
             self.voice_box.pack_forget()
+            self.mode_hint.config(text="Visuel : l’avatar suit vos mouvements, sans traduction de voix. Dans l’application "
+                                       "d’appel, choisissez Weechat Camera et votre micro habituel. VB-CABLE n’est pas nécessaire.")
 
     def voice_choice(self):
         """Réglages du mode Voix & Traduction : (langue parlée, langue entendue, voix), ou None s'ils sont incomplets."""
