@@ -63,6 +63,29 @@ describe('Vidu S3 session creation', () => {
     expect(sent[1]?.prompt).toContain('Preserve the live video background');
   });
 
+  it('keeps the library backdrop as the second reference, separate from the character, at the chosen resolution', async () => {
+    const requests: { prompt: string; images: string[]; resolution: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      requests.push(JSON.parse(String(options.body)) as { prompt: string; images: string[]; resolution: string });
+      return new Response('{}', { status: 200 });
+    }));
+    for (const resolution of ['720p', '1080p'] as const) {
+      await createLive('test-key', 'avatar', 'c', 'library', undefined, resolution, 'background');
+    }
+    expect(requests.map(r => r.resolution)).toEqual(['720p', '1080p']);
+    for (const r of requests) {
+      expect(r.images).toEqual(['avatar', 'background']);
+      expect(r.prompt).toContain('background with the setting in the second reference image');
+      expect(r.prompt).toContain('never its people or clothing');
+    }
+  });
+  it('never submits more than two references or a library scene without its image', async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
+    expect(await createLive('test', 'avatar', 'c', 'library', 'outfit', '1080p', 'background')).toEqual({ ok: false, error: 'failed' });
+    expect(await createLive('test', 'avatar', 'c', 'library')).toEqual({ ok: false, error: 'failed' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('does not hand out incomplete credentials or retry a failed creation', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ live: { id: 'incomplete' } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);

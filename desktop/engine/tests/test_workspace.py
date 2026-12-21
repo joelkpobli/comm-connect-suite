@@ -99,6 +99,34 @@ class WorkspaceTests(unittest.TestCase):
                     app.outfit_drop.invoke()
                     self.assertIsNone(app.outfit)
                 self.assertEqual(sent[2]['outfit'], 'TENUE')
+                # The gallery now configures the actual backdrop, never silently discarding an outfit.
+                before = app.background
+                with patch.object(A.messagebox, 'showinfo'):
+                    app.outfit = path
+                    app.set_background(np.full((180, 320, 3), 100, np.uint8), 'Office')
+                    self.assertIs(app.background, before)
+                    app.outfit = None
+                    app.set_background(np.full((180, 320, 3), 100, np.uint8), 'Office')
+                    self.assertEqual(app.scene.get(), 'library')
+                    self.assertIsNotNone(app.decor_thumb.image)
+                    with patch.object(A.filedialog, 'askopenfilename') as ask:
+                        app.pick_outfit()
+                        ask.assert_not_called()
+                    app.clear_background()
+                    self.assertIsNone(app.background)
+                    self.assertEqual(app.scene.get(), 'avatar')
+                    app.quality.current(1); app.change_quality()
+                    self.assertEqual(app.live_resolution, '1080p')
+                    with patch.object(app, 'busy', return_value=True):
+                        app.quality.current(0); app.change_quality()
+                        self.assertEqual(app.live_resolution, '1080p')
+                        self.assertEqual(app.quality.current(), 1)
+                        app.clear_background()
+                    w = app.view.winfo_width()
+                    app.toggle_wide(); root.update()
+                    self.assertGreater(app.view.winfo_width(), w)
+                    self.assertTrue(app.cam_box.winfo_viewable())
+                    app.toggle_wide(); root.update()
                 sent = sent[:2]
                 self.assertEqual([k['scene'] for k in sent], ['avatar', 'room'])
                 self.assertEqual(app.live_fit.current(), 1)

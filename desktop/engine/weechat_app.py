@@ -240,7 +240,7 @@ class App:
         except tk.TclError:
             pass
         root.configure(bg=BG)
-        root.geometry("1280x820")
+        root.geometry("1440x900")
         root.minsize(920, 620)
         st = ttk.Style()
         st.theme_use("clam")
@@ -265,7 +265,8 @@ class App:
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=18, pady=6)
 
-        nav = tk.Frame(body, bg=BG, width=158)
+        nav = tk.Frame(body, bg=BG, width=140)
+        self.navigation_panel = nav
         nav.pack(side="left", fill="y", padx=(0, 10))
         nav.pack_propagate(False)
         lbl(nav, "VOTRE ESPACE", bg=BG, fg=MUTED, size=9, bold=True).pack(anchor="w", pady=(12, 14))
@@ -280,6 +281,7 @@ class App:
         btn(nav, "Aide", lambda: webbrowser.open(weechat_account.SITE + "/telecharger"), bg=PANEL).pack(side="bottom", fill="x", pady=8)
 
         right = tk.Frame(body, bg=PANEL, width=330)
+        self.settings_panel = right
         right.pack(side="left", fill="y", padx=(0, 10))
         right.pack_propagate(False)
         self.page_title = lbl(right, "Swap Live Visuel", size=13, bold=True, wraplength=285, justify="left")
@@ -306,6 +308,8 @@ class App:
         lbl(top, "Aperçu", size=12, bold=True).pack(side="left")
         self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
         self.badge.pack(side="right")
+        self.wide_btn = btn(top, "Vue large", self.toggle_wide, bg=PANEL, padx=8, pady=4)
+        self.wide_btn.pack(side="right", padx=(0, 8))
         self.fullscreen_btn = btn(top, "Plein écran", self.open_fullscreen, bg=ACCENT, padx=8, pady=4)
         self.fullscreen_btn.pack(side="right", padx=(0, 8))
         # L'écran garde la forme de Weechat Camera (16:9) : l'image le remplit, sans bandes noires autour.
@@ -320,6 +324,8 @@ class App:
         self.ready = tk.Label(screen, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
         # Bouton de décor posé sur l'écran, en bas à droite : un clic change le décor du prochain appel.
         self.scene = tk.StringVar(value="avatar")
+        self.background_name = None
+        self.live_resolution = "720p"
         self.scene_btn = tk.Button(screen, command=self.toggle_scene, bg="#0b1220", fg=FG, relief="flat", bd=0, cursor="hand2",
                                    activebackground=ACCENT, activeforeground=BG, font=(FONT, 9, "bold"), padx=10, pady=5)
         self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
@@ -385,6 +391,20 @@ class App:
         self.scene_lbl.pack(anchor="w", padx=10)
         lbl(live, "Changez-le avec le bouton en bas à droite de l'aperçu, avant de démarrer : le choix vaut pour tout l'appel.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
         self.show_scene()
+        row = tk.Frame(live, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(2, 4))
+        lbl(row, "Qualité :").pack(side="left")
+        self.quality = ttk.Combobox(row, values=["HD · 720p", "Full HD · 1080p"], width=18, state="readonly")
+        self.quality.current(0)
+        self.quality.pack(side="left", padx=6)
+        self.quality.bind("<<ComboboxSelected>>", lambda e: self.change_quality())
+        lbl(live, "Full HD : plus de détails si le flux et la connexion le permettent. WhatsApp peut réduire la qualité. Même tarif de points.",
+            fg=MUTED, wraplength=265, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
+        self.decor_thumb = tk.Label(live, bg=PANEL)
+        self.decor_thumb.pack(anchor="w", padx=10)
+        self.decor_hint = lbl(live, "Bibliothèque → Arrière-plans : choisissez le décor du prochain appel. Avatar et décor sont envoyés au service au démarrage ; le résultat apparaît alors.",
+                              fg=MUTED, wraplength=265, justify="left", size=9)
+        self.decor_hint.pack(anchor="w", padx=10, pady=(0, 8))
         # Tenue : une image de vêtement envoyée avec l'avatar à l'ouverture de l'appel ; rien n'est gardé après l'appel.
         lbl(live, "Tenue de l'avatar :").pack(anchor="w", padx=10)
         row = tk.Frame(live, bg=PANEL)
@@ -397,7 +417,7 @@ class App:
         self.outfit_drop.config(padx=8, pady=3)
         self.outfit_lbl = lbl(live, "Tenue de la photo d'avatar.", fg=MUTED, wraplength=285, justify="left")
         self.outfit_lbl.pack(anchor="w", padx=10)
-        lbl(live, "Photo nette d'un vêtement, seul ou porté. À choisir avant de démarrer ; aucun point en plus.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
+        lbl(live, "Photo nette de vêtement. Décor importé OU tenue importée par appel (pas les deux). Vous gardez les vêtements de l’avatar avec un décor importé. Aucun point en plus.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
         lbl(row, "Cadrage :").pack(side="left")
@@ -927,7 +947,7 @@ class App:
         entries = weechat_library.filtered(self.catalogue[kind], category, kind)
         self.gallery_canvas.xview_moveto(0)
         if kind == "backgrounds":
-            btn(self.gallery_inner, "Fond réel /\nbords floutés", self.clear_background, bg=PANEL, width=11, height=4).pack(side="left", padx=4, pady=4)
+            btn(self.gallery_inner, "Décor de\nl’avatar", self.clear_background, bg=PANEL, width=11, height=4).pack(side="left", padx=4, pady=4)
         buttons = []
         for entry in entries:
             b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=10, height=4, padx=4, pady=4)
@@ -986,8 +1006,7 @@ class App:
                         self.set_avatar(path, image)
                         self.mark_selected(entry.get("id"))
                     else:
-                        self.background = image
-                        self.status.config(text="Fond des bordures choisi. Il ne remplace pas le décor derrière la personne dans le direct.")
+                        self.set_background(image, entry.get("title") or entry.get("id") or "Décor choisi")
                     self.library_credit.config(text=entry.get("credit", ""))
                 self.root.after(0, apply)
             except Exception:
@@ -1002,8 +1021,50 @@ class App:
                 button.configure(highlightbackground=GOLD if ident == key else BG)
 
     def clear_background(self):
+        if self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez la session avant de changer le décor.")
+            return
         self.background = None
-        self.status.config(text="Fond réel conservé ; les bordures utilisent l'image floutée.")
+        self.background_name = None
+        self.scene.set("avatar")
+        self.decor_thumb.config(image="")
+        self.decor_thumb.image = None
+        self.show_scene()
+        self.status.config(text="Le prochain appel utilise le décor de la photo d’avatar.")
+
+    def set_background(self, image, name):
+        if self.busy():
+            return
+        if self.page in ("visual", "voice") and self.outfit:
+            messagebox.showinfo("Weechat", "Retirez la tenue importée avant de choisir un décor de bibliothèque. Un appel accepte l’avatar et une seule autre image.")
+            return
+        self.background = image
+        self.background_name = name
+        if self.page in ("visual", "voice"):
+            self.scene.set("library")
+            thumb = weechat_cloud.fill_canvas(image, (192, 108))
+            photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(thumb, cv2.COLOR_BGR2RGB)), master=self.root)
+            self.decor_thumb.config(image=photo)
+            self.decor_thumb.image = photo
+            self.show_scene()
+            self.status.config(text="Décor choisi pour le prochain appel : " + name + ". Le résultat apparaît après Démarrer.")
+        else:
+            self.status.config(text="Arrière-plan choisi pour les bordures de la vidéo ; la vidéo elle-même reste intacte.")
+
+    def toggle_wide(self):
+        if self.navigation_panel.winfo_manager():
+            self.navigation_panel.pack_forget()
+            self.wide_btn.config(text="Afficher le menu")
+        else:
+            self.navigation_panel.pack(side="left", fill="y", padx=(0, 10), before=self.settings_panel)
+            self.wide_btn.config(text="Vue large")
+
+    def change_quality(self):
+        if self.busy():
+            self.quality.current(1 if self.live_resolution == "1080p" else 0)
+            messagebox.showinfo("Weechat", "La qualité est fixée pour tout l’appel. Arrêtez l’appel pour la changer.")
+            return
+        self.live_resolution = "1080p" if self.quality.current() == 1 else "720p"
 
     def import_library(self):
         if self.library_kind == "avatars":
@@ -1018,23 +1079,26 @@ class App:
             if image is None:
                 messagebox.showwarning("Weechat", "Image illisible : choisissez JPG, PNG ou WebP.")
                 return
-            self.background = image
-            self.status.config(text="Image personnelle utilisée dans les bordures uniquement. Le décor de la personne n'est pas remplacé.")
+            self.set_background(image, os.path.basename(path))
 
     def show_scene(self):
-        text = dict(SCENES)[self.scene.get()]
-        self.scene_btn.config(text="▣  " + text)
+        text = "Décor choisi" if self.scene.get() == "library" else dict(SCENES)[self.scene.get()]
+        self.scene_btn.config(text="▣  " + ("Décor : " + (self.background_name or "Choisi")[:24] if self.scene.get() == "library" else text))
         if hasattr(self, "scene_lbl"):
-            self.scene_lbl.config(text="Décor derrière l'avatar : " + text)
+            self.scene_lbl.config(text="Décor derrière l’avatar : " + (self.background_name or text) if self.scene.get() == "library" else "Décor derrière l’avatar : " + text)
 
     def toggle_scene(self):
         if self.busy():
             messagebox.showinfo("Weechat", "Le décor est fixé pour tout l'appel. Arrêtez l'appel pour le changer.")
             return
-        self.scene.set("room" if self.scene.get() == "avatar" else "avatar")
+        choices = ["avatar", "room"] + (["library"] if self.background is not None else [])
+        self.scene.set(choices[(choices.index(self.scene.get()) + 1) % len(choices)])
         self.show_scene()
 
     def pick_outfit(self):
+        if self.scene.get() == "library":
+            messagebox.showinfo("Weechat", "Revenez au décor de l’avatar ou à votre décor réel avant d’importer une tenue. Décor importé et tenue importée ne peuvent pas être utilisés ensemble.")
+            return
         if self.busy():
             messagebox.showinfo("Weechat", "La tenue est fixée pour tout l'appel. Arrêtez l'appel pour la changer.")
             return
@@ -1740,16 +1804,23 @@ class App:
         "busy": "Toutes les lignes vidéo sont occupées : réessayez dans une minute. Aucun point n'a été débité.",
         "avatar": "Cette photo d'avatar a été refusée : choisissez un portrait net, d'une seule personne.",
         "outfit": "La tenue importée (ou la photo d'avatar) a été refusée : retirez la tenue ou choisissez une autre image de vêtement. Aucun point n'a été débité.",
+        "background": "Le décor importé (ou l’avatar) a été refusé : choisissez un autre arrière-plan ou revenez au décor de l’avatar. Aucun point débité.",
+        "reference_limit": "Choisissez un décor importé OU une tenue importée, pas les deux. Aucun point débité.",
         "offline": "Connexion Internet indisponible : démarrage annulé, aucun point débité.",
         "voice_unavailable": "Le mode Voix & Traduction est momentanément fermé. Choisissez Swap Live Visuel. Aucun point n'a été débité.",
     }
     CLOUD_UNAVAILABLE = "Le Swap Live est momentanément indisponible. Réessayez dans quelques minutes, aucun point n'a été débité."
     RENEW_AFTER = 600  # un appel coupé par le service après ce délai est rouvert tout seul
 
-    def open_live(self, sid, avatar, mode="visual", scene="avatar", outfit=None):
+    def open_live(self, sid, avatar, mode="visual", scene="avatar", outfit=None, resolution=None, background=None):
         """Demande au site d'ouvrir la session vidéo de ce compte. Aucun point n'est débité ici."""
         try:
-            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar, mode=mode, scene=scene, outfit=outfit)
+            options = {"avatar": avatar, "mode": mode, "scene": scene, "outfit": outfit}
+            if resolution is not None:
+                options["resolution"] = resolution
+            if background is not None:
+                options["background"] = background
+            r = weechat_account.cloud_session(self.live(), sid, **options)
         except weechat_account.ChargeError as exc:
             self.log(self.CLOUD_REFUSED.get(exc.code, self.CLOUD_UNAVAILABLE))
             return None
@@ -1775,6 +1846,11 @@ class App:
                 return
         mode = "voice" if voice else "visual"
         scene = self.scene.get()   # lu une fois : changer le bouton pendant l'appel ne change pas l'appel en cours
+        resolution = self.live_resolution
+        background_image = self.background.copy() if scene == "library" and self.background is not None else None
+        if scene == "library" and (background_image is None or self.outfit):
+            self.log(self.CLOUD_REFUSED["reference_limit"] if self.outfit else self.CLOUD_REFUSED["background"])
+            return
         stop = self.new_session()
         self.log("Connexion au Swap Live… (environ 10 à 20 secondes, aucun point débité avant l'image)")
         self.btn.config(text="Arrêter")
@@ -1795,9 +1871,10 @@ class App:
                     except RuntimeError:
                         self.log("Image de tenue illisible ou déplacée : importez-la de nouveau ou retirez-la. Aucun point n'a été débité.")
                         return
+                background = weechat_cloud.encode_background(background_image) if background_image is not None else None
                 camera_name = weechat_stream.camera_name(index)   # la webcam vérifiée à gauche, pas celle que le navigateur préfère
                 while not stop.is_set():
-                    live = self.open_live(sid, avatar, mode, scene, outfit)
+                    live = self.open_live(sid, avatar, mode, scene, outfit, resolution, background)
                     if not live:
                         break
                     opened = True
@@ -1813,7 +1890,7 @@ class App:
                                                                on_live=lambda c=call: self.start_call(c, voice),
                                                                on_local=lambda img, c=call: None if c.is_set() else setattr(self, "mirror", img),
                                                                fill=lambda: self.live_fill, camera_name=camera_name, smooth=lambda: self.live_smooth,
-                                                               layout=lambda: (self.live_orientation, self.background)))
+                                                               layout=lambda: (self.live_orientation, None), resolution=resolution))
                     finally:
                         halted = call.is_set()
                         call.set()
@@ -1847,6 +1924,7 @@ class App:
         self.fullscreen_window = win
         win.title("Weechat — Avatar plein écran")
         win.configure(bg="black")
+        win.geometry(f"{win.winfo_screenwidth()}x{win.winfo_screenheight()}+0+0")
         win.attributes("-fullscreen", True)
         self.fullscreen_view = tk.Label(win, bg="black", fg=FG, bd=0, padx=0, pady=0,
                                         text="Choisissez un avatar avant d'agrandir l'aperçu", font=(FONT, 14))
@@ -1869,6 +1947,11 @@ class App:
         self.frame = (img, fps)
 
     def refresh(self):
+        # A manual refresh (full-screen/testing) must not start a second repeating painter.
+        pending = getattr(self, "refresh_timer", None)
+        if pending is not None:
+            self.root.after_cancel(pending)
+            self.refresh_timer = None
         if not self.busy():
             self.frame = None  # appel terminé : l'écran revient à l'avatar choisi, pas à une image figée
         live, small = self.frame, self.mirror
@@ -1877,7 +1960,7 @@ class App:
         if live is None and img is self.avatar and img is not None:
             key = (id(img), self.live_orientation, self.live_fill, id(self.background))
             if getattr(self, "still_key", None) != key:   # recomposer seulement quand l'avatar ou son cadrage change
-                self.still, self.still_key = weechat_cloud.present(img, (960, 540), self.live_orientation, self.live_fill, self.background), key
+                self.still, self.still_key = weechat_cloud.present(img, weechat_cloud.CAMERA_SIZE, self.live_orientation, self.live_fill, None), key
             img = self.still
         target = self.fullscreen_view if self.fullscreen_view is not None else self.view
         if img is not None:
@@ -1913,7 +1996,7 @@ class App:
             self.previewing = False
             self.root.title("Weechat")
             self.badge.config(text="● VEILLE · avatar prêt" if ready else "● VEILLE", fg=MUTED)
-        self.root.after(40, self.refresh)
+        self.refresh_timer = self.root.after(40, self.refresh)
 
     def show_camera(self, small):
         """Cadre de la vraie webcam : image privée, jamais envoyée à Weechat Camera."""

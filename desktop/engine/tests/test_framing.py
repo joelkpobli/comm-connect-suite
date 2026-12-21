@@ -72,7 +72,7 @@ class FramingTests(unittest.TestCase):
     def test_camera_sizes_are_formats_the_driver_offers(self):
         # Le pilote ne propose que des formats horizontaux ; 1280×720 et 1920×1080 en font partie.
         self.assertEqual(set(weechat_studio.SIZES.values()), {(1280, 720), (1920, 1080)})
-        self.assertEqual(weechat_cloud.CAMERA_SIZE, (960, 540))
+        self.assertEqual(weechat_cloud.CAMERA_SIZE, (1280, 720))
 
     def test_advice_names_the_shape(self):
         self.assertIn("verticale 1080×1920", weechat_studio.advice(1080, 1920))
@@ -95,13 +95,31 @@ class FramingTests(unittest.TestCase):
         self.assertEqual(sent, [(720, 1280, 3)] * 3 + [(1080, 1920, 3)] * 3)
 
 
+class HighDefinition(unittest.TestCase):
+    def test_supported_hd_sizes_and_no_crop_for_landscape(self):
+        self.assertEqual(weechat_cloud.CAMERA_SIZES, {'720p': (1280, 720), '1080p': (1920, 1080)})
+        for size in weechat_cloud.CAMERA_SIZES.values():
+            w, h = size
+            image = np.full((h, w, 3), 100, np.uint8)
+            image[:, :30] = (0, 0, 255); image[:, -30:] = (255, 0, 0)
+            out = weechat_cloud.present(image, size, fill=True)
+            np.testing.assert_array_equal(out, image)
+
+    def test_background_snapshot_is_a_jpeg_without_modifying_original(self):
+        import base64
+        source = np.full((400, 700, 3), 125, np.uint8)
+        before = source.copy()
+        encoded = weechat_cloud.encode_background(source)
+        decoded = cv2.imdecode(np.frombuffer(base64.b64decode(encoded), np.uint8), cv2.IMREAD_COLOR)
+        self.assertEqual(decoded.shape, (720, 1280, 3))
+        np.testing.assert_array_equal(source, before)
+
+
 class Apercu(unittest.TestCase):
     def test_photo_illisible_ne_bloque_pas(self):
         self.assertIsNone(weechat_cloud.read_image(str(Path(tempfile.gettempdir()) / "absent-weechat.jpg")))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 class PortraitPresentation(unittest.TestCase):
     def test_portrait_is_vertical_content_in_supported_horizontal_camera(self):
@@ -148,3 +166,7 @@ class PortraitPresentation(unittest.TestCase):
         # A dark room or an ordinary picture is never cropped.
         self.assertEqual(weechat_cloud.trim_bars(np.full((480, 640, 3), 6, np.uint8)).shape, (480, 640, 3))
         self.assertEqual(weechat_cloud.trim_bars(np.full((480, 640, 3), 120, np.uint8)).shape, (480, 640, 3))
+
+
+if __name__ == '__main__':
+    unittest.main()

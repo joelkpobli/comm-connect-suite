@@ -17,10 +17,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 
 class FakeVcam:
     def __init__(self):
-        self.times, self.delay = [], 0
+        self.times, self.shapes, self.delay = [], [], 0
     def send(self, img):
         time.sleep(self.delay)
         self.times.append(time.time())
+        self.shapes.append(img.shape)
     def close(self):
         pass
 
@@ -74,7 +75,7 @@ LIVE = {"liveId": "42", "connId": "wc-test", "clientSecret": "secret", "renderUi
         "rtc": {"appId": "a", "channelId": "c", "userId": "u", "token": "t", "expiresAt": 0}}
 
 
-async def call(seconds, camera_name="", delay=0):
+async def call(seconds, camera_name="", delay=0, resolution="720p"):
     """Un appel complet avec le vrai navigateur ; retourne (journal, instants des images d'avatar, instants du retour webcam)."""
     async def control(request):
         ws = web.WebSocketResponse()
@@ -97,7 +98,7 @@ async def call(seconds, camera_name="", delay=0):
     stop, logs, mine = threading.Event(), [], []
     try:
         out = await weechat_vidu.run(LIVE, log=logs.append, stop=stop, camera_name=camera_name,
-                                     on_live=lambda: threading.Timer(seconds, stop.set).start(),
+                                     on_live=lambda: threading.Timer(seconds, stop.set).start(), resolution=resolution,
                                      on_local=lambda img: mine.append(time.time()),
                                      browser_args=("--no-sandbox",) if sys.platform != "win32" else ())
     finally:
@@ -123,10 +124,12 @@ async def main():
     assert gaps.max() < 0.5, f"aucun trou dans le flux : {gaps.max():.2f} s"
     print(f"OK  fenêtre réelle : {rate(frames, 6):.1f} images/s d'avatar, {rate(mine, 6):.1f} images/s de retour webcam, webcam du PC ouverte")
 
-    logs, frames, mine = await call(2, camera_name="Logitech C920")
+    assert swap.vcam.shapes and set(swap.vcam.shapes) == {(720, 1280, 3)}, swap.vcam.shapes
+    logs, frames, mine = await call(2, camera_name="Logitech C920", resolution="1080p")
     used = [m for m in logs if m.startswith("Webcam utilisée")]
     assert used and "Logitech C920" in used[0], f"la webcam choisie dans Weechat passe avant toute autre : {used}"
-    print("OK  webcam nommée par Weechat : c'est elle qui est ouverte")
+    assert swap.vcam.shapes and set(swap.vcam.shapes) == {(1080, 1920, 3)}, swap.vcam.shapes
+    print("OK  webcam nommée par Weechat : c’est elle qui est ouverte ; sortie caméra Full HD")
 
     # Un PC lent (0,2 s par image) : on affiche moins d'images, mais toujours la plus récente — rien ne s'empile.
     logs, frames, mine = await call(4, delay=0.2)

@@ -152,5 +152,8 @@
 - [x] Bouton de décor posé sur l'aperçu (remplace les deux cases), refusé pendant un appel ; fenêtre testée sur écran simulé.
 - [x] Tenue de l'avatar : image importée avant l'appel, envoyée avec l'avatar, sans point en plus ; tests web et Windows passés.
 - [ ] Vérifier dans un vrai appel que la tenue et le décor choisis sont bien rendus : attend publication du site, nouvel installateur et test du propriétaire (consomme des crédits du service vidéo).
-- [ ] Netteté 1080p : non construite, la caméra envoie 960×540 ; attend la décision du propriétaire sur une caméra plus grande, à valider dans de vrais appels.
+- [x] HD / Full HD reliés du choix Windows à S3 et à Weechat Camera (1280×720 / 1920×1080), worker non limité à 960 px ; chaîne locale et vrai navigateur avec service simulé vérifiés.
+- [x] Fenêtre initiale agrandie, Vue large et Plein écran ; choix de décor nommé sur l’aperçu et expliqué avant l’appel, contrôles testés à 920 / 1280 / 1600 px.
+- [x] Arrière-plans reliés comme deuxième image de référence au démarrage ; choix fixé, avatar + décor ou avatar + tenue (pas trois images), tests API et Windows passés.
+- [ ] Valider HD / Full HD et décors dans un vrai appel : attend site publié, installateur et PC Windows.
 - [ ] Galerie de tenues prêtes à l'emploi : attend des images de vêtements libres de droits ou fournies par le propriétaire.

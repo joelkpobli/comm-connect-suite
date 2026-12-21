@@ -42,4 +42,5 @@
 - Fullscreen is a local avatar-only view rendered by the existing refresh loop into one target; opening/closing it never opens, meters or changes a call, and cover cropping affects only that display.
 
 - Swap Live décor is one button on the preview screen (scene_btn) and the outfit is an optional garment picture (cloud_session `outfit`), both read once when the call opens and refused while a call runs; the server sends the outfit as the second reference image, so no extra provider cost and no change of rate.
-- Weechat Camera sends 960×540 (weechat_cloud.CAMERA_SIZE), so asking the provider for 1080p changes nothing in a call; offer a sharpness choice only together with a larger camera size validated in real calls.
+- Swap Live resolution is fixed before each call and passed from the Windows choice to S3 and CAMERA_SIZES; preserve received pixels in the worker and report source/output sizes, since upscaling alone cannot create detail. Keep the light webcam SEND_PROFILE independent to avoid reintroducing gesture delay.
+- Swap Live library backgrounds are the second S3 reference (scene=library), never local person segmentation; imported outfit and background are mutually exclusive because S3 accepts at most two references. Show the chosen backdrop separately before a call, not a fake composited result.

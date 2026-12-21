@@ -3,7 +3,8 @@ format standard des images reçues avant Weechat Camera. La liaison elle-même e
 import base64
 import cv2, numpy as np
 
-CAMERA_SIZE = (960, 540)  # format standard : WhatsApp, Zoom et Meet refusent les tailles inhabituelles
+CAMERA_SIZES = {"720p": (1280, 720), "1080p": (1920, 1080)}  # formats horizontaux du pilote
+CAMERA_SIZE = CAMERA_SIZES["720p"]
 NOT_BILLED = " Aucun point n'a été débité."
 
 
@@ -20,6 +21,14 @@ def encode_avatar(path):
     if max(h, w) > 1024:
         k = 1024 / max(h, w); img = cv2.resize(img, (int(w * k), int(h * k)))
     return base64.b64encode(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])[1]).decode()
+
+
+def encode_background(image):
+    """Snapshot the chosen background before opening the call. No local segmentation or fake preview."""
+    if image is None or image.size == 0:
+        raise RuntimeError("Arrière-plan illisible : choisissez une autre image. Aucun point débité.")
+    picture = fill_canvas(image, (1280, 720))
+    return base64.b64encode(cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, 90])[1]).decode()
 
 
 def scale(bgr, w, h):

@@ -46,7 +46,7 @@ LIVE = {"liveId": "42", "connId": "wc-test", "clientSecret": "secret", "renderUi
         "rtc": {"appId": "a", "channelId": "c", "userId": "u", "token": "t", "expiresAt": 0}}
 
 
-async def local(send_frames, not_ready=1):
+async def local(send_frames, not_ready=1, resolution="720p"):
     """Fausse fenêtre + faux service. Retourne (résultat ou erreur, on_live appelé ?, images, signaux reçus par le service)."""
     seen, lived, logs, mine = [], [], [], []
 
@@ -82,6 +82,7 @@ async def local(send_frames, not_ready=1):
                 m = json.loads(msg.data)
                 if m["type"] == "config":
                     assert m["renderUid"] == "render" and m["rtc"]["token"] == "t"
+                    assert m["outputWidth"] == (1920 if resolution == "1080p" else 1280)
                     await ws.send_json({"type": "camera_ok", "label": "test"})
                 elif m["type"] == "join":
                     await ws.send_bytes(b"\x01" + jpeg)   # vraie webcam : retour privé
@@ -110,7 +111,7 @@ async def local(send_frames, not_ready=1):
     swap.vcam = None
     try:
         out = await weechat_vidu.run(LIVE, log=logs.append, stop=stop, on_live=lambda: lived.append(len(swap.vcam.frames)),
-                                     on_local=lambda img: mine.append((img.shape, swap.vcam is None, len(lived))))
+                                     on_local=lambda img: mine.append((img.shape, swap.vcam is None, len(lived))), resolution=resolution)
     except RuntimeError as exc:
         out = exc
     await asyncio.sleep(0.2)
@@ -124,7 +125,7 @@ async def offline():
     assert out == "stopped", out
     assert mine == [((540, 960, 3), True, 0)], f"la vraie webcam doit rester dans le logiciel, sans caméra virtuelle ni débit : {mine}"
     assert lived == [1], f"le débit doit démarrer une fois, après la 1re image envoyée à la caméra : {lived}"
-    assert len(frames) == 12 and frames[0] == (540, 960, 3), frames[:2]
+    assert len(frames) == 12 and frames[0] == (720, 1280, 3), frames[:2]
     assert seen[:2] == [1, 1] and seen[-1] == 5, f"« pas encore prêt » doit être redemandé, puis raccrochage : {seen}"
     slow = [m for m in local.logs if m.startswith("Fluidité")]
     assert len(slow) == 1 and "connexion Internet est lente" in slow[0] and "520 ms" in slow[0], f"une seule annonce, la vraie cause : {slow}"
@@ -136,6 +137,11 @@ async def offline():
     assert d({"up": {}, "down": {}})[0] is None, "sans mesure, aucune conclusion"
     assert weechat_vidu.SEND_PROFILE["width"] * weechat_vidu.SEND_PROFILE["height"] < 1280 * 720 and weechat_vidu.SEND_PROFILE["frameRate"] >= 25
     print("OK  avatar reçu : 12 images dans la caméra, débit démarré après la 1re, raccrochage envoyé")
+
+    out, lived, frames, seen, mine = await local(send_frames=True, not_ready=0, resolution="1080p")
+    assert out == "stopped" and lived == [1] and frames[0] == (1080, 1920, 3), (out, lived, frames[:1])
+    assert any("ne crée pas de détails" in line for line in local.logs), local.logs
+    print("OK  Full HD : sortie 1920×1080, première image requise avant débit, flux plus petit signalé")
 
     weechat_vidu.FIRST_FRAME_TIMEOUT = 1.5
     out, lived, frames, seen, mine = await local(send_frames=False, not_ready=0)

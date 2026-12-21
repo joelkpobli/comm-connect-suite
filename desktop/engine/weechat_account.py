@@ -323,7 +323,7 @@ def upload_sample(upload, path, mime):
         raise ChargeError("upload")
 
 
-def cloud_session(session, session_id, action="start", avatar=None, mode="visual", scene="avatar", outfit=None):
+def cloud_session(session, session_id, action="start", avatar=None, mode="visual", scene="avatar", outfit=None, resolution=None, background=None):
     """Ouvre (ou libère) la session Swap Live du compte auprès de Weechat.
 
     `avatar` : portrait JPEG en base64. `scene` : « avatar » (décor de la photo d'avatar) ou « room » (pièce réelle).
@@ -334,7 +334,15 @@ def cloud_session(session, session_id, action="start", avatar=None, mode="visual
     """
     payload = {"sessionId": session_id, "action": action}
     if action == "start":
-        payload.update({"engine": "vidu", "avatar": avatar, "mode": mode, "scene": "room" if scene == "room" else "avatar"})
+        payload.update({"engine": "vidu", "avatar": avatar, "mode": mode, "scene": scene if scene in ("room", "library") else "avatar"})
+        if resolution is not None:
+            if resolution not in ("720p", "1080p"):
+                raise ChargeError("resolution")
+            payload["resolution"] = resolution
+        if background:
+            if outfit:
+                raise ChargeError("reference_limit")
+            payload["background"] = background
         if outfit:
             payload["outfit"] = outfit
     body = json.dumps(payload).encode()

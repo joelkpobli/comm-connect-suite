@@ -64,6 +64,23 @@ describe('Swap Live session request', () => {
     expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
     expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice', 'avatar');
   });
+  it('passes the chosen Full HD resolution and library background without any debit', async () => {
+    const background = 'B'.repeat(2000);
+    const response = await post({ ...call, resolution: '1080p', scene: 'library', background });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ resolution: '1080p', scene: 'library', background: true });
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual', 'library', undefined, '1080p', `data:image/jpeg;base64,${background}`);
+    expect(rpc.mock.calls.some(c => c[0] === 'post_credit_operation')).toBe(false);
+  });
+  it('refuses incompatible or missing references and unsupported resolutions before opening anything', async () => {
+    const background = 'B'.repeat(2000);
+    for (const body of [
+      { ...call, scene: 'library' }, { ...call, background },
+      { ...call, scene: 'library', background, outfit: avatar },
+      { ...call, resolution: '4k' }, { ...call, scene: 'library', background: 'invalid' },
+    ]) expect((await post(body)).status).toBeGreaterThanOrEqual(400);
+    expect(start).not.toHaveBeenCalled();
+  });
   it('passes on the outfit picture chosen before the call, and refuses one that is not a picture or is too heavy', async () => {
     const outfit = 'B'.repeat(2000);
     expect(await (await post({ ...call, outfit })).json()).toMatchObject({ status: 'ready', outfit: true });

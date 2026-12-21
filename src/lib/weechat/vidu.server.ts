@@ -40,11 +40,13 @@ export function readCreate(status: number, body: unknown, connId: string): Creat
 }
 
 /** What stays behind the avatar, chosen in the Windows app before the call: the avatar photo's own setting, or the caller's real room. */
-export type SwapScene = 'avatar' | 'room';
+export type SwapScene = 'avatar' | 'room' | 'library';
+export type LiveResolution = '720p' | '1080p';
 const PERSON = 'Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person\'s movements, gestures and facial expressions.';
 // With an outfit picture the provider receives two references: the avatar first, the garment second.
 const DRESSED = 'Replace the entire person in the live video with the character in the first reference image, including face, body and hair. Dress the character in the clothing shown in the second reference image instead of the character\'s own clothing; take only the clothing from the second image, never its face, body or background. Follow the original person\'s movements, gestures and facial expressions.';
 export const scenePrompt = (scene: SwapScene, outfit = false) => {
+  if (scene === 'library') return `${PERSON.replace('reference image', 'first reference image')} Replace the entire live video background with the setting in the second reference image. Use the second image only for the background, never its people or clothing. Keep the character centered, with natural proportions and camera framing.`;
   const first = outfit ? 'first reference image' : 'reference image';
   return scene === 'room'
     ? `${outfit ? DRESSED : PERSON} Preserve the live video background and camera framing.`
@@ -52,7 +54,9 @@ export const scenePrompt = (scene: SwapScene, outfit = false) => {
 };
 
 /** `outfit`: optional garment picture (data URI) the avatar wears for this call; it costs nothing more, the provider bills per second only. */
-export async function createLive(key: string, image: string, connId: string, scene: SwapScene = 'avatar', outfit?: string): Promise<CreateResult> {
+export async function createLive(key: string, image: string, connId: string, scene: SwapScene = 'avatar', outfit?: string, resolution: LiveResolution = '720p', background?: string): Promise<CreateResult> {
+  // S3 accepts at most two references. Never silently omit the garment or background.
+  if ((background && outfit) || (scene === 'library' && !background) || (background && scene !== 'library')) return { ok: false, error: 'failed' };
   try {
     const r = await fetch(`${API}/live/v1/streams`, {
       method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json' },
@@ -60,7 +64,7 @@ export async function createLive(key: string, image: string, connId: string, sce
       body: JSON.stringify({
         model: 'vidu-s3',
         prompt: scenePrompt(scene, Boolean(outfit)),
-        images: outfit ? [image, outfit] : [image], enhance: true, resolution: '720p', moderation: 'strict',
+        images: background ? [image, background] : outfit ? [image, outfit] : [image], enhance: true, resolution, moderation: 'strict',
       }), signal: AbortSignal.timeout(30000),
     });
     const body: unknown = await r.json().catch(() => null);
@@ -115,7 +119,7 @@ export type Debit = 'ok' | 'insufficient' | 'failed';
 export type LiveDeps = {
   now(): number;
   newConnId(): string;
-  create(image: string, connId: string, scene: SwapScene, outfit?: string): Promise<CreateResult>;
+  create(image: string, connId: string, scene: SwapScene, outfit?: string, resolution?: LiveResolution, background?: string): Promise<CreateResult>;
   state(liveId: string): Promise<LiveState | null>;
   hangup(liveId: string, connId: string, clientSecret: string): Promise<boolean>;
   /** Calls not settled yet, for one user or for everyone. */
@@ -182,7 +186,7 @@ export async function closeLive(d: LiveDeps, row: LiveRow): Promise<'settled' | 
 export type StartReply = { status: 'ready'; live: LiveTicket } | { status: 'refused'; error: 'insufficient' | CreateError };
 
 /** One call per account: older calls are ended and settled first, and nothing starts while seconds are owed. */
-export async function startLive(d: LiveDeps, userId: string, sessionId: string, image: string, mode: SwapMode = 'visual', scene: SwapScene = 'avatar', outfit?: string): Promise<StartReply> {
+export async function startLive(d: LiveDeps, userId: string, sessionId: string, image: string, mode: SwapMode = 'visual', scene: SwapScene = 'avatar', outfit?: string, resolution?: LiveResolution, background?: string): Promise<StartReply> {
   for (const row of await d.open(userId)) await closeLive(d, row);
   for (const row of await d.unpaid(userId)) {
     const r = await d.debit(userId, owedPoints(row.billed_seconds ?? 0, row.paid_seconds, rowMode(row)), settleRef(row.live_id));
@@ -190,7 +194,7 @@ export async function startLive(d: LiveDeps, userId: string, sessionId: string, 
     await d.update(row.live_id, { close_reason: 'settled_late' });
   }
   const connId = d.newConnId();
-  const made = await d.create(image, connId, scene, outfit);
+  const made = await d.create(image, connId, scene, outfit, resolution, background);
   if (!made.ok) return { status: 'refused', error: made.error };
   if (!(await d.insert(userId, sessionId, made.live, mode))) {
     await d.hangup(made.live.liveId, connId, made.live.clientSecret); // untracked calls are never handed out
