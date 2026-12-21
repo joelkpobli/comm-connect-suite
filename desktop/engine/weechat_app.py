@@ -1739,6 +1739,7 @@ class App:
         "update_required": "Cette version de Weechat est trop ancienne : fermez puis rouvrez Weechat pour installer la mise à jour.",
         "busy": "Toutes les lignes vidéo sont occupées : réessayez dans une minute. Aucun point n'a été débité.",
         "avatar": "Cette photo d'avatar a été refusée : choisissez un portrait net, d'une seule personne.",
+        "outfit": "La tenue importée (ou la photo d'avatar) a été refusée : retirez la tenue ou choisissez une autre image de vêtement. Aucun point n'a été débité.",
         "offline": "Connexion Internet indisponible : démarrage annulé, aucun point débité.",
         "voice_unavailable": "Le mode Voix & Traduction est momentanément fermé. Choisissez Swap Live Visuel. Aucun point n'a été débité.",
     }
@@ -1787,7 +1788,13 @@ class App:
                 import asyncio
                 import weechat_cloud, weechat_vidu
                 avatar = weechat_cloud.encode_avatar(avatar_file)
-                outfit = weechat_cloud.encode_avatar(outfit_file) if outfit_file else None
+                outfit = None
+                if outfit_file:
+                    try:
+                        outfit = weechat_cloud.encode_avatar(outfit_file)
+                    except RuntimeError:
+                        self.log("Image de tenue illisible ou déplacée : importez-la de nouveau ou retirez-la. Aucun point n'a été débité.")
+                        return
                 camera_name = weechat_stream.camera_name(index)   # la webcam vérifiée à gauche, pas celle que le navigateur préfère
                 while not stop.is_set():
                     live = self.open_live(sid, avatar, mode, scene, outfit)

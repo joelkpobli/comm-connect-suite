@@ -69,9 +69,16 @@ describe('Swap Live session request', () => {
     expect(await (await post({ ...call, outfit })).json()).toMatchObject({ status: 'ready', outfit: true });
     expect(start).toHaveBeenLastCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual', 'avatar', `data:image/jpeg;base64,${outfit}`);
     start.mockClear();
-    expect((await post({ ...call, outfit: 'https://example.com/x.jpg'.repeat(60) })).status).toBe(400);
-    expect((await post({ ...call, outfit: 'B'.repeat(2 * 1024 * 1024 + 1) })).status).toBe(400);
+    const bad = await post({ ...call, outfit: 'https://example.com/x.jpg'.repeat(60) });
+    expect(bad.status).toBe(422);
+    expect(await bad.json()).toMatchObject({ error: 'outfit' });
+    expect((await post({ ...call, outfit: 'B'.repeat(2 * 1024 * 1024 + 1) })).status).toBe(422);
+    expect((await post({ ...call, scene: 'beach', outfit: 'x' })).status).toBe(400);
     expect(start).not.toHaveBeenCalled();
+    // A picture refused by the video service names the outfit when one was sent, the avatar otherwise.
+    start.mockResolvedValue({ status: 'refused', error: 'avatar' });
+    expect(await (await post({ ...call, outfit })).json()).toMatchObject({ error: 'outfit' });
+    expect(await (await post(call)).json()).toMatchObject({ error: 'avatar' });
   });
   it('passes on the décor ticked before the call, and refuses a value that is neither choice', async () => {
     expect(await (await post({ ...call, scene: 'room' })).json()).toMatchObject({ status: 'ready', scene: 'room' });

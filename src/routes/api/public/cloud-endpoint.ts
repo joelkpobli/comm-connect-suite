@@ -33,7 +33,11 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         const token = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
         if (!token) return json({ error: 'unauthorized' }, 401);
         const parsed = Body.safeParse(await request.json().catch(() => ({})));
-        if (!parsed.success) return json({ error: 'bad_request' }, 400);
+        if (!parsed.success) {
+          // A request refused only for its outfit picture says so: the app then names the outfit, not the avatar or an outage.
+          const outfitOnly = parsed.error.issues.every(i => i.path[0] === 'outfit');
+          return outfitOnly ? json({ error: 'outfit', status: 'unavailable' }, 422) : json({ error: 'bad_request' }, 400);
+        }
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const { data, error } = await supabaseAdmin.auth.getUser(token);
         if (error || !data.user) return json({ error: 'unauthorized' }, 401);
@@ -62,7 +66,11 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         const reply = parsed.data.outfit
           ? await startLive(deps, user.id, parsed.data.sessionId, portrait, mode, scene, `data:image/jpeg;base64,${parsed.data.outfit}`)
           : await startLive(deps, user.id, parsed.data.sessionId, portrait, mode, scene);
-        if (reply.status === 'refused') return json({ error: reply.error, status: 'unavailable' }, REFUSED[reply.error] ?? 502);
+        if (reply.status === 'refused') {
+          // The provider does not say which of the two pictures it refused: with an outfit, the app is told so.
+          const error = reply.error === 'avatar' && parsed.data.outfit ? 'outfit' : reply.error;
+          return json({ error, status: 'unavailable' }, REFUSED[reply.error] ?? 502);
+        }
         return json({ status: 'ready', engine: 'vidu', mode, scene, outfit: Boolean(parsed.data.outfit), sessionId: parsed.data.sessionId, live: reply.live });
       },
     },
