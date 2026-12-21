@@ -1,0 +1,2 @@
+DROP POLICY "Admins read support tickets" ON public.support_tickets;
+CREATE POLICY "Admins read support tickets" ON public.support_tickets FOR SELECT TO authenticated USING (public.has_role((select auth.uid()), 'admin'));

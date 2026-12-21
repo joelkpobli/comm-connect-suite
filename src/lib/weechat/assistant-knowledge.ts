@@ -1,0 +1,81 @@
+// What the assistant knows about Weechat. Everything that can be read from the site's own
+// definitions (packs, rates, FAQ, feature panels, affiliate rules) is read from them, so the
+// assistant follows every change made to the site without being edited.
+import { AFFILIATE_RATE_PCT, MIN_PAYOUT_XOF, PAYOUT_METHODS, REFERRAL_DISCOUNT_PCT } from './affiliate';
+import { audioPlans, cameraLicense, landingCopy, momoOperators, studioRates, swapPlans } from './landing-copy';
+import { SWAP_POINTS_PER_SECOND, SWAP_VOICE_AVAILABLE, SWAP_VOICE_POINTS_PER_SECOND } from './usage-meter';
+import { CAMERA_STREAM_DAYS, streamPacks } from './stream-pass';
+import { studioBonusHours, studioPacks } from './studio-hours';
+import { swapTips } from './swap-tips';
+import { TELEGRAM_CHANNEL_URL, WHATSAPP_CHANNEL_URL, WHATSAPP_DISPLAY } from './contact';
+
+const SITE = 'https://www.weechat.online';
+const list = (rows: string[]) => rows.map(r => `- ${r}`).join('\n');
+
+export function assistantKnowledge(): string {
+  const c = landingCopy('fr');
+  const tips = swapTips(true);
+  return [
+    '## Weechat en bref',
+    'Weechat est un site (weechat.online) et un logiciel pour PC Windows. Il permet de paraître sous les traits d’un avatar pendant un appel vidéo ou un direct, de traduire sa voix en direct, et de diffuser des vidéos en direct sur les réseaux. Le site est en français et en anglais. Réservé aux 18 ans et plus.',
+    '## Fonctions (texte du site)',
+    list(c.tabs.map((tab, i) => { const p = c.panels[i]; return p ? `${tab} (${p.status}) : ${p.title} ${p.text} ${p.points.join(' ; ')}.` : tab; })),
+    '## Swap Live : appel vidéo avec avatar',
+    list([
+      `Deux modes : Visuel (avatar seul, ${SWAP_POINTS_PER_SECOND} points par seconde)${SWAP_VOICE_AVAILABLE ? ` et Voix & Traduction (avatar + voix traduite, ${SWAP_VOICE_POINTS_PER_SECOND} points par seconde)` : ''}. Le mode se choisit avant l’appel.`,
+      'Étapes : installer Weechat sur Windows, se connecter, ouvrir Swap Live, choisir l’avatar et la webcam, cliquer « Démarrer », puis choisir la caméra « Weechat Camera » dans l’application d’appel (WhatsApp Web dans Chrome ou Edge, Zoom, Teams, Google Meet, TikTok Live Studio).',
+      'L’application WhatsApp installée sur le PC ne propose pas toujours Weechat Camera : conseiller WhatsApp Web dans Chrome ou Edge.',
+      'Il faut des points et la licence Weechat Camera. Pas d’essai gratuit en appel vidéo : les démonstrations sont sur Telegram et WhatsApp.',
+      'Le décor derrière l’avatar et la tenue se choisissent avant l’appel, pas pendant. Image en HD 720p ou Full HD 1080p.',
+      `En mode Voix & Traduction, il faut VB-CABLE (gratuit, https://vb-audio.com/Cable/) : dans l’application d’appel, choisir le micro « CABLE Output ».`,
+      `Conseils avant de démarrer : ${tips.tips.map(t => `${t.title} (${t.text})`).join(' ')}`,
+      'Weechat Camera absente : vérifier la fin de l’installation, fermer et rouvrir l’application d’appel, redémarrer le PC. Image noire : démarrer Swap Live d’abord.',
+    ]),
+    '## Traduction vocale (dans le navigateur)',
+    list([
+      `Page ${SITE}/traduction : choisir « Je parle » et « L’autre entend », autoriser le micro. Plus de 50 langues, voix traduite et sous-titres.`,
+      'Elle utilise les minutes de traduction (packs Audio), pas les points. Aucune licence Weechat Camera nécessaire.',
+      'Pour envoyer la voix traduite dans un appel sur PC : installer VB-CABLE, choisir « CABLE Input » comme sortie dans Weechat et « CABLE Output » comme micro dans l’application d’appel.',
+    ]),
+    '## Diffusion (logiciel Windows)',
+    list([
+      'Rediffusion en direct : une vidéo déjà enregistrée passe en continu sur YouTube, Facebook, TikTok, Twitch, plusieurs à la fois, et recommence seule.',
+      'Direct caméra : la caméra ou l’écran du PC part en direct avec le micro.',
+      `Ces deux diffusions ne consomment pas de points. ${CAMERA_STREAM_DAYS} jours offerts à l’activation de Weechat Camera, puis un pass.`,
+      'Il faut copier l’adresse de diffusion (rtmp://) et la clé de diffusion depuis la plateforme, puis les ajouter dans Weechat. La clé est personnelle.',
+      `Studio Diffusion Vidéo : une vidéo MP4 passe en boucle dans Weechat Camera (pendant un appel par exemple). Elle utilise les heures Studio.`,
+      `Studio Transformation Avatar : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${studioRates.cas2} points par seconde.`,
+      `Guides pas à pas : ${SITE}/telecharger`,
+    ]),
+    '## Prix (FCFA, sans abonnement)',
+    'Packs de points :',
+    list(swapPlans.map(p => `${p.name} : ${p.price.XOF} FCFA, ${p.points} points, ${p.lines.fr.join(' ; ')}${studioBonusHours[p.id] ? ` ; ${studioBonusHours[p.id]} h Studio offertes` : ''}.`)),
+    'Packs Audio (traduction vocale) :',
+    list(audioPlans.map(p => `${p.name} : ${p.price.XOF} FCFA, ${p.lines.fr.join(' ; ')}.`)),
+    'Heures Studio :',
+    list(studioPacks.map(p => `Studio ${p.name.fr} : ${p.amountXOF.toLocaleString('fr-FR')} FCFA, ${p.hours} h, ${p.days} jours.`)),
+    'Pass de diffusion en direct :',
+    list(streamPacks.map(p => `${p.name.fr} : ${p.amountXOF.toLocaleString('fr-FR')} FCFA.`)),
+    `Licence Weechat Camera : ${cameraLicense.price.XOF} FCFA, paiement unique, à vie, incluse dans les packs Premium et Ultimate.`,
+    `Paiement : Mobile Money (${momoOperators.join(', ')}) dans 24 pays africains, ou carte Visa / Mastercard. Achat sur ${SITE}/credits. Après paiement, les points ou minutes apparaissent dans le tableau de bord. Weechat n’est pas un portefeuille d’argent : un pack donne des points ou des minutes, pas un solde en FCFA.`,
+    '## Programme d’affiliation',
+    list([
+      `${AFFILIATE_RATE_PCT} % de commission sur le premier pack acheté par chaque filleul, une seule fois par filleul. Rien sur ses achats suivants.`,
+      'Aucune commission sur la licence Weechat Camera.',
+      `Le filleul reçoit ${REFERRAL_DISCOUNT_PCT} % de réduction sur son premier pack.`,
+      'Nombre de filleuls illimité, programme sans limite de durée.',
+      `Retrait à partir de ${MIN_PAYOUT_XOF.toLocaleString('fr-FR')} FCFA (${PAYOUT_METHODS.join(', ')}), frais d’envoi déduits du gain, paiement fait par l’équipe.`,
+      `Ouvert à tous, utilisateurs ou non : dossier à déposer sur ${SITE}/affiliation (réseaux, communauté), validé par l’équipe. Sans preuve de communauté, écrire sur WhatsApp.`,
+      'Chaque affilié reçoit un lien personnel et un code promo.',
+    ]),
+    '## Questions fréquentes (texte du site)',
+    list((c.faq ?? []).map(([q, a]) => `${q} ${a}`)),
+    '## Contact et démonstrations',
+    list([
+      `Aide humaine : WhatsApp ${WHATSAPP_DISPLAY}, ou un ticket laissé dans l’assistant.`,
+      `Démonstrations vidéo : Telegram ${TELEGRAM_CHANNEL_URL} et chaîne WhatsApp ${WHATSAPP_CHANNEL_URL}.`,
+      `Pages utiles : ${SITE}/telecharger (logiciel et guides), ${SITE}/credits (packs), ${SITE}/affiliation, ${SITE}/numeros-virtuels, ${SITE}/gagner-argent-en-ligne.`,
+      'Usurpation d’identité, escroquerie et deepfakes non consentis sont interdits et entraînent la suspension du compte.',
+    ]),
+  ].join('\n');
+}
