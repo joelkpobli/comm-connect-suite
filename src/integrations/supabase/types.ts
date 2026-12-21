@@ -207,6 +207,25 @@ export type Database = {
           },
         ]
       }
+      assistant_usage: {
+        Row: {
+          bucket: string
+          day: string
+          used: number
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          day?: string
+          used?: number
+        }
+        Update: {
+          bucket?: string
+          day?: string
+          used?: number
+        }
+        Relationships: []
+      }
       audio_time_transactions: {
         Row: {
           created_at: string
@@ -704,6 +723,40 @@ export type Database = {
         }
         Relationships: []
       }
+      support_tickets: {
+        Row: {
+          contact: string
+          created_at: string
+          handled: boolean
+          id: string
+          locale: string
+          message: string
+          page: string | null
+          transcript: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          contact: string
+          created_at?: string
+          handled?: boolean
+          id?: string
+          locale?: string
+          message: string
+          page?: string | null
+          transcript?: NonNullable<Json>
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          handled?: boolean
+          id?: string
+          locale?: string
+          message?: string
+          page?: string | null
+          transcript?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       user_notices: {
         Row: {
           created_at: string
@@ -869,6 +922,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assistant_take: {
+        Args: { p_bucket: string; p_limit: number }
+        Returns: boolean
+      }
       expire_balances: { Args: { p_user_id: string }; Returns: undefined }
       extend_validity: {
         Args: { p_days: number; p_target: string; p_user_id: string }
