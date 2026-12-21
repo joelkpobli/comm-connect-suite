@@ -11,6 +11,7 @@ import { useDemo } from './provider';
 import { VirtualNumbersOffer } from './virtual-numbers-offer';
 import { DashboardWelcome } from './dashboard-welcome';
 import { streamStatus } from './stream-offers';
+import { AFFILIATE_RATE_PCT } from '@/lib/weechat/affiliate';
 
 const mmss = (s: number) => `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
 
@@ -70,6 +71,11 @@ export function DashboardPage() {
           <Button asChild variant="outline"><Link to={f.to}>{f.cta}<ArrowRight size={16} /></Link></Button>
         </article>)}
       </div>
+    </section>
+
+    <section aria-label={fr ? 'Programme d’affiliation' : 'Affiliate programme'} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/40 bg-card p-5">
+      <div className="min-w-0"><h2 className="text-lg font-semibold">{fr ? `Gagnez ${AFFILIATE_RATE_PCT} % en recommandant Weechat` : `Earn ${AFFILIATE_RATE_PCT}% by recommending Weechat`}</h2><p className="text-sm text-muted-foreground">{fr ? 'Une commission sur le premier pack de chaque personne que vous amenez. Filleuls illimités.' : 'A commission on the first pack of every person you bring. Unlimited referrals.'}</p></div>
+      <Button asChild><Link to="/affiliation">{fr ? 'Découvrir le programme' : 'Discover the programme'}<ArrowRight size={16} /></Link></Button>
     </section>
 
     <section className="account-links" aria-label={fr ? 'Votre compte' : 'Your account'}>

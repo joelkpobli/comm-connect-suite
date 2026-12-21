@@ -5,8 +5,11 @@ import { CAMERA_STUDIO_BONUS_SECONDS, studioClient, studioReady } from './studio
 import { CAMERA_STREAM_DAYS, cameraStreamGrant } from './stream-pass';
 
 /** Credits a verified purchase; the unique reference makes every write idempotent. */
-export async function grantItem(item: CatalogueItem, userId: string, ref: string, provider: string) {
+export async function grantItem(item: CatalogueItem, userId: string, ref: string, provider: string, paidXOF: number = item.amountXOF) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  // Affiliate commission first, while this is still the buyer's first pack; it never blocks the credit.
+  try { const { recordCommission } = await import('./affiliate.server'); await recordCommission(supabaseAdmin, item, userId, ref, paidXOF); }
+  catch (e) { console.error('commission skipped', e instanceof Error ? e.message : e); }
   const reason = `Achat ${item.label} (${provider})`;
   const ready = await studioReady(supabaseAdmin);
   if (item.id.startsWith('studio-') && !ready) throw new Error('Studio fulfillment unavailable');

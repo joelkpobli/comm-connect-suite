@@ -1,4 +1,5 @@
 import { PlanCompare } from './pricing-extras';
+import { ReferralBox } from './referral-box';
 import { OfferSelector } from './offer-selector';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
 import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
@@ -85,6 +86,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
     </div>
     {kind === 'stream' && <StreamFormulaPicker value={formula} onChange={setFormula} locale={locale} pass={pass} />}
     {kind !== 'camera' && <OfferSelector key={`${kind}-${formula}`} plans={list} currency={cur} locale={locale} action={buy} />}
+    {kind !== 'camera' && <ReferralBox en={en} />}
     {payError && <p role="alert" className="mt-3 text-sm text-destructive">{en ? 'Payment could not start. Please try again.' : 'Le paiement n’a pas pu démarrer. Réessayez.'}</p>}
     {kind === 'camera' && <div className="lp-prices one camera-offer"><article className="lp-camcard">
       <header><h3>{c.camTitle}</h3><span className="lp-badge">{c.camSub}</span></header>

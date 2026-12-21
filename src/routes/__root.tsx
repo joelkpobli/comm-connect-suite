@@ -18,6 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { DemoProvider } from "@/components/weechat/provider";
 import { AppShell } from "@/components/weechat/shell";
 import { supabase } from "@/integrations/supabase/client";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   const labels = useErrorLabels();
@@ -154,7 +155,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DemoProvider><AppShell><Outlet /></AppShell></DemoProvider>
+      <DemoProvider><AppShell><Outlet /></AppShell><Toaster /></DemoProvider>
     </QueryClientProvider>
   );
 }

@@ -157,3 +157,11 @@
 - [x] Arrière-plans reliés comme deuxième image de référence au démarrage ; choix fixé, avatar + décor ou avatar + tenue (pas trois images), tests API et Windows passés.
 - [ ] Valider HD / Full HD et décors dans un vrai appel : attend site publié, installateur et PC Windows.
 - [ ] Galerie de tenues prêtes à l'emploi : attend des images de vêtements libres de droits ou fournies par le propriétaire.
+
+- [x] Programme d'affiliation : page /affiliation FR/EN, dossier de candidature, validation et retraits dans l'espace fondateur, 20 % une fois sur le premier pack, 5 % au filleul par Mobile Money, licence caméra exclue ; règles testées automatiquement.
+- [ ] Affiliation : parcours complet avec un vrai compte (dossier, validation, achat d'un filleul, retrait) à vérifier après publication.
+- [ ] Affiliation : remise de 5 % au paiement par carte (demande un code de réduction ou des offres réduites chez Whop).
+- [ ] Affiliation : e-mail présentant le programme aux nouveaux inscrits ; attend le service d'envoi marketing.
+- [x] Affiliation : frais d'envoi des retraits déduits du gain de l'affilié, indiqué sur la page et dans l'espace fondateur.
+- [x] Ancien numéro du Bénin : vérifié, il n'apparaît plus nulle part dans le site ni les e-mails (test automatique en place).
+- [ ] Assistant automatique du service client sur le site (accueil, fonctionnalités, guide pas à pas, relais e-mail / WhatsApp) : demandé pour plus tard.

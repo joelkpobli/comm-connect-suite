@@ -11,6 +11,7 @@ import { ConfirmationActions } from '@/components/weechat/founder';
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => send }));
 vi.mock('@/lib/weechat/founder.functions', () => ({ founderConfirmationAction: {}, amIFounder: {}, founderAdjustBalance: {}, founderDeleteUser: {}, founderNotifyUser: {}, founderProviderHealth: {}, founderSetMaintenance: {}, founderSetSuspended: {}, getFounderOverview: {}, listFounderUsers: {} }));
+vi.mock('@/components/weechat/founder-affiliates', () => ({ AffiliatesPanel: () => null }));
 vi.mock('@/lib/weechat/contact.functions', () => ({ listContactMessages: {} }));
 vi.mock('@/lib/weechat/feedback.functions', () => ({ listFeedback: {} }));
 vi.mock('./system-banners', () => ({ maintenanceQuery: {} }));

@@ -3,6 +3,7 @@
 // checks status, owner, item, amount and currency before crediting with sebpay:<session id>.
 import { findItem } from './catalog';
 import { grantItem } from './fulfillment.server';
+import { REFERRAL_PROMO, discountedXOF, earnsCommission } from './affiliate';
 
 function config() {
   const pub = process.env['SEBPAY_PUBLIC_KEY'], secret = process.env['SEBPAY_SECRET_KEY'];
@@ -14,7 +15,7 @@ function config() {
 
 type Session = {
   id?: string; status?: string; transaction_status?: string; checkout_url?: string;
-  amount?: number | string; currency?: string; metadata?: { user_id?: string; item_id?: string } | null;
+  amount?: number | string; currency?: string; metadata?: { user_id?: string; item_id?: string; promo?: string } | null;
 };
 const unwrap = (json: unknown): Session | null => {
   if (!json || typeof json !== 'object') return null;
@@ -25,14 +26,21 @@ const unwrap = (json: unknown): Session | null => {
 export async function createSebpayCheckout(itemId: string, userId: string, origin: string) {
   const item = findItem(itemId); if (!item || !(item.amountXOF > 0)) throw new Error('Unknown item');
   const { api, headers } = config();
+  // A referred account pays 5 % less on its first pack; the session records it so fulfillment expects that amount.
+  let promo = false;
+  try {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { referralDiscountApplies } = await import('./affiliate.server');
+    promo = await referralDiscountApplies(supabaseAdmin, userId, item.id);
+  } catch { promo = false; }
   const res = await fetch(`${api}/checkout/sessions`, { method: 'POST', headers, body: JSON.stringify({
-    amount: item.amountXOF,
+    amount: promo ? discountedXOF(item.amountXOF) : item.amountXOF,
     currency: 'XOF',
     description: `Weechat — ${item.label}`.slice(0, 255),
     redirect_url: `${origin}/paiement-retour?provider=sebpay`,
     cancel_url: `${origin}/credits`,
     callback_url: `${origin}/api/public/sebpay-webhook`,
-    metadata: { user_id: userId, item_id: item.id },
+    metadata: { user_id: userId, item_id: item.id, ...(promo ? { promo: REFERRAL_PROMO } : {}) },
   }) });
   const json = await res.json().catch(() => null) as { errors?: { code?: unknown } } | null;
   const session = unwrap(json);
@@ -58,8 +66,10 @@ export async function fulfillSebpaySession(sessionId: string, expectedUserId?: s
   if (expectedUserId !== undefined && expectedUserId !== userId) return { status: 'failed' };
   if (s.transaction_status !== 'approved') return { status: s.status === 'expired' || s.transaction_status === 'rejected' ? 'cancelled' : 'pending', itemId, userId };
   const item = itemId ? findItem(itemId) : undefined;
-  if (!item || !userId || Number(s.amount) !== item.amountXOF || (s.currency ?? 'XOF') !== 'XOF') { console.error('SebPay mismatch'); return { status: 'failed' }; }
-  await grantItem(item, userId, `sebpay:${sessionId}`, 'SebPay');
+  // The session metadata is written by this server only, so the promo mark is trusted.
+  const expected = item && s.metadata?.promo === REFERRAL_PROMO && earnsCommission(item.id) ? discountedXOF(item.amountXOF) : item?.amountXOF;
+  if (!item || !userId || Number(s.amount) !== expected || (s.currency ?? 'XOF') !== 'XOF') { console.error('SebPay mismatch'); return { status: 'failed' }; }
+  await grantItem(item, userId, `sebpay:${sessionId}`, 'SebPay', expected);
   return { status: 'completed', itemId: item.id, userId };
 }
 

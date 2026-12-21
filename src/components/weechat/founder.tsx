@@ -17,6 +17,7 @@ import { confirmationCopy } from '@/lib/weechat/confirmation-reminder';
 import { TOPIC_LABELS } from '@/lib/weechat/feedback';
 import { maintenanceQuery } from './system-banners';
 import { PageTitle } from './shared';
+import { AffiliatesPanel } from './founder-affiliates';
 
 const card = 'rounded-xl border border-border bg-card p-4';
 const axis = { stroke: 'var(--muted-foreground)', fontSize: 11 };
@@ -31,13 +32,14 @@ export function FounderPage() {
     <PageTitle title="Espace Fondateur" subtitle="Ventes, utilisateurs, maintenance et santé des fournisseurs IA." />
     <ProviderAlerts />
     <Tabs defaultValue="overview">
-      <TabsList className="flex h-auto flex-wrap"><TabsTrigger value="overview"><Activity className="mr-1 size-4" />Vue d'ensemble</TabsTrigger><TabsTrigger value="users"><Users className="mr-1 size-4" />Utilisateurs</TabsTrigger><TabsTrigger value="maintenance"><Wrench className="mr-1 size-4" />Maintenance</TabsTrigger><TabsTrigger value="providers"><ShieldCheck className="mr-1 size-4" />Fournisseurs IA</TabsTrigger><TabsTrigger value="messages"><Bell className="mr-1 size-4" />Messages</TabsTrigger><TabsTrigger value="feedback"><Star className="mr-1 size-4" />Avis</TabsTrigger></TabsList>
+      <TabsList className="flex h-auto flex-wrap"><TabsTrigger value="overview"><Activity className="mr-1 size-4" />Vue d'ensemble</TabsTrigger><TabsTrigger value="users"><Users className="mr-1 size-4" />Utilisateurs</TabsTrigger><TabsTrigger value="maintenance"><Wrench className="mr-1 size-4" />Maintenance</TabsTrigger><TabsTrigger value="providers"><ShieldCheck className="mr-1 size-4" />Fournisseurs IA</TabsTrigger><TabsTrigger value="messages"><Bell className="mr-1 size-4" />Messages</TabsTrigger><TabsTrigger value="feedback"><Star className="mr-1 size-4" />Avis</TabsTrigger><TabsTrigger value="affiliates"><Users className="mr-1 size-4" />Affiliation</TabsTrigger></TabsList>
       <TabsContent value="overview"><Overview /></TabsContent>
       <TabsContent value="users"><UsersPanel /></TabsContent>
       <TabsContent value="maintenance"><MaintenancePanel /></TabsContent>
       <TabsContent value="providers"><ProvidersPanel /></TabsContent>
       <TabsContent value="messages"><MessagesPanel /></TabsContent>
       <TabsContent value="feedback"><FeedbackPanel /></TabsContent>
+      <TabsContent value="affiliates"><AffiliatesPanel /></TabsContent>
     </Tabs>
   </div>;
 }

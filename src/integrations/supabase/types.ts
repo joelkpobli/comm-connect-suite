@@ -14,6 +14,160 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate_commissions: {
+        Row: {
+          affiliate_user_id: string
+          base_xof: number
+          commission_xof: number
+          created_at: string
+          id: string
+          item_id: string
+          reference: string
+          referred_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          affiliate_user_id: string
+          base_xof: number
+          commission_xof: number
+          created_at?: string
+          id?: string
+          item_id: string
+          reference: string
+          referred_user_id: string
+        }
+        Update: {
+          affiliate_user_id?: string
+          base_xof?: number
+          commission_xof?: number
+          created_at?: string
+          id?: string
+          item_id?: string
+          reference?: string
+          referred_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_commissions_affiliate_user_id_fkey"
+            columns: ["affiliate_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affiliate_commissions_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliate_payouts: {
+        Row: {
+          account: string
+          affiliate_user_id: string
+          amount_xof: number
+          created_at: string
+          id: string
+          method: string
+          note: string | null
+          settled_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          affiliate_user_id: string
+          amount_xof: number
+          created_at?: string
+          id?: string
+          method: string
+          note?: string | null
+          settled_at?: string | null
+          status?: string
+        }
+        Update: {
+          account?: string
+          affiliate_user_id?: string
+          amount_xof?: number
+          created_at?: string
+          id?: string
+          method?: string
+          note?: string | null
+          settled_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_payouts_affiliate_user_id_fkey"
+            columns: ["affiliate_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliates: {
+        Row: {
+          channels: string
+          code: string
+          country: string
+          created_at: string
+          full_name: string
+          payout_account: string
+          payout_method: string
+          review_note: string | null
+          reviewed_at: string | null
+          status: string
+          strategy: string
+          updated_at: string
+          user_id: string
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          channels: string
+          code: string
+          country: string
+          created_at?: string
+          full_name: string
+          payout_account: string
+          payout_method: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          strategy: string
+          updated_at?: string
+          user_id: string
+          whatsapp: string
+        }
+        Update: {
+          channels?: string
+          code?: string
+          country?: string
+          created_at?: string
+          full_name?: string
+          payout_account?: string
+          payout_method?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          strategy?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_token_transactions: {
         Row: {
           created_at: string
@@ -412,6 +566,40 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          affiliate_user_id: string
+          created_at: string
+          referred_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          affiliate_user_id: string
+          created_at?: string
+          referred_user_id: string
+        }
+        Update: {
+          affiliate_user_id?: string
+          created_at?: string
+          referred_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_affiliate_user_id_fkey"
+            columns: ["affiliate_user_id"]
+            isOneToOne: false
+            referencedRelation: "affiliates"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stream_pass_grants: {
         Row: {

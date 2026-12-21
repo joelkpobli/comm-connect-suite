@@ -14,6 +14,7 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey?: string[] }) => ({ data: queryKey?.[0] === 'camera-license' ? state.licence : undefined }),
 }));
 vi.mock('@/lib/weechat/payments.functions', () => ({ startCheckout: vi.fn(), getCameraLicense: vi.fn() }));
+vi.mock('@/components/weechat/referral-box', () => ({ ReferralBox: () => null }));
 vi.mock('@/components/weechat/provider', () => ({ useDemo: () => ({ locale: 'fr' }) }));
 
 import { CreditsPage } from '@/components/weechat/credits';
