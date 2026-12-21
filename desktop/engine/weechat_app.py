@@ -318,6 +318,11 @@ class App:
         self.view.pack(fill="both", expand=True)
         self.view.bind("<Double-Button-1>", lambda e: self.open_fullscreen())
         self.ready = tk.Label(screen, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
+        # Bouton de décor posé sur l'écran, en bas à droite : un clic change le décor du prochain appel.
+        self.scene = tk.StringVar(value="avatar")
+        self.scene_btn = tk.Button(screen, command=self.toggle_scene, bg="#0b1220", fg=FG, relief="flat", bd=0, cursor="hand2",
+                                   activebackground=ACCENT, activeforeground=BG, font=(FONT, 9, "bold"), padx=10, pady=5)
+        self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
         self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
@@ -376,15 +381,23 @@ class App:
         self.check_lbl = lbl(live, "Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN,
                              wraplength=285, justify="left")
         self.check_lbl.pack(anchor="w", padx=10, pady=(0, 6))
-        lbl(live, "Décor derrière l'avatar :").pack(anchor="w", padx=10)
-        self.scene = tk.StringVar(value="avatar")
-        self.scene_buttons = []
-        for value, text in SCENES:
-            b = tk.Radiobutton(live, text=text, value=value, variable=self.scene, bg=PANEL, fg=FG, selectcolor=BG,
-                               activebackground=PANEL, activeforeground=FG, font=(FONT, 10), anchor="w", highlightthickness=0)
-            b.pack(fill="x", padx=14)
-            self.scene_buttons.append(b)
-        lbl(live, "À choisir avant de démarrer : le choix vaut pour tout l'appel.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
+        self.scene_lbl = lbl(live, "", wraplength=285, justify="left")
+        self.scene_lbl.pack(anchor="w", padx=10)
+        lbl(live, "Changez-le avec le bouton en bas à droite de l'aperçu, avant de démarrer : le choix vaut pour tout l'appel.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
+        self.show_scene()
+        # Tenue : une image de vêtement envoyée avec l'avatar à l'ouverture de l'appel ; rien n'est gardé après l'appel.
+        lbl(live, "Tenue de l'avatar :").pack(anchor="w", padx=10)
+        row = tk.Frame(live, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(2, 2))
+        self.outfit = None
+        self.outfit_btn = btn(row, "Importer une tenue…", self.pick_outfit, bg="#33406a")
+        self.outfit_btn.config(padx=8, pady=3)
+        self.outfit_btn.pack(side="left")
+        self.outfit_drop = btn(row, "Retirer", self.drop_outfit, bg="#33406a")
+        self.outfit_drop.config(padx=8, pady=3)
+        self.outfit_lbl = lbl(live, "Tenue de la photo d'avatar.", fg=MUTED, wraplength=285, justify="left")
+        self.outfit_lbl.pack(anchor="w", padx=10)
+        lbl(live, "Photo nette d'un vêtement, seul ou porté. À choisir avant de démarrer ; aucun point en plus.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
         lbl(row, "Cadrage :").pack(side="left")
@@ -804,8 +817,10 @@ class App:
         self.close_fullscreen()
         self.page = page
         self.fullscreen_btn.pack_forget()
+        self.scene_btn.place_forget()
         if page in ("visual", "voice"):
             self.fullscreen_btn.pack(side="right", padx=(0, 8))
+            self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
         self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page in ("replay", "direct") else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
         for frame in (self.live_tab, self.studio_tab, self.transform_tab, self.stream_tab):
             frame.pack_forget()
@@ -1005,6 +1020,41 @@ class App:
                 return
             self.background = image
             self.status.config(text="Image personnelle utilisée dans les bordures uniquement. Le décor de la personne n'est pas remplacé.")
+
+    def show_scene(self):
+        text = dict(SCENES)[self.scene.get()]
+        self.scene_btn.config(text="▣  " + text)
+        if hasattr(self, "scene_lbl"):
+            self.scene_lbl.config(text="Décor derrière l'avatar : " + text)
+
+    def toggle_scene(self):
+        if self.busy():
+            messagebox.showinfo("Weechat", "Le décor est fixé pour tout l'appel. Arrêtez l'appel pour le changer.")
+            return
+        self.scene.set("room" if self.scene.get() == "avatar" else "avatar")
+        self.show_scene()
+
+    def pick_outfit(self):
+        if self.busy():
+            messagebox.showinfo("Weechat", "La tenue est fixée pour tout l'appel. Arrêtez l'appel pour la changer.")
+            return
+        path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
+        if not path:
+            return
+        if weechat_cloud.read_image(path) is None:
+            messagebox.showwarning("Weechat", "Image illisible : choisissez JPG, PNG ou WebP.")
+            return
+        self.outfit = path
+        self.outfit_lbl.config(text="✓ Tenue prête : " + os.path.basename(path), fg=SUCCESS)
+        self.outfit_drop.pack(side="left", padx=(6, 0))
+
+    def drop_outfit(self):
+        if self.busy():
+            messagebox.showinfo("Weechat", "La tenue est fixée pour tout l'appel. Arrêtez l'appel pour la changer.")
+            return
+        self.outfit = None
+        self.outfit_lbl.config(text="Tenue de la photo d'avatar.", fg=MUTED)
+        self.outfit_drop.pack_forget()
 
     def set_avatar(self, path, image):
         self.face, self.avatar = path, image
@@ -1695,10 +1745,10 @@ class App:
     CLOUD_UNAVAILABLE = "Le Swap Live est momentanément indisponible. Réessayez dans quelques minutes, aucun point n'a été débité."
     RENEW_AFTER = 600  # un appel coupé par le service après ce délai est rouvert tout seul
 
-    def open_live(self, sid, avatar, mode="visual", scene="avatar"):
+    def open_live(self, sid, avatar, mode="visual", scene="avatar", outfit=None):
         """Demande au site d'ouvrir la session vidéo de ce compte. Aucun point n'est débité ici."""
         try:
-            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar, mode=mode, scene=scene)
+            r = weechat_account.cloud_session(self.live(), sid, avatar=avatar, mode=mode, scene=scene, outfit=outfit)
         except weechat_account.ChargeError as exc:
             self.log(self.CLOUD_REFUSED.get(exc.code, self.CLOUD_UNAVAILABLE))
             return None
@@ -1727,7 +1777,7 @@ class App:
         stop = self.new_session()
         self.log("Connexion au Swap Live… (environ 10 à 20 secondes, aucun point débité avant l'image)")
         self.btn.config(text="Arrêter")
-        avatar_file, camera = self.face, self.cam.get()
+        avatar_file, outfit_file, camera = self.face, self.outfit, self.cam.get()   # tenue lue une fois, comme le décor
         index = int(camera) if str(camera).isdigit() else getattr(self, "cam_index", None)
         sid = str(uuid.uuid4())
 
@@ -1737,9 +1787,10 @@ class App:
                 import asyncio
                 import weechat_cloud, weechat_vidu
                 avatar = weechat_cloud.encode_avatar(avatar_file)
+                outfit = weechat_cloud.encode_avatar(outfit_file) if outfit_file else None
                 camera_name = weechat_stream.camera_name(index)   # la webcam vérifiée à gauche, pas celle que le navigateur préfère
                 while not stop.is_set():
-                    live = self.open_live(sid, avatar, mode, scene)
+                    live = self.open_live(sid, avatar, mode, scene, outfit)
                     if not live:
                         break
                     opened = True

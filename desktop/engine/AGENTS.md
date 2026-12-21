@@ -40,3 +40,6 @@
 - The gold "AVANT DE DÉMARRER" box (CALL_TIPS) opens the Swap Live settings; keep its four tips in step with src/lib/weechat/swap-tips so the app and the site give the same advice before points are spent.
 
 - Fullscreen is a local avatar-only view rendered by the existing refresh loop into one target; opening/closing it never opens, meters or changes a call, and cover cropping affects only that display.
+
+- Swap Live décor is one button on the preview screen (scene_btn) and the outfit is an optional garment picture (cloud_session `outfit`), both read once when the call opens and refused while a call runs; the server sends the outfit as the second reference image, so no extra provider cost and no change of rate.
+- Weechat Camera sends 960×540 (weechat_cloud.CAMERA_SIZE), so asking the provider for 1080p changes nothing in a call; offer a sharpness choice only together with a larger camera size validated in real calls.

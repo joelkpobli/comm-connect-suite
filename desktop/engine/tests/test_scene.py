@@ -26,6 +26,10 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(self.sent(scene='room')['scene'], 'room')    # the caller's real room
         self.assertEqual(self.sent(scene='other')['scene'], 'avatar')  # anything else falls back to the default
 
+    def test_call_request_carries_the_outfit_only_when_one_is_chosen(self):
+        self.assertNotIn('outfit', self.sent())
+        self.assertEqual(self.sent(outfit='TENUE')['outfit'], 'TENUE')
+
     def test_release_sends_no_scene(self):
         seen = []
         with patch.object(weechat_account.urllib.request, 'urlopen', side_effect=lambda req, timeout=0: seen.append(json.loads(req.data)) or io.BytesIO(b'{}')):

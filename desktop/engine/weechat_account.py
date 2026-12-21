@@ -323,10 +323,11 @@ def upload_sample(upload, path, mime):
         raise ChargeError("upload")
 
 
-def cloud_session(session, session_id, action="start", avatar=None, mode="visual", scene="avatar"):
+def cloud_session(session, session_id, action="start", avatar=None, mode="visual", scene="avatar", outfit=None):
     """Ouvre (ou libère) la session Swap Live du compte auprès de Weechat.
 
     `avatar` : portrait JPEG en base64. `scene` : « avatar » (décor de la photo d'avatar) ou « room » (pièce réelle).
+    `outfit` : image de tenue en base64, portée par l'avatar pendant cet appel ; absente = tenue de l'avatar.
     Renvoie {status, live} ; `live` contient les accès de courte
     durée de cet appel uniquement. Aucun point n'est débité par cet appel.
     Lève ChargeError si le compte ne peut pas démarrer (licence, solde, session, réseau).
@@ -334,6 +335,8 @@ def cloud_session(session, session_id, action="start", avatar=None, mode="visual
     payload = {"sessionId": session_id, "action": action}
     if action == "start":
         payload.update({"engine": "vidu", "avatar": avatar, "mode": mode, "scene": "room" if scene == "room" else "avatar"})
+        if outfit:
+            payload["outfit"] = outfit
     body = json.dumps(payload).encode()
     req = urllib.request.Request(SITE + "/api/public/cloud-endpoint", data=body, method="POST",
                                  headers={"Content-Type": "application/json",

@@ -47,7 +47,7 @@ describe('Swap Live session request', () => {
   it('opens the session of a funded licensed user with their portrait and debits nothing', async () => {
     balance = 20;
     const body = await (await post(call)).json();
-    expect(body).toEqual({ status: 'ready', engine: 'vidu', mode: 'visual', scene: 'avatar', sessionId: sid, live });
+    expect(body).toEqual({ status: 'ready', engine: 'vidu', mode: 'visual', scene: 'avatar', outfit: false, sessionId: sid, live });
     expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual', 'avatar');
     expect(rpc.mock.calls.some(c => c[0] === 'post_credit_operation')).toBe(false);
   });
@@ -63,6 +63,15 @@ describe('Swap Live session request', () => {
     admin = false;
     expect(await (await post({ ...call, mode: 'voice' })).json()).toMatchObject({ status: 'ready', mode: 'voice' });
     expect(start).toHaveBeenCalledWith(expect.anything(), 'owner', sid, expect.any(String), 'voice', 'avatar');
+  });
+  it('passes on the outfit picture chosen before the call, and refuses one that is not a picture or is too heavy', async () => {
+    const outfit = 'B'.repeat(2000);
+    expect(await (await post({ ...call, outfit })).json()).toMatchObject({ status: 'ready', outfit: true });
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), 'owner', sid, `data:image/jpeg;base64,${avatar}`, 'visual', 'avatar', `data:image/jpeg;base64,${outfit}`);
+    start.mockClear();
+    expect((await post({ ...call, outfit: 'https://example.com/x.jpg'.repeat(60) })).status).toBe(400);
+    expect((await post({ ...call, outfit: 'B'.repeat(2 * 1024 * 1024 + 1) })).status).toBe(400);
+    expect(start).not.toHaveBeenCalled();
   });
   it('passes on the décor ticked before the call, and refuses a value that is neither choice', async () => {
     expect(await (await post({ ...call, scene: 'room' })).json()).toMatchObject({ status: 'ready', scene: 'room' });

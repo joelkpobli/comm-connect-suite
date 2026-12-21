@@ -147,3 +147,10 @@
 
 ## Déclinaisons verticales (20 décembre)
 - [x] Versions FR/EN 1080×1920 livrées : écran complet sans rognage, sous-titres hors démonstration, 56 images contrôlées, décodage complet et audio identique aux versions validées.
+
+## Ajouts inspirés de Facevo (21 décembre)
+- [x] Bouton de décor posé sur l'aperçu (remplace les deux cases), refusé pendant un appel ; fenêtre testée sur écran simulé.
+- [x] Tenue de l'avatar : image importée avant l'appel, envoyée avec l'avatar, sans point en plus ; tests web et Windows passés.
+- [ ] Vérifier dans un vrai appel que la tenue et le décor choisis sont bien rendus : attend publication du site, nouvel installateur et test du propriétaire (consomme des crédits du service vidéo).
+- [ ] Netteté 1080p : non construite, la caméra envoie 960×540 ; attend la décision du propriétaire sur une caméra plus grande, à valider dans de vrais appels.
+- [ ] Galerie de tenues prêtes à l'emploi : attend des images de vêtements libres de droits ou fournies par le propriétaire.

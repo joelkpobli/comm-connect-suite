@@ -44,6 +44,25 @@ describe('Vidu S3 session creation', () => {
     for (const p of prompts) expect(p).toContain('Replace the entire person');
   });
 
+  it('sends the outfit as a second reference and asks to dress the avatar in it, whatever the décor', async () => {
+    const sent: { prompt: string; images: string[]; resolution: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      sent.push(JSON.parse(String(options.body)) as { prompt: string; images: string[]; resolution: string });
+      return new Response('{}', { status: 200 });
+    }));
+    const avatar = 'data:image/jpeg;base64,YXZhdGFy', outfit = 'data:image/jpeg;base64,dGVudWU=';
+    await createLive('test-key', avatar, 'c', 'avatar', outfit);
+    await createLive('test-key', avatar, 'c', 'room', outfit);
+    for (const s of sent) {
+      expect(s.images).toEqual([avatar, outfit]);
+      expect(s.resolution).toBe('720p');
+      expect(s.prompt).toContain('character in the first reference image');
+      expect(s.prompt).toContain('clothing shown in the second reference image');
+    }
+    expect(sent[0]?.prompt).toContain('setting shown behind the character in the first reference image');
+    expect(sent[1]?.prompt).toContain('Preserve the live video background');
+  });
+
   it('does not hand out incomplete credentials or retry a failed creation', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ live: { id: 'incomplete' } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);

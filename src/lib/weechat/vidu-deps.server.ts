@@ -19,7 +19,7 @@ export function liveDeps(key: string, admin: unknown, voiceKey = process.env['PA
   return {
     now: () => Date.now(),
     newConnId: () => `wc-${crypto.randomUUID()}`,
-    create: (image, connId, scene) => createLive(key, image, connId, scene),
+    create: (image, connId, scene, outfit) => createLive(key, image, connId, scene, outfit),
     state: (liveId) => liveState(key, liveId),
     hangup: hangupLive,
     revokeVoice: async (id) => { if (!voiceKey) return false; const { revokePalabraSession } = await import('./palabra.server'); return revokePalabraSession(voiceKey, id); },

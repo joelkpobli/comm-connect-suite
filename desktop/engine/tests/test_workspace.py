@@ -71,16 +71,35 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertTrue(app.ready.winfo_manager())    # big screen: avatar ready, not the webcam
                 # Swap Live fills the camera frame by default and the screen keeps the camera's 16:9 shape: no side bars.
                 self.assertTrue(app.live_fill)
-                # Décor: two choices, the avatar's own setting by default; the ticked one is what the call request carries.
-                self.assertEqual([b.cget('text') for b in app.scene_buttons], ["Décor de l'avatar", "Mon décor réel"])
+                # Décor: one button on the preview, the avatar's own setting by default; its choice is what the call request carries.
                 self.assertEqual(app.scene.get(), 'avatar')
-                self.assertTrue(all(b.winfo_manager() for b in app.scene_buttons))
+                self.assertIn("Décor de l'avatar", app.scene_btn.cget('text'))
+                self.assertIs(app.scene_btn.master, app.view.master)
+                self.assertEqual(app.scene_btn.winfo_manager(), 'place')
                 sent = []
                 with patch.object(A.weechat_account, 'cloud_session', side_effect=lambda *a, **k: sent.append(k) or {'status': 'refused'}), \
                      patch.object(A.App, 'live', return_value={}):
                     app.open_live('sid', 'img', 'visual', app.scene.get())
-                    app.scene_buttons[1].invoke()
+                    app.scene_btn.invoke()
+                    self.assertIn("Mon décor réel", app.scene_btn.cget('text'))
+                    self.assertIn("Mon décor réel", app.scene_lbl.cget('text'))
                     app.open_live('sid', 'img', 'visual', app.scene.get())
+                    # A running call keeps its décor and its outfit: neither control changes anything.
+                    with patch.object(app, 'busy', return_value=True), patch.object(A.messagebox, 'showinfo'), \
+                         patch.object(A.filedialog, 'askopenfilename', return_value=path) as ask:
+                        app.scene_btn.invoke(); app.outfit_btn.invoke()
+                        self.assertEqual(app.scene.get(), 'room')
+                        ask.assert_not_called()
+                    # Outfit: none by default; an imported picture travels with the call, and removing it restores the avatar's clothes.
+                    self.assertIsNone(sent[-1]['outfit'])
+                    with patch.object(A.filedialog, 'askopenfilename', return_value=path):
+                        app.outfit_btn.invoke()
+                    self.assertEqual(app.outfit, path)
+                    app.open_live('sid', 'img', 'visual', app.scene.get(), 'TENUE')
+                    app.outfit_drop.invoke()
+                    self.assertIsNone(app.outfit)
+                self.assertEqual(sent[2]['outfit'], 'TENUE')
+                sent = sent[:2]
                 self.assertEqual([k['scene'] for k in sent], ['avatar', 'room'])
                 self.assertEqual(app.live_fit.current(), 1)
                 screen = app.view.master
