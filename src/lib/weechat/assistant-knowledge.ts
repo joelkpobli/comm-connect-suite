@@ -62,14 +62,14 @@ export function assistantKnowledge(): string {
     list([
       `${AFFILIATE_RATE_PCT} % de commission sur le premier pack acheté par chaque filleul, une seule fois par filleul. Rien sur ses achats suivants.`,
       'Aucune commission sur la licence Weechat Camera.',
-      `Le filleul reçoit ${REFERRAL_DISCOUNT_PCT} % de réduction sur son premier pack.`,
+      `Le filleul reçoit ${REFERRAL_DISCOUNT_PCT} % de réduction sur son premier pack au paiement Mobile Money (pas encore disponible pour la carte).`,
       'Nombre de filleuls illimité, programme sans limite de durée.',
       `Retrait à partir de ${MIN_PAYOUT_XOF.toLocaleString('fr-FR')} FCFA (${PAYOUT_METHODS.join(', ')}), frais d’envoi déduits du gain, paiement fait par l’équipe.`,
       `Ouvert à tous, utilisateurs ou non : dossier à déposer sur ${SITE}/affiliation (réseaux, communauté), validé par l’équipe. Sans preuve de communauté, écrire sur WhatsApp.`,
       'Chaque affilié reçoit un lien personnel et un code promo.',
     ]),
     '## Questions fréquentes (texte du site)',
-    list((c.faq ?? []).map(([q, a]) => `${q} ${a}`)),
+    list((c.faq ?? []).filter(([q]) => q && !q.includes('points') && !q.includes('téléphone') && !q.includes('conserve')).map(([q, a]) => `${q} ${a}`)),
     '## Contact et démonstrations',
     list([
       `Aide humaine : WhatsApp ${WHATSAPP_DISPLAY}, ou un ticket laissé dans l’assistant.`,
