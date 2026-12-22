@@ -179,4 +179,5 @@
 - [x] DeepSeek reconnecté dans le nouvel espace avec la clé du propriétaire.
 
 ## Ajustements Assistant (22 décembre)
-- [ ] Questions directes sans case DeepSeek, deux canaux de démonstration et guides TikTok / configuration FR-EN : modifier puis vérifier.
+- [x] Questions directes sans case DeepSeek, deux canaux de démonstration et guides TikTok / configuration FR-EN : dix tests passés, interface vérifiée à 375 / 502 / 1280 px ; aucun appel IA payant lancé.
+- [ ] DeepSeek après le dernier changement d’espace : connexion déclinée ; attend l’accord du propriétaire, réponses libres non vérifiées ici.
