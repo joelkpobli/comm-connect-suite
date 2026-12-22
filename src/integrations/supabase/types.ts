@@ -521,6 +521,46 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_checkouts: {
+        Row: {
+          amount_xof: number
+          created_at: string
+          id: string
+          item_id: string
+          paid_at: string | null
+          provider: string
+          session_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_xof: number
+          created_at?: string
+          id?: string
+          item_id: string
+          paid_at?: string | null
+          provider: string
+          session_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_xof?: number
+          created_at?: string
+          id?: string
+          item_id?: string
+          paid_at?: string | null
+          provider?: string
+          session_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_choice: string

@@ -4,6 +4,7 @@
 import { findItem } from './catalog';
 import { grantItem } from './fulfillment.server';
 import { REFERRAL_PROMO, discountedXOF, earnsCommission } from './affiliate';
+import { logCheckout } from './payment-log.server';
 
 function config() {
   const pub = process.env['SEBPAY_PUBLIC_KEY'], secret = process.env['SEBPAY_SECRET_KEY'];
@@ -33,11 +34,13 @@ export async function createSebpayCheckout(itemId: string, userId: string, origi
     const { referralDiscountApplies } = await import('./affiliate.server');
     promo = await referralDiscountApplies(supabaseAdmin, userId, item.id);
   } catch { promo = false; }
+  const amount = promo ? discountedXOF(item.amountXOF) : item.amountXOF;
   const res = await fetch(`${api}/checkout/sessions`, { method: 'POST', headers, body: JSON.stringify({
-    amount: promo ? discountedXOF(item.amountXOF) : item.amountXOF,
+    amount,
     currency: 'XOF',
     description: `Weechat — ${item.label}`.slice(0, 255),
-    redirect_url: `${origin}/paiement-retour?provider=sebpay`,
+    // SebPay completes this address with checkout_session_id, so it carries no parameter of its own.
+    redirect_url: `${origin}/paiement-retour`,
     cancel_url: `${origin}/credits`,
     callback_url: `${origin}/api/public/sebpay-webhook`,
     metadata: { user_id: userId, item_id: item.id, ...(promo ? { promo: REFERRAL_PROMO } : {}) },
@@ -50,6 +53,7 @@ export async function createSebpayCheckout(itemId: string, userId: string, origi
     console.error('SebPay checkout failed', res.status, code);
     throw new Error('Checkout unavailable');
   }
+  await logCheckout({ provider: 'sebpay', sessionId: session.id, userId, itemId: item.id, amountXOF: amount, status: 'open' });
   return { url: session.checkout_url, sessionId: session.id };
 }
 
@@ -64,23 +68,48 @@ export async function fulfillSebpaySession(sessionId: string, expectedUserId?: s
   const userId = s.metadata?.user_id, itemId = s.metadata?.item_id;
   // A caller may only learn about their own sessions.
   if (expectedUserId !== undefined && expectedUserId !== userId) return { status: 'failed' };
-  if (s.transaction_status !== 'approved') return { status: s.status === 'expired' || s.transaction_status === 'rejected' ? 'cancelled' : 'pending', itemId, userId };
   const item = itemId ? findItem(itemId) : undefined;
+  const entry = (status: 'paid' | 'cancelled' | 'failed') => item && userId ? logCheckout({ provider: 'sebpay', sessionId, userId, itemId: item.id, amountXOF: Number(s.amount) || 0, status }) : undefined;
+  if (s.transaction_status !== 'approved') {
+    const dropped = s.status === 'expired' || s.transaction_status === 'rejected';
+    if (dropped) await entry('cancelled');
+    return { status: dropped ? 'cancelled' : 'pending', itemId, userId };
+  }
   // The session metadata is written by this server only, so the promo mark is trusted.
   const expected = item && s.metadata?.promo === REFERRAL_PROMO && earnsCommission(item.id) ? discountedXOF(item.amountXOF) : item?.amountXOF;
-  if (!item || !userId || Number(s.amount) !== expected || (s.currency ?? 'XOF') !== 'XOF') { console.error('SebPay mismatch'); return { status: 'failed' }; }
+  if (!item || !userId || Number(s.amount) !== expected || (s.currency ?? 'XOF') !== 'XOF') { console.error('SebPay mismatch'); await entry('failed'); return { status: 'failed' }; }
+  // The sebpay:<session id> reference makes the credit idempotent: the return page, the webhook and a recheck can all land here.
   await grantItem(item, userId, `sebpay:${sessionId}`, 'SebPay', expected);
+  await entry('paid');
   return { status: 'completed', itemId: item.id, userId };
 }
 
-/** HMAC-SHA256 (hex) of the raw body with the secret key, compared in constant time. */
-export async function verifySebpaySignature(rawBody: string, signature: string | null) {
-  const secret = process.env['SEBPAY_SECRET_KEY'];
-  if (!secret || !signature || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+/** Rechecks the caller's recent unfinished Mobile Money payments, for a buyer who never came back to the return page. */
+export async function recheckOpenCheckouts(userId: string) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin.from('payment_checkouts').select('session_id').eq('provider', 'sebpay').eq('user_id', userId).eq('status', 'open').gte('created_at', since).order('created_at', { ascending: false }).limit(5);
+  let completed = 0;
+  for (const row of data ?? []) {
+    try { if ((await fulfillSebpaySession(row.session_id, userId)).status === 'completed') completed++; } catch { /* retried at the next visit */ }
+  }
+  return completed;
+}
+
+/**
+ * SebPay signs webhooks with the separate signing secret (whsec_…), not the API secret key:
+ * header "t=<unix time>,v1=<hex HMAC-SHA256 of 't.rawBody'>", two v1 values during a rotation.
+ */
+export async function verifySebpaySignature(rawBody: string, header: string | null, nowMs: number = Date.now()) {
+  const secret = process.env['SEBPAY_WEBHOOK_SECRET'];
+  if (!secret || !header || header.length > 400) return false;
+  const parts = header.split(',').map(p => p.trim());
+  const t = parts.find(p => p.startsWith('t='))?.slice(2) ?? '';
+  const sigs = parts.filter(p => p.startsWith('v1=')).map(p => p.slice(3).toLowerCase()).filter(v => /^[a-f0-9]{64}$/.test(v));
+  // A signature older than five minutes is refused, so an intercepted webhook cannot be replayed later.
+  if (!/^\d{9,12}$/.test(t) || !sigs.length || Math.abs(nowMs / 1000 - Number(t)) > 300) return false;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody)));
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${t}.${rawBody}`)));
   const expected = Array.from(mac).map(b => b.toString(16).padStart(2, '0')).join('');
-  const got = signature.toLowerCase();
-  let diff = 0; for (let i = 0; i < 64; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
-  return diff === 0;
+  return sigs.some(got => { let diff = 0; for (let i = 0; i < 64; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i); return diff === 0; });
 }

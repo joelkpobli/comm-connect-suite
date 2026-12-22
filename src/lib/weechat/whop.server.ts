@@ -3,6 +3,7 @@
 import { findItem } from './catalog';
 import { grantItem } from './fulfillment.server';
 import { whopVariants } from './whop-variants';
+import { logCheckout } from './payment-log.server';
 
 const API = 'https://api.whop.com/api/v1';
 function auth() {
@@ -43,6 +44,7 @@ export async function fulfillWhopPayment(paymentId: string) {
   const paid = Number(p.subtotal ?? p.total);
   if (!item || !userId || !(paid + 0.01 >= item.amountUSD)) { console.error('Whop mismatch', paymentId); return { status: 'failed' as const }; }
   await grantItem(item, userId, `whop:${paymentId}`, 'Carte · Whop');
+  await logCheckout({ provider: 'whop', sessionId: paymentId, userId, itemId: item.id, amountXOF: item.amountXOF, status: 'paid' });
   return { status: 'completed' as const };
 }
 

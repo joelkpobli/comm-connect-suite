@@ -37,6 +37,13 @@ export const confirmCheckout = createServerFn({ method: 'POST' }).middleware([re
     catch { return { status: 'failed' as const, itemId: null }; }
   });
 
+/** Catches up the caller's own Mobile Money payments left unfinished (closed tab, lost connection). */
+export const recheckMyCheckouts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    try { const { recheckOpenCheckouts } = await import('./sebpay.server'); return { completed: await recheckOpenCheckouts(context.userId) }; }
+    catch { return { completed: 0 }; }
+  });
+
 /** Lifetime Weechat Camera licence flag (server-written app metadata, not user-editable). */
 export const getCameraLicense = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
