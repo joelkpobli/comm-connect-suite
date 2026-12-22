@@ -165,3 +165,9 @@
 - [x] Affiliation : frais d'envoi des retraits déduits du gain de l'affilié, indiqué sur la page et dans l'espace fondateur.
 - [x] Ancien numéro du Bénin : vérifié, il n'apparaît plus nulle part dans le site ni les e-mails (test automatique en place).
 - [ ] Assistant automatique du service client sur le site (accueil, fonctionnalités, guide pas à pas, relais e-mail / WhatsApp) : demandé pour plus tard.
+
+## Assistant et invitation affiliation (21 décembre 2026)
+- [x] Modèle d'invitation affiliation FR/EN, aperçu uniquement : l'envoi promotionnel ne peut pas utiliser le service d'e-mails de l'application.
+- [ ] Envoi de l'invitation aux nouveaux inscrits : attend un service marketing et le consentement des destinataires.
+- [ ] Assistant Weechat FR/EN : guides gratuits, question DeepSeek, tickets et traitement fondateur.
+- [ ] Clé DeepSeek du propriétaire : formulaire sécurisé à compléter.

@@ -1,3 +1,4 @@
+import { template as affiliateInvitation } from './affiliate-invitation'
 import { template as paymentReceipt } from './payment-receipt'
 import { template as lowBalance } from './low-balance'
 import { template as welcome } from './welcome'
@@ -31,6 +32,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'payment-receipt': paymentReceipt,
   'low-balance': lowBalance,
   'welcome': welcome,
+  'affiliate-invitation': affiliateInvitation,
   'confirmation-help': confirmationHelp,
   'swap-live': swapLive,
   'live-streaming': liveStreaming,
