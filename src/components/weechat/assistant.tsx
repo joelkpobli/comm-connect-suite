@@ -5,13 +5,14 @@ import { useServerFn } from '@tanstack/react-start';
 import { Headset, Send, Ticket, ArrowLeft, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { askAssistant, submitTicket } from '@/lib/weechat/assistant.functions';
-import { ASSISTANT_NAME, MAX_QUESTION_CHARS, quickAnswers, type QuickAnswer, type AskInput } from '@/lib/weechat/assistant';
+import { ASSISTANT_NAME, MAX_QUESTION_CHARS, quickAnswers, type AskInput } from '@/lib/weechat/assistant';
 import { whatsappLink } from '@/lib/weechat/contact';
 import { useDemo } from './provider';
 
-type Message = { role: 'user' | 'assistant'; text: string; quickId?: string };
+type Message = { role: 'user' | 'assistant'; text: string };
 export function WeechatAssistant() {
   const { locale } = useDemo(); const fr = locale === 'fr';
   const path = useRouterState({ select: s => s.location.pathname });
@@ -30,7 +31,6 @@ export function WeechatAssistant() {
   useEffect(() => { setMessages([]); setError(''); setEscalate(false); }, [locale]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [messages, error, mutation.isPending]);
   const answers = quickAnswers(locale);
-  function choose(a: QuickAnswer) { setMessages(m => [...m, { role: 'user' as const, text: a.q }, { role: 'assistant' as const, text: a.a, quickId: a.id }].slice(-20)); setError(''); }
   function send() {
     const text = question.trim(); if (!text || mutation.isPending) return;
     const next: Message[] = [...messages, { role: 'user', text }]; setMessages(next.slice(-20)); setQuestion(''); setError('');
@@ -43,11 +43,18 @@ export function WeechatAssistant() {
       {ticket ? <div className="min-h-0 flex-1 overflow-y-auto p-5"><Button variant="ghost" size="sm" onClick={() => setTicket(false)}><ArrowLeft size={16}/>{fr ? 'Retour aux questions' : 'Back to questions'}</Button><TicketForm locale={locale} page={path} messages={messages}/></div> : <>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <p className="mb-4 text-sm text-muted-foreground">{fr ? 'Bienvenue sur Weechat ! Choisissez votre sujet : les réponses ci-dessous sont immédiates, sans appel à l’IA.' : 'Welcome to Weechat! Choose your topic: the answers below are instant, with no AI call.'}</p>
-        <div className="grid gap-2">{answers.map(a => <Button key={a.id} variant="outline" className="h-auto justify-start whitespace-normal py-3 text-left" disabled={mutation.isPending} onClick={() => choose(a)}>{a.q}</Button>)}</div>
+        <Accordion key={locale} type="single" collapsible className="space-y-2">{answers.map(a => {
+          const links = a.links ?? (a.link ? [a.link] : []);
+          return <AccordionItem key={a.id} value={a.id} className="rounded-xl border border-border px-3">
+            <AccordionTrigger className="gap-3 py-3 focus-visible:outline-2 focus-visible:outline-ring">{a.q}</AccordionTrigger>
+            <AccordionContent className="pt-1">
+              <p className="whitespace-pre-wrap break-words">{a.a}</p>
+              {links.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{links.map(link => <Button asChild key={link.label} variant="outline" size="sm">{'to' in link ? <Link to={link.to}>{link.label}</Link> : <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>}</Button>)}</div>}
+            </AccordionContent>
+          </AccordionItem>;
+        })}</Accordion>
         <div aria-live="polite" className="mt-5 space-y-4">{messages.map((m, i) => {
-          const answer = m.quickId ? answers.find(a => a.id === m.quickId) : undefined;
-          const links = answer?.links ?? (answer?.link ? [answer.link] : []);
-          return <div key={`${i}-${m.role}`} className={`rounded-xl p-3 text-sm ${m.role === 'user' ? 'ml-6 bg-primary/10' : 'mr-2 border border-border bg-muted/40'}`}><p className="mb-1 text-xs font-semibold text-muted-foreground">{m.role === 'user' ? (fr ? 'Vous' : 'You') : ASSISTANT_NAME[locale]}</p><p className="whitespace-pre-wrap break-words">{m.text}</p><div className="mt-3 flex flex-wrap gap-2">{links.map(link => <Button asChild key={link.label} variant="outline" size="sm">{'to' in link ? <Link to={link.to}>{link.label}</Link> : <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>}</Button>)}</div></div>;
+          return <div key={`${i}-${m.role}`} className={`rounded-xl p-3 text-sm ${m.role === 'user' ? 'ml-6 bg-primary/10' : 'mr-2 border border-border bg-muted/40'}`}><p className="mb-1 text-xs font-semibold text-muted-foreground">{m.role === 'user' ? (fr ? 'Vous' : 'You') : ASSISTANT_NAME[locale]}</p><p className="whitespace-pre-wrap break-words">{m.text}</p></div>;
         })}{mutation.isPending && <p role="status" className="text-sm text-muted-foreground">{fr ? 'Je prépare votre réponse…' : 'Preparing your answer…'}</p>}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}{escalate && <Button variant="outline" onClick={() => setTicket(true)}><Ticket size={16}/>{fr ? 'Laisser un ticket à l’équipe' : 'Leave a ticket for the team'}</Button>}<div ref={end}/></div>
       </div>
       <form className="border-t border-border p-4" onSubmit={e => { e.preventDefault(); send(); }}>
@@ -65,7 +72,7 @@ function TicketForm({ locale, page, messages }: { locale: 'fr' | 'en'; page: str
   if (mutation.data?.saved) return <p role="status" className="mt-6 rounded-lg border border-border p-4">{fr ? 'Votre ticket a été enregistré. L’équipe vous répondra sur l’e-mail ou le numéro WhatsApp indiqué.' : 'Your ticket has been saved. The team will reply using the e-mail or WhatsApp number you provided.'}</p>;
   return <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); if (agree) mutation.mutate({ data: { contact, message, locale, page, transcript: messages.slice(-8).map(m => ({ role: m.role, text: m.text.slice(0, 1500) })) } }); }}>
     <h3 className="font-semibold">{fr ? 'Laisser un ticket' : 'Leave a ticket'}</h3>
-    <p className="text-sm text-muted-foreground">{fr ? 'Décrivez ce qui vous bloque. Les derniers échanges seront joints au ticket pour que l’équipe comprenne votre situation.' : 'Describe what is blocking you. Your recent conversation will be included so the team understands your situation.'}</p>
+    <p className="text-sm text-muted-foreground">{fr ? 'Votre ticket sera reçu par l’équipe dans son espace administrateur, sans envoi automatique sur WhatsApp. Décrivez ce qui vous bloque ; les derniers échanges seront joints. L’équipe vous recontactera à l’adresse ou au numéro indiqué.' : 'Your ticket will reach the team in its admin area, with no automatic WhatsApp message. Describe what is blocking you; your recent conversation will be included. The team will reply using the address or number you provide.'}</p>
     <label className="block text-sm">{fr ? 'E-mail ou numéro WhatsApp' : 'E-mail or WhatsApp number'}<Input required minLength={3} maxLength={255} value={contact} onChange={e => setContact(e.target.value)}/></label>
     <label className="block text-sm">{fr ? 'Votre message' : 'Your message'}<textarea className="mt-2 min-h-32 w-full rounded-md border border-input bg-background p-3" required minLength={5} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)}/></label>
     <label className="flex items-start gap-2 text-xs text-muted-foreground"><input type="checkbox" required checked={agree} onChange={e => setAgree(e.target.checked)}/>{fr ? 'J’accepte que l’équipe reçoive mon contact, mon message et les derniers échanges pour me répondre.' : 'I agree that the team receives my contact, message and recent conversation to reply to me.'}</label>
