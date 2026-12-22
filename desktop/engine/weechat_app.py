@@ -61,7 +61,7 @@ THEMES = {
     "Émeraude Studio": ("#080E0D", "#0F1D1A", "#FFFFFF", "#A3C2BB", "#22C55E"),
 }
 BASE_COLORS = (BG, PANEL, FG, MUTED, ACCENT, GOLD)
-BG, PANEL, FG, MUTED, ACCENT = THEMES["Or & Ambre"]
+BG, PANEL, FG, MUTED, ACCENT = THEMES["Bleu Cobalt Pro"]
 GOLD = ACCENT
 
 
@@ -254,7 +254,7 @@ class App:
         tk.Label(head, text="W", bg=ACCENT, fg=BG, font=(FONT, 16, "bold"), width=2).pack(side="left")
         tk.Label(head, text="  Weechat", bg=BG, fg=FG, font=(FONT, 18, "bold")).pack(side="left")
         self.theme_choice = ttk.Combobox(head, values=list(THEMES), width=20, state="readonly")
-        self.theme_choice.set("Or & Ambre")
+        self.theme_choice.set("Bleu Cobalt Pro")
         self.theme_choice.pack(side="right", padx=(12, 0))
         self.theme_choice.bind("<<ComboboxSelected>>", lambda e: self.change_theme())
         self.change_theme()

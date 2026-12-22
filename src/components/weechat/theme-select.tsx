@@ -5,19 +5,19 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRad
 import { useDemo } from './provider';
 
 const themes = [
-  { id: 'amber', fr: 'Or & Ambre', en: 'Gold & Amber' },
   { id: 'cobalt', fr: 'Bleu Cobalt Pro', en: 'Cobalt Blue Pro' },
+  { id: 'amber', fr: 'Or & Ambre', en: 'Gold & Amber' },
   { id: 'emerald', fr: 'Émeraude Studio', en: 'Emerald Studio' },
 ] as const;
 
 export function ThemeSelect() {
   const { locale } = useDemo();
-  const [theme, setTheme] = useState('amber');
+  const [theme, setTheme] = useState('cobalt');
   useEffect(() => {
     // The root survives navigation: preserve its palette when the shell remounts.
     const current = document.documentElement.dataset['weechatTheme'];
     if (current && themes.some(t => t.id === current)) setTheme(current);
-    else document.documentElement.dataset['weechatTheme'] = 'amber';
+    else document.documentElement.dataset['weechatTheme'] = 'cobalt';
   }, []);
   function choose(value: string) {
     if (!themes.some(t => t.id === value)) return;

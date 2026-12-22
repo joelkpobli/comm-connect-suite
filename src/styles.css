@@ -512,8 +512,9 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 .swap-tips-foot { margin-top:16px; padding-top:12px; border-top:1px solid color-mix(in oklab, var(--attention) 40%, transparent); font-size:14px; font-weight:700; color:var(--attention); }
 @media(max-width:640px) { .swap-tips { padding:16px; } }
 
-/* Three dark palettes: foreground and action contrast are paired, never media filters. */
-:root,.dark { --background:#070B12; --surface-deep:#050910; --card:#101C2E; --foreground:#FFFFFF; --muted-foreground:#AABBD0; --primary:#FFB020; --primary-foreground:#070B12; --secondary:#1B2A40; --muted:#172439; --accent:#26354B; --border:#40516A; --primary-soft:#302617; --shadow-blue:0 0 28px #ffb02021; }
+/* Three dark palettes, blue by default: foreground and action contrast are paired, never media filters. */
+:root,.dark { --background:#060D17; --surface-deep:#040A12; --card:#0E1A2B; --foreground:#FFFFFF; --muted-foreground:#A0B2C6; --primary:#38BDF8; --primary-foreground:#070B12; --secondary:#182B43; --muted:#15263C; --accent:#243B54; --border:#3C526E; --primary-soft:#102D40; --shadow-blue:0 0 28px #38bdf821; }
+:root[data-weechat-theme="amber"] { --background:#070B12; --surface-deep:#050910; --card:#101C2E; --muted-foreground:#AABBD0; --primary:#FFB020; --secondary:#1B2A40; --muted:#172439; --accent:#26354B; --border:#40516A; --primary-soft:#302617; --shadow-blue:0 0 28px #ffb02021; }
 :root[data-weechat-theme="cobalt"] { --background:#060D17; --surface-deep:#040A12; --card:#0E1A2B; --muted-foreground:#A0B2C6; --primary:#38BDF8; --secondary:#182B43; --muted:#15263C; --accent:#243B54; --border:#3C526E; --primary-soft:#102D40; --shadow-blue:0 0 28px #38bdf821; }
 :root[data-weechat-theme="emerald"] { --background:#080E0D; --surface-deep:#050A09; --card:#0F1D1A; --muted-foreground:#A3C2BB; --primary:#22C55E; --secondary:#1A3029; --muted:#172A24; --accent:#264338; --border:#3C5A50; --primary-soft:#12321F; --shadow-blue:0 0 28px #22c55e21; }
 .theme-trigger { flex-shrink:0; color:var(--foreground); background:var(--card); border-color:var(--border); }
