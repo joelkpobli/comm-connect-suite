@@ -177,3 +177,6 @@
 ## En-tête public (22 décembre)
 - [x] Logo à gauche, commandes à droite ; affiliation et numéro virtuel visibles sans menu ; sept largeurs de 375 à 1920 px, menu mobile, changement FR/EN et destinations vérifiés.
 - [x] DeepSeek reconnecté dans le nouvel espace avec la clé du propriétaire.
+
+## Ajustements Assistant (22 décembre)
+- [ ] Questions directes sans case DeepSeek, deux canaux de démonstration et guides TikTok / configuration FR-EN : modifier puis vérifier.

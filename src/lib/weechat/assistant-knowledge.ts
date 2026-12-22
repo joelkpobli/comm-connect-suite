@@ -30,6 +30,9 @@ export function assistantKnowledge(): string {
       `En mode Voix & Traduction, il faut VB-CABLE (gratuit, https://vb-audio.com/Cable/) : dans l’application d’appel, choisir le micro « CABLE Output ».`,
       `Conseils avant de démarrer : ${tips.tips.map(t => `${t.title} (${t.text})`).join(' ')}`,
       'Weechat Camera absente : vérifier la fin de l’installation, fermer et rouvrir l’application d’appel, redémarrer le PC. Image noire : démarrer Swap Live d’abord.',
+      'L’utilisateur lance lui-même son appel dans son application habituelle : Weechat ne compose pas le numéro et ne remplace pas le réseau social.',
+      'Telegram, WhatsApp, Zoom, Teams, Google Meet, Messenger, Instagram et TikTok : expliquer le choix de Weechat Camera sur PC uniquement si la version utilisée propose une caméra virtuelle. Ne jamais garantir toutes les versions ni les applications mobiles ; demander la version et proposer un ticket si nécessaire. La configuration décrite ne constitue pas un test réel sur chacun de ces réseaux.',
+      'Configuration essentielle : licence et points, dernière version Windows, avatar et webcam, mode choisi avant démarrage, puis sélection de Weechat Camera dans l’application. En Visuel, garder le micro habituel ; en Voix & Traduction, choisir les langues et envoyer la sortie traduite vers CABLE Input, micro d’appel CABLE Output, écoute au casque.',
     ]),
     '## Traduction vocale (dans le navigateur)',
     list([
@@ -43,6 +46,7 @@ export function assistantKnowledge(): string {
       'Direct caméra : la caméra ou l’écran du PC part en direct avec le micro.',
       `Ces deux diffusions ne consomment pas de points. ${CAMERA_STREAM_DAYS} jours offerts à l’activation de Weechat Camera, puis un pass.`,
       'Il faut copier l’adresse de diffusion (rtmp://) et la clé de diffusion depuis la plateforme, puis les ajouter dans Weechat. La clé est personnelle.',
+      'TikTok LIVE : distinguer avatar via Swap Live et Weechat Camera dans TikTok Live Studio, vidéo enregistrée via Rediffusion en direct, caméra/écran via Direct caméra et écran. L’accès au LIVE, à Live Studio ou à une clé RTMP dépend du compte et de la plateforme ; Weechat ne le débloque pas. Ne pas annoncer un test réel de diffusion externe non effectué.',
       `Studio Diffusion Vidéo : une vidéo MP4 passe en boucle dans Weechat Camera (pendant un appel par exemple). Elle utilise les heures Studio.`,
       `Studio Transformation Avatar : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${studioRates.cas2} points par seconde.`,
       `Guides pas à pas : ${SITE}/telecharger`,
@@ -74,6 +78,7 @@ export function assistantKnowledge(): string {
     list([
       `Aide humaine : WhatsApp ${WHATSAPP_DISPLAY}, ou un ticket laissé dans l’assistant.`,
       `Démonstrations vidéo : Telegram ${TELEGRAM_CHANNEL_URL} et chaîne WhatsApp ${WHATSAPP_CHANNEL_URL}.`,
+      'Pour toute question de démonstration (Swap Live, appels vidéo, streaming ou boucle), fournir systématiquement les DEUX liens officiels Telegram et chaîne WhatsApp, au choix du visiteur. Ne pas imposer Telegram ni inventer des frais d’accès à ces canaux.',
       `Pages utiles : ${SITE}/telecharger (logiciel et guides), ${SITE}/credits (packs), ${SITE}/affiliation, ${SITE}/numeros-virtuels, ${SITE}/gagner-argent-en-ligne.`,
       'Usurpation d’identité, escroquerie et deepfakes non consentis sont interdits et entraînent la suspension du compte.',
     ]),

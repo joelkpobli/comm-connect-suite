@@ -18,7 +18,7 @@ export function WeechatAssistant() {
   const [open, setOpen] = useState(false); const [ticket, setTicket] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]); const [question, setQuestion] = useState('');
   const [error, setError] = useState(''); const [escalate, setEscalate] = useState(false);
-  const [consent, setConsent] = useState(false); const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const ask = useServerFn(askAssistant);
   const activeLocale = useRef(locale); activeLocale.current = locale;
   const mutation = useMutation({ mutationFn: (variables: { data: AskInput }) => ask(variables), retry: false, onSuccess: (r, variables) => {
@@ -32,7 +32,7 @@ export function WeechatAssistant() {
   const answers = quickAnswers(locale);
   function choose(a: QuickAnswer) { setMessages(m => [...m, { role: 'user' as const, text: a.q }, { role: 'assistant' as const, text: a.a, quickId: a.id }].slice(-20)); setError(''); }
   function send() {
-    const text = question.trim(); if (!text || mutation.isPending || !consent) return;
+    const text = question.trim(); if (!text || mutation.isPending) return;
     const next: Message[] = [...messages, { role: 'user', text }]; setMessages(next.slice(-20)); setQuestion(''); setError('');
     mutation.mutate({ data: { locale, messages: next.slice(-6).map(({ role, text: t }) => ({ role, text: t.slice(0, 1500) })) } });
   }
@@ -45,13 +45,14 @@ export function WeechatAssistant() {
         <p className="mb-4 text-sm text-muted-foreground">{fr ? 'Bienvenue sur Weechat ! Choisissez votre sujet : les réponses ci-dessous sont immédiates, sans appel à l’IA.' : 'Welcome to Weechat! Choose your topic: the answers below are instant, with no AI call.'}</p>
         <div className="grid gap-2">{answers.map(a => <Button key={a.id} variant="outline" className="h-auto justify-start whitespace-normal py-3 text-left" disabled={mutation.isPending} onClick={() => choose(a)}>{a.q}</Button>)}</div>
         <div aria-live="polite" className="mt-5 space-y-4">{messages.map((m, i) => {
-          const link = m.quickId ? answers.find(a => a.id === m.quickId)?.link : undefined;
-          return <div key={`${i}-${m.role}`} className={`rounded-xl p-3 text-sm ${m.role === 'user' ? 'ml-6 bg-primary/10' : 'mr-2 border border-border bg-muted/40'}`}><p className="mb-1 text-xs font-semibold text-muted-foreground">{m.role === 'user' ? (fr ? 'Vous' : 'You') : ASSISTANT_NAME[locale]}</p><p className="whitespace-pre-wrap break-words">{m.text}</p>{link && ('to' in link ? <Link className="mt-3 block font-medium text-primary underline" to={link.to}>{link.label}</Link> : <a className="mt-3 block font-medium text-primary underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>)}</div>;
+          const answer = m.quickId ? answers.find(a => a.id === m.quickId) : undefined;
+          const links = answer?.links ?? (answer?.link ? [answer.link] : []);
+          return <div key={`${i}-${m.role}`} className={`rounded-xl p-3 text-sm ${m.role === 'user' ? 'ml-6 bg-primary/10' : 'mr-2 border border-border bg-muted/40'}`}><p className="mb-1 text-xs font-semibold text-muted-foreground">{m.role === 'user' ? (fr ? 'Vous' : 'You') : ASSISTANT_NAME[locale]}</p><p className="whitespace-pre-wrap break-words">{m.text}</p><div className="mt-3 flex flex-wrap gap-2">{links.map(link => <Button asChild key={link.label} variant="outline" size="sm">{'to' in link ? <Link to={link.to}>{link.label}</Link> : <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>}</Button>)}</div></div>;
         })}{mutation.isPending && <p role="status" className="text-sm text-muted-foreground">{fr ? 'Je prépare votre réponse…' : 'Preparing your answer…'}</p>}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}{escalate && <Button variant="outline" onClick={() => setTicket(true)}><Ticket size={16}/>{fr ? 'Laisser un ticket à l’équipe' : 'Leave a ticket for the team'}</Button>}<div ref={end}/></div>
       </div>
       <form className="border-t border-border p-4" onSubmit={e => { e.preventDefault(); send(); }}>
-        <label className="mb-3 flex items-start gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/>{fr ? 'J’accepte d’envoyer ma question à DeepSeek pour obtenir une réponse. N’indiquez ni mot de passe ni code de paiement.' : 'I agree to send my question to DeepSeek for an answer. Do not include passwords or payment codes.'}</label>
-        <div className="flex gap-2"><Input aria-label={fr ? 'Votre question' : 'Your question'} placeholder={fr ? 'Une autre question ?' : 'Another question?'} maxLength={MAX_QUESTION_CHARS} value={question} onChange={e => setQuestion(e.target.value)} disabled={mutation.isPending}/><Button size="icon" aria-label={fr ? 'Envoyer la question' : 'Send question'} disabled={!consent || !question.trim() || mutation.isPending}><Send size={18}/></Button></div>
+        <p className="mb-3 text-xs text-muted-foreground">{fr ? 'Vos questions et les derniers échanges sont transmis à un service d’IA pour vous répondre. N’indiquez aucun mot de passe ni code de paiement.' : 'Your questions and recent conversation are sent to an AI service to answer you. Do not include passwords or payment codes.'}</p>
+        <div className="flex gap-2"><Input aria-label={fr ? 'Votre question' : 'Your question'} placeholder={fr ? 'Une autre question ?' : 'Another question?'} maxLength={MAX_QUESTION_CHARS} value={question} onChange={e => setQuestion(e.target.value)} disabled={mutation.isPending}/><Button size="icon" aria-label={fr ? 'Envoyer la question' : 'Send question'} disabled={!question.trim() || mutation.isPending}><Send size={18}/></Button></div>
       </form>
       </>}
       <div className="flex flex-wrap gap-2 border-t border-border px-4 py-3"><Button variant="ghost" size="sm" onClick={() => setTicket(true)}><Ticket size={16}/>{fr ? 'Soumettre un ticket' : 'Submit a ticket'}</Button><Button asChild variant="ghost" size="sm"><a href={whatsappLink(locale)} target="_blank" rel="noreferrer"><MessageCircle size={16}/>{fr ? 'Équipe sur WhatsApp' : 'Team on WhatsApp'}</a></Button></div>
