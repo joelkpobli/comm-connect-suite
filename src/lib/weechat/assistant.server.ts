@@ -3,7 +3,7 @@ import { ASSISTANT_NAME, DAILY_QUESTIONS_PER_VISITOR, DAILY_QUESTIONS_TOTAL, HIS
 import { assistantKnowledge } from './assistant-knowledge';
 
 /** OpenAI-compatible chat endpoint chosen by the owner; the key never leaves the server. */
-export const ASSISTANT_PROVIDER = { url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', keyEnv: 'DEEPSEEK_API_KEY' } as const;
+export const ASSISTANT_PROVIDER = { url: 'https://connector-gateway.lovable.dev/udc_deepseek/chat/completions', model: 'deepseek-flash', keyEnv: 'UDC_DEEPSEEK_API_KEY' } as const;
 
 export function systemPrompt(locale: AssistantLocale): string {
   return [
@@ -38,21 +38,21 @@ export type AssistantReply =
 
 export interface AssistantDeps {
   key: string | undefined;
+  gatewayKey: string | undefined;
   /** Counts one use in a daily bucket; false once the limit is reached. */
   take: (bucket: string, limit: number) => Promise<boolean>;
   fetch: typeof fetch;
 }
 
 export async function answerQuestion(input: AskInput, ip: string, deps: AssistantDeps): Promise<AssistantReply> {
-  if (!deps.key) return { status: 'unavailable' };
+  if (!deps.key || !deps.gatewayKey) return { status: 'unavailable' };
   if (!(await deps.take(`ask:${await visitorBucket(ip)}`, DAILY_QUESTIONS_PER_VISITOR))) return { status: 'limit' };
   if (!(await deps.take('ask:all', DAILY_QUESTIONS_TOTAL))) return { status: 'busy' };
   try {
     const response = await deps.fetch(ASSISTANT_PROVIDER.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${deps.key}` },
-      body: JSON.stringify({ model: ASSISTANT_PROVIDER.model, messages: buildMessages(input), max_tokens: 400, temperature: 0.3, stream: false }),
-      signal: AbortSignal.timeout(25_000),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${deps.gatewayKey}`, 'X-Connection-Api-Key': deps.key },
+      body: JSON.stringify({ model: ASSISTANT_PROVIDER.model, messages: buildMessages(input), max_tokens: 400, temperature: 0.3, thinking: { type: 'disabled' }, stream: false }),
     });
     if (!response.ok) { console.error(`[assistant] provider refused (${response.status})`); return { status: 'error' }; }
     const body = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { askAssistant, submitTicket } from '@/lib/weechat/assistant.functions';
-import { ASSISTANT_NAME, MAX_QUESTION_CHARS, quickAnswers, type QuickAnswer } from '@/lib/weechat/assistant';
+import { ASSISTANT_NAME, MAX_QUESTION_CHARS, quickAnswers, type QuickAnswer, type AskInput } from '@/lib/weechat/assistant';
 import { whatsappLink } from '@/lib/weechat/contact';
 import { useDemo } from './provider';
 
@@ -20,15 +20,17 @@ export function WeechatAssistant() {
   const [error, setError] = useState(''); const [escalate, setEscalate] = useState(false);
   const [consent, setConsent] = useState(false); const end = useRef<HTMLDivElement>(null);
   const ask = useServerFn(askAssistant);
-  const mutation = useMutation({ mutationFn: ask, retry: false, onSuccess: r => {
-    if (r.status === 'ok') { setMessages(m => [...m, { role: 'assistant', text: r.text }].slice(-20)); setEscalate(r.escalate); }
+  const activeLocale = useRef(locale); activeLocale.current = locale;
+  const mutation = useMutation({ mutationFn: (variables: { data: AskInput }) => ask(variables), retry: false, onSuccess: (r, variables) => {
+    if (variables.data.locale !== activeLocale.current) return;
+    if (r.status === 'ok') { setMessages(m => [...m, { role: 'assistant' as const, text: r.text }].slice(-20)); setEscalate(r.escalate); }
     else { setError(r.status === 'limit' || r.status === 'busy' ? (fr ? 'Limite de questions atteinte. Les guides et les tickets restent disponibles.' : 'Question limit reached. Guides and tickets are still available.') : (fr ? 'La réponse IA est indisponible. Consultez les guides ou laissez un ticket.' : 'AI answers are unavailable. Read the guides or leave a ticket.')); setEscalate(true); }
   }, onError: () => { setError(fr ? 'Réponse indisponible. Vous pouvez laisser un ticket.' : 'Answer unavailable. You can leave a ticket.'); setEscalate(true); } });
   // Switching the site's language immediately switches the assistant too.
   useEffect(() => { setMessages([]); setError(''); setEscalate(false); }, [locale]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [messages, error, mutation.isPending]);
   const answers = quickAnswers(locale);
-  function choose(a: QuickAnswer) { setMessages(m => [...m, { role: 'user', text: a.q }, { role: 'assistant', text: a.a, quickId: a.id }].slice(-20)); setError(''); }
+  function choose(a: QuickAnswer) { setMessages(m => [...m, { role: 'user' as const, text: a.q }, { role: 'assistant' as const, text: a.a, quickId: a.id }].slice(-20)); setError(''); }
   function send() {
     const text = question.trim(); if (!text || mutation.isPending || !consent) return;
     const next: Message[] = [...messages, { role: 'user', text }]; setMessages(next.slice(-20)); setQuestion(''); setError('');

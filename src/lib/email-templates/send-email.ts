@@ -38,6 +38,7 @@ export async function sendTemplateEmail(
   to: string,
   options: SendTemplateEmailOptions = {}
 ): Promise<SendTemplateEmailResult> {
+  if (templateName === 'affiliate-invitation') throw new Error('Marketing template: use a marketing email service, not app email')
   const apiKey = process.env['LOVABLE_API_KEY']
   if (!apiKey) {
     throw new Error('LOVABLE_API_KEY is not configured')

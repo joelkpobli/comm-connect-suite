@@ -20,7 +20,7 @@ export const askAssistant = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => askSchema.parse(input))
   .handler(async ({ data }) => {
     const { answerQuestion, ASSISTANT_PROVIDER } = await import('./assistant.server');
-    return answerQuestion(data, callerAddress(), { key: process.env[ASSISTANT_PROVIDER.keyEnv], take: await quota(), fetch });
+    return answerQuestion(data, callerAddress(), { key: process.env[ASSISTANT_PROVIDER.keyEnv], gatewayKey: process.env['LOVABLE_API_KEY'], take: await quota(), fetch });
   });
 
 export const submitTicket = createServerFn({ method: 'POST' })
