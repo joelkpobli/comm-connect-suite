@@ -27,25 +27,26 @@ describe('Assistant Weechat', () => {
   });
   it('ne dépense rien sans clés ni quand la limite est atteinte', async () => {
     const fetcher = vi.fn<typeof fetch>(); const take = vi.fn().mockResolvedValue(false);
-    expect(await answerQuestion(input, '127.0.0.1', { key: undefined, gatewayKey: undefined, take, fetch: fetcher })).toEqual({ status: 'unavailable' });
-    expect(await answerQuestion(input, '127.0.0.1', { key: 'test', gatewayKey: 'test', take, fetch: fetcher })).toEqual({ status: 'limit' });
+    expect(await answerQuestion(input, '127.0.0.1', { key: undefined, take, fetch: fetcher })).toEqual({ status: 'unavailable' });
+    expect(await answerQuestion(input, '127.0.0.1', { key: 'test', take, fetch: fetcher })).toEqual({ status: 'limit' });
     expect(fetcher).not.toHaveBeenCalled(); expect(take).toHaveBeenCalledWith(expect.stringMatching(/^ask:/), DAILY_QUESTIONS_PER_VISITOR);
   });
   it('applique aussi le plafond général', async () => {
     const take = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false); const fetcher = vi.fn<typeof fetch>();
-    expect(await answerQuestion(input, '1.2.3.4', { key: 'test', gatewayKey: 'test', take, fetch: fetcher })).toEqual({ status: 'busy' });
+    expect(await answerQuestion(input, '1.2.3.4', { key: 'test', take, fetch: fetcher })).toEqual({ status: 'busy' });
     expect(take).toHaveBeenCalledWith('ask:all', DAILY_QUESTIONS_TOTAL); expect(fetcher).not.toHaveBeenCalled();
   });
   it('propose un ticket quand la réponse demande une intervention humaine', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: 'Laissez un ticket. [TICKET]' } }] })));
-    const result = await answerQuestion(input, '1.2.3.4', { key: 'test', gatewayKey: 'test', take: async () => true, fetch: fetcher });
+    const result = await answerQuestion(input, '1.2.3.4', { key: 'test', take: async () => true, fetch: fetcher });
     expect(result).toEqual({ status: 'ok', text: 'Laissez un ticket.', escalate: true });
     expect(splitReply('Bonjour')).toEqual({ text: 'Bonjour', escalate: false });
-    expect(fetcher.mock.calls[0]?.[0]).toBe('https://connector-gateway.lovable.dev/udc_deepseek/chat/completions');
+    expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.deepseek.com/chat/completions');
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer test' });
   });
   it('ne rejoue pas un appel fournisseur refusé', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response('denied', { status: 403 }));
-    expect(await answerQuestion(input, '1.2.3.4', { key: 'test', gatewayKey: 'test', take: async () => true, fetch: fetcher })).toEqual({ status: 'error' });
+    expect(await answerQuestion(input, '1.2.3.4', { key: 'test', take: async () => true, fetch: fetcher })).toEqual({ status: 'error' });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it('valide les tickets et rejette un formulaire piégé ou trop long', () => {
