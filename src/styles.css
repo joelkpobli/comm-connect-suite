@@ -155,7 +155,7 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 .lp-footer-resp b { color:var(--destructive); }
 
 .public-links { justify-content:center; } .public-links a { color:var(--muted-foreground); } .public-links a:hover { color:var(--foreground); }
-@media(max-width:1200px){ .public-links { display:none!important; } }
+
 .dl { max-width:1100px; margin:auto; padding:48px 32px 80px; display:grid; gap:56px; } .dl h1 { font-size:clamp(32px,5vw,54px); line-height:1.05; font-weight:800; } .dl h1 span { color:var(--primary); } .dl h2 { font-size:26px; font-weight:750; margin-bottom:18px; } .dl-lead { color:var(--muted-foreground); max-width:620px; margin-top:16px; } .dl-note { font-size:13px; color:var(--muted-foreground); margin-top:12px; } .dl-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; } .dl-card { border:1px solid var(--border); background:var(--card); border-radius:16px; padding:22px; } .dl-card b { color:var(--primary); font-size:13px; } .dl-card h3 { font-weight:700; margin:6px 0; } .dl-card p,.dl-card li { color:var(--muted-foreground); font-size:14px; } .dl-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; } .dl-warn { border-left:3px solid var(--primary); padding:12px 16px; background:var(--card); border-radius:8px; font-size:14px; } .dl-tag { display:inline-block; font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--primary); background:color-mix(in oklab, var(--primary) 12%, transparent); border-radius:999px; padding:3px 10px; } .dl-kbd { font-family:ui-monospace,monospace; font-size:12.5px; font-weight:600; background:var(--muted); border:1px solid var(--border); border-radius:6px; padding:1px 6px; } .dl-flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:28px; } .dl-flowstep { border:1px dashed var(--border); border-radius:16px; padding:18px; background:var(--card); } .dl-flowstep h3 { font-weight:700; margin:8px 0 4px; } .dl-flowstep p { color:var(--muted-foreground); font-size:14px; } .dl-check { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
 .public-header .public-links>a:last-child { height:auto; padding:0; }
 
@@ -549,6 +549,52 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 .pub-burger { display:none; }
 .pub-mobile-menu { display:none; }
 .public-links a,.public-links summary { white-space:nowrap; }
-@media(min-width:1440px) { .public-header { padding-inline:24px; gap:16px; } .public-header nav { gap:14px; } }
-@media(max-width:1439px) { .public-links { display:none!important; } .pub-burger { display:inline-flex; flex:none; width:36px; height:36px; } .pub-mobile-menu { display:grid; gap:2px; max-height:calc(100dvh - 76px); overflow-y:auto; padding:8px 16px 20px; border-top:1px solid var(--border); background:var(--background); } .pub-mobile-menu p { margin-top:14px; padding:0 10px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted-foreground); } .pub-mobile-menu a { padding:11px 10px; border-radius:8px; font-size:16px; color:var(--foreground); } .pub-mobile-menu a:hover { background:var(--accent); } }
-@media(max-width:480px) { .public-header .theme-trigger { display:none; } }
+/* Public navigation keeps commercial links visible at every width. */
+.public-header { max-width:1480px; height:auto; min-height:88px; padding:18px 24px; grid-template-columns:auto minmax(0,1fr) auto; gap:20px; }
+.public-header .public-actions { grid-column:3; justify-content:flex-end; gap:10px; min-width:0; }
+.public-header .public-links { justify-content:center; gap:18px; min-width:0; }
+.public-header .public-links a { font-size:14px; }
+.public-header .pub-aff,.public-header .pub-vnum { display:inline-flex; align-items:center; gap:6px; color:var(--foreground); min-height:40px; }
+.pub-aff:hover,.pub-vnum:hover { color:var(--primary)!important; }
+.public-header .public-links>a:last-child { height:auto; padding:0; }
+.public-header .pub-burger { display:inline-flex; flex:none; width:36px; height:36px; }
+.pub-label-short,.pub-account-short { display:none; }
+.pub-mobile-menu { display:grid; max-width:1432px; margin:auto; gap:2px; max-height:calc(100dvh - 150px); overflow-y:auto; padding:8px 24px 20px; border-top:1px solid var(--border); background:var(--background); }
+.pub-mobile-menu p { margin-top:14px; padding:0 10px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted-foreground); }
+.pub-mobile-menu a { padding:11px 10px; border-radius:8px; font-size:16px; color:var(--foreground); }
+.pub-mobile-menu a:hover { background:var(--accent); }
+.pub-mobile-menu .pub-menu-standard { display:none; }
+@media(max-width:1399px) {
+  .public-header { grid-template-columns:minmax(0,1fr) auto; row-gap:12px; padding-block:14px 10px; }
+  .public-header .public-actions { grid-column:2; grid-row:1; }
+  .public-header .public-links { grid-column:1 / -1; grid-row:2; border-top:1px solid var(--border); padding-top:8px; gap:28px; }
+}
+@media(max-width:999px) {
+  .public-header .public-links .pub-standard { display:none; }
+  .pub-mobile-menu .pub-menu-standard { display:block; }
+}
+@media(max-width:640px) {
+  .public-header { padding:12px 16px 8px; column-gap:8px; row-gap:8px; }
+  .public-header>.brand { font-size:21px; gap:6px; }
+  .public-header>.brand .brand-mark { width:28px; }
+  .public-header .public-actions { gap:5px; }
+  .public-header .nav-login,.public-header .theme-trigger { display:none; }
+  .public-header .public-actions a { font-size:13px; padding-inline:10px; gap:4px; height:36px; }
+  .public-header .public-actions a svg { display:none; }
+  .public-header .language-trigger { padding-inline:5px; }
+  .public-header .pub-account-full { display:none; }
+  .public-header .pub-account-short { display:inline; }
+  .public-header .public-links { gap:12px; justify-content:space-between; }
+  .public-header .public-links a { font-size:13px; }
+  .public-header .pub-label-full { display:none; }
+  .public-header .pub-label-short { display:inline; }
+  .public-header .pub-aff,.public-header .pub-vnum { min-height:42px; gap:5px; }
+  .public-header .pub-aff b { font-size:11px; padding:2px 5px; }
+}
+@media(max-width:374px) {
+  .public-header { padding-inline:10px; }
+  .public-header>.brand { font-size:18px; }
+  .public-header>.brand .brand-mark { width:24px; }
+  .public-header .public-actions { gap:2px; }
+}
+
