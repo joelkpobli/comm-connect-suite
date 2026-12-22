@@ -556,7 +556,7 @@ video.lp-swap-img { object-fit:cover; object-position:center 20%; }
 .public-header .public-links a { font-size:14px; }
 .public-header .pub-aff,.public-header .pub-vnum { display:inline-flex; align-items:center; gap:6px; color:var(--foreground); min-height:40px; }
 .pub-aff:hover,.pub-vnum:hover { color:var(--primary)!important; }
-.public-header .public-links>a:last-child { height:auto; padding:0; }
+.public-header .public-links>a:last-child { height:auto; padding:6px 12px; }
 .public-header .pub-burger { display:inline-flex; flex:none; width:36px; height:36px; }
 .pub-label-short,.pub-account-short { display:none; }
 .pub-mobile-menu { display:grid; max-width:1432px; margin:auto; gap:2px; max-height:calc(100dvh - 150px); overflow-y:auto; padding:8px 24px 20px; border-top:1px solid var(--border); background:var(--background); }

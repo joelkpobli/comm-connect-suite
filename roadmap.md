@@ -173,3 +173,7 @@
 - [ ] Vérification de lecture et traitement des tickets dans un compte fondateur : attend une session connectée.
 - [x] DeepSeek reconnecté dans le nouvel espace ; réponse réelle vérifiée.
 - [ ] Meta Ads et Resend dans le nouvel espace : cartes de connexion déclinées, attend le propriétaire.
+
+## En-tête public (22 décembre)
+- [x] Logo à gauche, commandes à droite ; affiliation et numéro virtuel visibles sans menu ; sept largeurs de 375 à 1920 px, menu mobile, changement FR/EN et destinations vérifiés.
+- [x] DeepSeek reconnecté dans le nouvel espace avec la clé du propriétaire.
