@@ -75,7 +75,7 @@ export function DashboardPage() {
 
     <section aria-label={fr ? 'Programme d’affiliation' : 'Affiliate programme'} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/40 bg-card p-5">
       <div className="min-w-0"><h2 className="text-lg font-semibold">{fr ? `Gagnez ${AFFILIATE_RATE_PCT} % en recommandant Weechat` : `Earn ${AFFILIATE_RATE_PCT}% by recommending Weechat`}</h2><p className="text-sm text-muted-foreground">{fr ? 'Une commission sur le premier pack de chaque personne que vous amenez. Filleuls illimités.' : 'A commission on the first pack of every person you bring. Unlimited referrals.'}</p></div>
-      <Button asChild><Link to="/affiliation">{fr ? 'Découvrir le programme' : 'Discover the programme'}<ArrowRight size={16} /></Link></Button>
+      <Button asChild><Link to="/tableau-de-bord/affiliation">{fr ? 'Ouvrir mon espace affilié' : 'Open my affiliate space'}<ArrowRight size={16} /></Link></Button>
     </section>
 
     <section className="account-links" aria-label={fr ? 'Votre compte' : 'Your account'}>

@@ -116,6 +116,7 @@ export type Database = {
           created_at: string
           full_name: string
           payout_account: string
+          payout_details: NonNullable<Json>
           payout_method: string
           review_note: string | null
           reviewed_at: string | null
@@ -133,6 +134,7 @@ export type Database = {
           created_at?: string
           full_name: string
           payout_account: string
+          payout_details?: NonNullable<Json>
           payout_method: string
           review_note?: string | null
           reviewed_at?: string | null
@@ -149,6 +151,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           payout_account?: string
+          payout_details?: NonNullable<Json>
           payout_method?: string
           review_note?: string | null
           reviewed_at?: string | null

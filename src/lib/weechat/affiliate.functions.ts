@@ -3,23 +3,33 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { MIN_PAYOUT_XOF, PAYOUT_METHODS, normalizeCode, randomCode } from './affiliate';
+import { MIN_PAYOUT_XOF, PAYOUT_METHODS, normalizeCode, parsePayout, randomCode, type PayoutDetails } from './affiliate';
 
+// The withdrawal details depend on the method (Mobile Money number, USDT wallet, Wise account); an
+// application without the details its method needs is refused here, whatever the form sent.
 const application = z.object({
   fullName: z.string().trim().min(2).max(80),
   country: z.string().trim().min(2).max(60),
   whatsapp: z.string().trim().regex(/^\+?[0-9 ]{8,20}$/),
   payoutMethod: z.enum(PAYOUT_METHODS),
-  payoutAccount: z.string().trim().min(4).max(120),
+  payout: z.record(z.string(), z.string().max(200)),
   channels: z.string().trim().min(10).max(1000),
   strategy: z.string().trim().min(10).max(1000),
+}).transform((d, ctx) => {
+  const payout = parsePayout(d.payoutMethod, d.payout);
+  if (!payout) { ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'payout' }); return z.NEVER; }
+  return { ...d, payout };
 });
+
+/** Stored details as plain strings; a file sent before the detailed form has none. */
+const storedDetails = (json: unknown): PayoutDetails => json && typeof json === 'object' && !Array.isArray(json)
+  ? Object.fromEntries(Object.entries(json as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
 
 /** The caller's affiliate file, figures and withdrawals. The code is revealed only once approved. */
 export const getMyAffiliate = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data: file } = await context.supabase.from('affiliates').select('*').eq('user_id', context.userId).maybeSingle();
   if (!file) return { status: 'none' as const };
-  const form = { fullName: file.full_name, country: file.country, whatsapp: file.whatsapp, payoutMethod: file.payout_method, payoutAccount: file.payout_account, channels: file.channels, strategy: file.strategy };
+  const form = { fullName: file.full_name, country: file.country, whatsapp: file.whatsapp, payoutMethod: file.payout_method, payoutAccount: file.payout_account, payout: storedDetails(file.payout_details), channels: file.channels, strategy: file.strategy };
   if (file.status !== 'approved') return { status: file.status as 'pending' | 'rejected', note: file.review_note, form };
   const [referrals, commissions, payouts] = await Promise.all([
     context.supabase.from('referrals').select('referred_user_id', { count: 'exact', head: true }).eq('affiliate_user_id', context.userId),
@@ -36,12 +46,12 @@ export const getMyAffiliate = createServerFn({ method: 'GET' }).middleware([requ
   };
 });
 
-/** Sends or corrects an application. An approved file is never reopened from here. */
+/** Sends or corrects an application. An approved file is never reopened from here, so its withdrawal details stay locked: only the team changes them. */
 export const applyAffiliate = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(d => application.parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-    const row = { full_name: data.fullName, country: data.country, whatsapp: data.whatsapp, payout_method: data.payoutMethod, payout_account: data.payoutAccount, channels: data.channels, strategy: data.strategy };
+    const row = { full_name: data.fullName, country: data.country, whatsapp: data.whatsapp, payout_method: data.payoutMethod, payout_account: data.payout.summary, payout_details: data.payout.details, channels: data.channels, strategy: data.strategy };
     const { data: existing } = await db.from('affiliates').select('status').eq('user_id', context.userId).maybeSingle();
     if (existing?.status === 'approved') return { ok: false as const, error: 'approved' as const };
     if (existing) {
@@ -147,7 +157,7 @@ export const founderReviewAffiliate = createServerFn({ method: 'POST' }).middlew
     const approved = data.decision === 'approved';
     await db.from('user_notices').insert({ user_id: data.userId, severity: 'info',
       title: approved ? 'Votre dossier d’affiliation est validé' : 'Votre dossier d’affiliation n’a pas été retenu',
-      message: approved ? `Votre lien et votre code promo ${updated.code} sont disponibles sur la page Programme d’affiliation.` : `${data.note ? `${data.note} ` : ''}Vous pouvez corriger votre dossier sur la page Programme d’affiliation ou nous écrire sur WhatsApp.` });
+      message: approved ? `Votre lien et votre code promo ${updated.code} sont disponibles dans votre tableau de bord, rubrique Espace affilié.` : `${data.note ? `${data.note} ` : ''}Vous pouvez corriger votre dossier dans votre tableau de bord, rubrique Espace affilié, ou nous écrire sur WhatsApp.` });
     return { ok: true as const };
   });
 

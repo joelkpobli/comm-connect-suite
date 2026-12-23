@@ -28,3 +28,51 @@ export const referralLink = (code: string) => `https://www.weechat.online/?ref=$
 export const fcfa = (n: number, locale: 'fr' | 'en' = 'fr') => `${n.toLocaleString(locale === 'en' ? 'en-US' : 'fr-FR')} FCFA`;
 
 export const PAYOUT_METHODS = ['Wave', 'Orange Money', 'MTN MoMo', 'Moov Money', 'USDT', 'Wise'] as const;
+
+export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
+export type PayoutKind = 'mobile' | 'usdt' | 'wise';
+export type PayoutDetails = Record<string, string>;
+export const USDT_NETWORKS = ['TRC20', 'BEP20', 'ERC20'] as const;
+/** Which details a withdrawal method needs: a Mobile Money number, a USDT wallet or a Wise account. */
+export const payoutKind = (method: string): PayoutKind => method === 'USDT' ? 'usdt' : method === 'Wise' ? 'wise' : 'mobile';
+export const PRIVATE_AFFILIATE_PATH = '/tableau-de-bord/affiliation';
+/** Session key holding where a visitor who came for the programme lands after sign-up or sign-in. */
+export const AFTER_AUTH_KEY = 'weechat-after-auth';
+/** Where to go once signed in: the affiliate space for someone who came for it, the dashboard otherwise. */
+export function afterAuthPath(): '/tableau-de-bord' | '/tableau-de-bord/affiliation' {
+  try {
+    const wanted = sessionStorage.getItem(AFTER_AUTH_KEY);
+    sessionStorage.removeItem(AFTER_AUTH_KEY);
+    return wanted === PRIVATE_AFFILIATE_PATH ? PRIVATE_AFFILIATE_PATH : '/tableau-de-bord';
+  } catch { return '/tableau-de-bord'; }
+}
+
+const text = (raw: unknown, min: number, max: number): string | null => {
+  const v = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  return v.length >= min && v.length <= max ? v : null;
+};
+const USDT_ADDRESS: Record<(typeof USDT_NETWORKS)[number], RegExp> = { TRC20: /^T[1-9A-HJ-NP-Za-km-z]{33}$/, BEP20: /^0x[a-fA-F0-9]{40}$/, ERC20: /^0x[a-fA-F0-9]{40}$/ };
+
+/**
+ * Checks the withdrawal details a method requires and returns them with the one-line summary the
+ * founder pays from. Null when a required detail is missing or malformed, so an application can
+ * never be filed with an unusable payment destination.
+ */
+export function parsePayout(method: string, raw: unknown): { details: PayoutDetails; summary: string } | null {
+  if (!(PAYOUT_METHODS as readonly string[]).includes(method) || !raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const kind = payoutKind(method);
+  if (kind === 'mobile') {
+    const country = text(r['country'], 2, 60), holder = text(r['holder'], 2, 80), phone = text(r['phone'], 9, 20);
+    if (!country || !holder || !phone || !/^\+[0-9 ]{8,19}$/.test(phone)) return null;
+    return { details: { country, phone, holder }, summary: `${phone} · ${holder} · ${country}` };
+  }
+  if (kind === 'usdt') {
+    const network = USDT_NETWORKS.find(n => n === r['network']), address = text(r['address'], 20, 80);
+    if (!network || !address || !USDT_ADDRESS[network].test(address)) return null;
+    return { details: { network, address }, summary: `${address} · réseau ${network}` };
+  }
+  const holder = text(r['holder'], 2, 80), email = text(r['email'], 6, 120), country = text(r['country'], 2, 60), address = text(r['address'], 5, 160);
+  if (!holder || !email || !country || !address || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return null;
+  return { details: { holder, email, country, address }, summary: `${email} · ${holder} · ${address}, ${country}` };
+}

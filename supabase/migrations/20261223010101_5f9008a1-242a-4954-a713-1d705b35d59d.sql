@@ -1,0 +1,2 @@
+ALTER TABLE public.affiliates ADD COLUMN IF NOT EXISTS payout_details jsonb NOT NULL DEFAULT '{}'::jsonb;
+COMMENT ON COLUMN public.affiliates.payout_details IS 'Structured withdrawal details for the chosen method (Mobile Money number and country, USDT address and network, Wise holder and address); payout_account keeps the readable summary.';

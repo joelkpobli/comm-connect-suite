@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commissionXOF, discountedXOF, earnsCommission, normalizeCode, REFERRAL_PROMO } from '@/lib/weechat/affiliate';
+import { commissionXOF, discountedXOF, earnsCommission, normalizeCode, parsePayout, REFERRAL_PROMO } from '@/lib/weechat/affiliate';
 import { recordCommission, referralDiscountApplies } from '@/lib/weechat/affiliate.server';
 import { findItem } from '@/lib/weechat/catalog';
 
@@ -114,5 +114,33 @@ describe('referral price at Mobile Money checkout', () => {
     expect((await fulfillSebpaySession('cs_1')).status).toBe('completed');
     expect(rpc).toHaveBeenCalledWith('post_credit_operation', expect.objectContaining({ p_user_id: 'buyer', p_amount: 2400, p_reference: 'sebpay:cs_1' }));
     expect(state.tables['affiliate_commissions']).toEqual([expect.objectContaining({ affiliate_user_id: 'partner', commission_xof: 2451 })]);
+  });
+});
+
+describe('withdrawal details required by each method', () => {
+  it('needs country, holder and a number with country code for Mobile Money', () => {
+    const ok = { country: 'Côte d’Ivoire', phone: '+225 07 00 00 00 00', holder: 'Awa Koné' };
+    for (const method of ['Wave', 'Orange Money', 'MTN MoMo', 'Moov Money']) expect(parsePayout(method, ok)?.summary).toBe('+225 07 00 00 00 00 · Awa Koné · Côte d’Ivoire');
+    expect(parsePayout('Wave', { ...ok, country: '' })).toBeNull();
+    expect(parsePayout('Wave', { ...ok, holder: '' })).toBeNull();
+    expect(parsePayout('Wave', { ...ok, phone: '07 00 00 00 00' })).toBeNull();
+  });
+
+  it('needs a USDT address that matches the chosen network', () => {
+    const tron = 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE', evm = '0x52908400098527886E0F7030069857D2E4169EE7';
+    expect(parsePayout('USDT', { network: 'TRC20', address: tron })).toEqual({ details: { network: 'TRC20', address: tron }, summary: `${tron} · réseau TRC20` });
+    expect(parsePayout('USDT', { network: 'BEP20', address: evm })?.details).toEqual({ network: 'BEP20', address: evm });
+    expect(parsePayout('USDT', { network: 'TRC20', address: evm })).toBeNull();
+    expect(parsePayout('USDT', { network: 'ERC20', address: tron })).toBeNull();
+    expect(parsePayout('USDT', { address: tron })).toBeNull();
+    expect(parsePayout('USDT', { network: 'TRC20', address: '' })).toBeNull();
+  });
+
+  it('needs holder, email, country and address for Wise, and refuses an unknown method', () => {
+    const ok = { holder: 'Awa Koné', email: 'awa@example.com', country: 'France', address: '12 rue de la Paix, Paris' };
+    expect(parsePayout('Wise', ok)?.details).toEqual(ok);
+    expect(parsePayout('Wise', { ...ok, address: '' })).toBeNull();
+    expect(parsePayout('Wise', { ...ok, email: 'awa' })).toBeNull();
+    expect(parsePayout('PayPal', ok)).toBeNull();
   });
 });

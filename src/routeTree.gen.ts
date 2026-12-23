@@ -37,6 +37,7 @@ import { Route as AuthenticatedSwapLiveRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSwapPhotoRouteImport } from './routes/_authenticated/swap-photo'
 import { Route as AuthenticatedTableauDeBordRouteImport } from './routes/_authenticated/tableau-de-bord'
 import { Route as AuthenticatedTraductionRouteImport } from './routes/_authenticated/traduction'
+import { Route as AuthenticatedTableauDeBordAffiliationRouteImport } from './routes/_authenticated/tableau-de-bord_.affiliation'
 import { Route as ApiPublicCloudEndpointRouteImport } from './routes/api/public/cloud-endpoint'
 import { Route as ApiPublicDesktopAiRouteImport } from './routes/api/public/desktop-ai'
 import { Route as ApiPublicDesktopChargeRouteImport } from './routes/api/public/desktop-charge'
@@ -191,6 +192,12 @@ const AuthenticatedTraductionRoute = AuthenticatedTraductionRouteImport.update({
   path: '/traduction',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTableauDeBordAffiliationRoute =
+  AuthenticatedTableauDeBordAffiliationRouteImport.update({
+    id: '/tableau-de-bord_/affiliation',
+    path: '/tableau-de-bord/affiliation',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicCloudEndpointRoute = ApiPublicCloudEndpointRouteImport.update({
   id: '/api/public/cloud-endpoint',
   path: '/api/public/cloud-endpoint',
@@ -277,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/swap-photo': typeof AuthenticatedSwapPhotoRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/traduction': typeof AuthenticatedTraductionRoute
+  '/tableau-de-bord/affiliation': typeof AuthenticatedTableauDeBordAffiliationRoute
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
@@ -317,6 +325,7 @@ export interface FileRoutesByTo {
   '/swap-photo': typeof AuthenticatedSwapPhotoRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/traduction': typeof AuthenticatedTraductionRoute
+  '/tableau-de-bord/affiliation': typeof AuthenticatedTableauDeBordAffiliationRoute
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
@@ -359,6 +368,7 @@ export interface FileRoutesById {
   '/_authenticated/swap-photo': typeof AuthenticatedSwapPhotoRoute
   '/_authenticated/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/_authenticated/traduction': typeof AuthenticatedTraductionRoute
+  '/_authenticated/tableau-de-bord_/affiliation': typeof AuthenticatedTableauDeBordAffiliationRoute
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
   '/api/public/desktop-charge': typeof ApiPublicDesktopChargeRoute
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/swap-photo'
     | '/tableau-de-bord'
     | '/traduction'
+    | '/tableau-de-bord/affiliation'
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/swap-photo'
     | '/tableau-de-bord'
     | '/traduction'
+    | '/tableau-de-bord/affiliation'
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
@@ -482,6 +494,7 @@ export interface FileRouteTypes {
     | '/_authenticated/swap-photo'
     | '/_authenticated/tableau-de-bord'
     | '/_authenticated/traduction'
+    | '/_authenticated/tableau-de-bord_/affiliation'
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
     | '/api/public/desktop-charge'
@@ -723,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTraductionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tableau-de-bord_/affiliation': {
+      id: '/_authenticated/tableau-de-bord_/affiliation'
+      path: '/tableau-de-bord/affiliation'
+      fullPath: '/tableau-de-bord/affiliation'
+      preLoaderRoute: typeof AuthenticatedTableauDeBordAffiliationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/cloud-endpoint': {
       id: '/api/public/cloud-endpoint'
       path: '/api/public/cloud-endpoint'
@@ -816,6 +836,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSwapPhotoRoute: typeof AuthenticatedSwapPhotoRoute
   AuthenticatedTableauDeBordRoute: typeof AuthenticatedTableauDeBordRoute
   AuthenticatedTraductionRoute: typeof AuthenticatedTraductionRoute
+  AuthenticatedTableauDeBordAffiliationRoute: typeof AuthenticatedTableauDeBordAffiliationRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -831,6 +852,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSwapPhotoRoute: AuthenticatedSwapPhotoRoute,
   AuthenticatedTableauDeBordRoute: AuthenticatedTableauDeBordRoute,
   AuthenticatedTraductionRoute: AuthenticatedTraductionRoute,
+  AuthenticatedTableauDeBordAffiliationRoute:
+    AuthenticatedTableauDeBordAffiliationRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

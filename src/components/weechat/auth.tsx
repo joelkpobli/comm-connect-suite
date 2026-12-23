@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { afterAuthPath } from '@/lib/weechat/affiliate';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound, ArrowLeft, ShieldCheck, Globe2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     if (mode !== 'login') return;
     const fromLink = /access_token=|type=signup/.test(window.location.hash) || new URLSearchParams(window.location.search).has('code');
     if (!fromLink) return;
-    const go = () => navigate({ to: '/tableau-de-bord', replace: true });
+    const go = () => navigate({ to: afterAuthPath(), replace: true });
     supabase.auth.getSession().then(({ data }) => { if (data.session) go(); });
     const { data } = supabase.auth.onAuthStateChange((event, s) => { if (event === 'SIGNED_IN' && s) go(); });
     return () => data.subscription.unsubscribe();
@@ -70,13 +71,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) { setNotice(authError(error.message, locale)); return; }
-        navigate({ to: '/tableau-de-bord' });
+        navigate({ to: afterAuthPath() });
       } else if (mode === 'signup') {
         const name = String(data.get('name') ?? '').trim().slice(0, 80);
         const { data: signup, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { display_name: name, ui_locale: locale } } });
         if (error) { setNotice(authError(error.message, locale)); return; }
         if (signup.session) {
-          navigate({ to: '/tableau-de-bord', replace: true });
+          navigate({ to: afterAuthPath(), replace: true });
           return;
         }
         form.reset();
