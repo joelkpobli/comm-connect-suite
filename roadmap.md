@@ -183,7 +183,18 @@
 - [x] DeepSeek : clé du propriétaire enregistrée dans DEEPSEEK_API_KEY et appel direct sans connecteur ; dix tests automatiques passés. Réponse réelle à vérifier après publication.
 
 ## Suivi SebPay (22 décembre)
-- [ ] Corriger signature officielle, journal, réconciliation réservée au fondateur et agrégation de toutes les ventes.
-- [ ] Vérifier doublons, signatures et affichage ; conserver les paiements réglés.
+- [x] Signature officielle et secret dédié, journal, réconciliation réservée au fondateur et agrégation de toutes les ventes corrigés.
+- [x] 450 tests réussis ; signature officielle et refus des signatures altérées vérifiés sur le serveur de l’aperçu ; revue indépendante sans défaut majeur. Affichage connecté testé automatiquement, sans session fondateur réelle disponible.
 - [ ] Rattraper l’achat audio réel : attend l’identifiant de session SebPay du propriétaire.
 - [ ] Publication et renvoi du webhook réel depuis SebPay : attend le propriétaire.
+
+### Règle vérifiée
+Un paiement confirmé doit donner les droits de son offre une seule fois et apparaître une seule fois dans les ventes, indépendamment de l’ordre webhook / retour client / revérification.
+- Checkout Mobile Money, webhook et retour : code lu, signature corrigée, enregistrement à l’ouverture, livraison vérifiée et référence stable.
+- Recharge : code lu, revérification des sessions ouvertes du propriétaire à la visite, actualisation des soldes.
+- Fondateur (vue d’ensemble, Paiements, Utilisateurs) : code lu, offres audio nommées, achats sans points comptés via journal, vérification réservée à l’admin.
+- Carte Whop : code lu, livraison partagée et journal ajouté après confirmation ; paiement carte réel non essayé.
+- Attribution des points, minutes, heures Studio, pass et licence : code et fonctions de crédit lus ; références uniques préservées, validité ancrée au crédit d’origine.
+- Affiliation et reçus : code lu, référence de paiement conservée ; aucune campagne ni envoi manuel déclenchés.
+- Tableau de bord, historique des points et Windows : code lu, soldes issus des mêmes livres de comptes ; historique explicitement limité aux points, pas une liste des achats audio.
+- Aucun rattrapage de paiement réel lancé sans référence ; paiements réglés et réglages existants laissés inchangés.
