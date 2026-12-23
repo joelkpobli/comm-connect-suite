@@ -888,6 +888,7 @@ export type Database = {
       }
       vidu_lives: {
         Row: {
+          account: number
           billed_seconds: number | null
           caption_session: string | null
           client_secret: string | null
@@ -906,6 +907,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account?: number
           billed_seconds?: number | null
           caption_session?: string | null
           client_secret?: string | null
@@ -923,6 +925,7 @@ export type Database = {
           voice_session?: string | null
         }
         Update: {
+          account?: number
           billed_seconds?: number | null
           caption_session?: string | null
           client_secret?: string | null

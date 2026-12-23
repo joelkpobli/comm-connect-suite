@@ -1,3 +1,4 @@
+import { createOnAccounts } from './vidu-accounts.server';
 import { createLive, hangupLive, liveState, type LiveDeps, type LivePatch, type LiveRow } from './vidu.server';
 import type { SwapMode } from './usage-meter';
 
@@ -13,20 +14,33 @@ type Admin = {
   rpc(n: string, a: Record<string, unknown>): Res<unknown>;
 };
 
-export function liveDeps(key: string, admin: unknown, voiceKey = process.env['PALABRA_API_KEY']): LiveDeps {
+export function liveDeps(keys: string[], admin: unknown, voiceKey = process.env['PALABRA_API_KEY']): LiveDeps {
   const db = admin as Admin;
-  const rows = async (q: Query) => { const r = await q; if (r.error) console.error('vidu_lives', r.error.message); return r.data ?? []; };
+  // Each call stays with the account that opened it: its state and its bill exist only there.
+  const accounts = new Map<string, number>();
+  const keyOf = (liveId: string) => keys[(accounts.get(liveId) ?? 1) - 1] ?? '';
+  const rows = async (q: Query) => {
+    const r = await q;
+    if (r.error) console.error('vidu_lives', r.error.message);
+    for (const row of r.data ?? []) accounts.set(row.live_id, row.account ?? 1);
+    return r.data ?? [];
+  };
   return {
     now: () => Date.now(),
     newConnId: () => `wc-${crypto.randomUUID()}`,
-    create: (image, connId, scene, outfit, resolution, background) => createLive(key, image, connId, scene, outfit, resolution, background),
-    state: (liveId) => liveState(key, liveId),
+    create: async (image, connId, scene, outfit, resolution, background) => {
+      const out = await createOnAccounts(keys, (key) => createLive(key, image, connId, scene, outfit, resolution, background));
+      if (out.result.ok) accounts.set(out.result.live.liveId, out.account);
+      if (out.account > 1) console.warn('vidu account in use', out.account);
+      return out.result;
+    },
+    state: (liveId) => liveState(keyOf(liveId), liveId),
     hangup: hangupLive,
     revokeVoice: async (id) => { if (!voiceKey) return false; const { revokePalabraSession } = await import('./palabra.server'); return revokePalabraSession(voiceKey, id); },
     open: (userId) => { const q = db.from('vidu_lives').select('*').is('settled_at', null); return rows(userId ? q.eq('user_id', userId) : q); },
     unpaid: (userId) => rows(db.from('vidu_lives').select('*').eq('user_id', userId).eq('close_reason', 'unpaid')),
     insert: async (userId, sessionId, live, mode) => {
-      const r = await db.from('vidu_lives').insert({ live_id: live.liveId, user_id: userId, session_id: sessionId, conn_id: live.connId, client_secret: live.clientSecret, mode });
+      const r = await db.from('vidu_lives').insert({ live_id: live.liveId, user_id: userId, session_id: sessionId, conn_id: live.connId, client_secret: live.clientSecret, mode, account: accounts.get(live.liveId) ?? 1 });
       if (r.error) console.error('vidu_lives insert', r.error.message);
       return !r.error;
     },

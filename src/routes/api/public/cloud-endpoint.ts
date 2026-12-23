@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { desktopBlockCost } from '@/lib/weechat/desktop-billing';
 import { SWAP_VOICE_AVAILABLE } from '@/lib/weechat/usage-meter';
 import { releaseLive, startLive } from '@/lib/weechat/vidu.server';
+import { viduKeys } from '@/lib/weechat/vidu-accounts.server';
 import { liveDeps } from '@/lib/weechat/vidu-deps.server';
 
 // POST (signed-in Weechat users only): opens the caller's own Swap Live video session, or releases it.
@@ -46,9 +47,9 @@ export const Route = createFileRoute('/api/public/cloud-endpoint')({
         const { data, error } = await supabaseAdmin.auth.getUser(token);
         if (error || !data.user) return json({ error: 'unauthorized' }, 401);
         const user = data.user;
-        const key = process.env['VIDU_API_KEY'];
-        if (!key) return json({ error: 'not_configured', status: 'unavailable' }, 503);
-        const deps = liveDeps(key, supabaseAdmin);
+        const keys = viduKeys();
+        if (!keys.some(Boolean)) return json({ error: 'not_configured', status: 'unavailable' }, 503);
+        const deps = liveDeps(keys, supabaseAdmin);
         if (parsed.data.action === 'release') {
           await releaseLive(deps, user.id);
           return json({ ok: true });

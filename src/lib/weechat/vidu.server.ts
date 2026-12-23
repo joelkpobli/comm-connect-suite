@@ -113,6 +113,8 @@ export type LiveRow = {
   voice_session?: string | null;
   /** Subtitles session (what the other person says) opened for this call, closed with it. */
   caption_session?: string | null;
+  /** Which provider account (1, 2 or 3) opened the call: its bill and its state are read there. */
+  account?: number | null;
 };
 export type LivePatch = Partial<Pick<LiveRow, 'client_secret' | 'ended_at' | 'close_reason' | 'billed_seconds' | 'settled_at' | 'voice_session' | 'caption_session'>>;
 export type Debit = 'ok' | 'insufficient' | 'failed';

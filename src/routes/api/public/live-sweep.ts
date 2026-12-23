@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { sweepLives } from '@/lib/weechat/vidu.server';
+import { viduKeys } from '@/lib/weechat/vidu-accounts.server';
 import { liveDeps } from '@/lib/weechat/vidu-deps.server';
 
 // Safety pass called by the database scheduler while a Swap Live call is open: it ends calls that stopped
@@ -16,9 +17,9 @@ export const Route = createFileRoute('/api/public/live-sweep')({
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const ok = await (supabaseAdmin as unknown as { rpc(n: string, a: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> }).rpc('gpu_sweep_token_ok', { p_token: token });
         if (ok.error || ok.data !== true) return json({ error: 'unauthorized' }, 401);
-        const key = process.env['VIDU_API_KEY'];
-        if (!key) return json({ error: 'not_configured' }, 503);
-        return json({ ok: true, ...(await sweepLives(liveDeps(key, supabaseAdmin))) });
+        const keys = viduKeys();
+        if (!keys.some(Boolean)) return json({ error: 'not_configured' }, 503);
+        return json({ ok: true, ...(await sweepLives(liveDeps(keys, supabaseAdmin))) });
       },
     },
   },

@@ -22,6 +22,8 @@ beforeEach(() => {
 describe('Swap Live session request', () => {
   it('never opens a session when the video provider is not configured', async () => {
     delete process.env['VIDU_API_KEY'];
+    delete process.env['VIDU_API_KEY_2'];
+    delete process.env['VIDU_API_KEY_3'];
     const r = await post(call);
     expect(r.status).toBe(503);
     expect(await r.json()).toEqual({ error: 'not_configured', status: 'unavailable' });
