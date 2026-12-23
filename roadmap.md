@@ -181,3 +181,9 @@
 ## Ajustements Assistant (22 décembre)
 - [x] Questions directes sans case DeepSeek, deux canaux de démonstration et guides TikTok / configuration FR-EN : dix tests passés, interface vérifiée à 375 / 502 / 1280 px ; aucun appel IA payant lancé.
 - [x] DeepSeek : clé du propriétaire enregistrée dans DEEPSEEK_API_KEY et appel direct sans connecteur ; dix tests automatiques passés. Réponse réelle à vérifier après publication.
+
+## Suivi SebPay (22 décembre)
+- [ ] Corriger signature officielle, journal, réconciliation réservée au fondateur et agrégation de toutes les ventes.
+- [ ] Vérifier doublons, signatures et affichage ; conserver les paiements réglés.
+- [ ] Rattraper l’achat audio réel : attend l’identifiant de session SebPay du propriétaire.
+- [ ] Publication et renvoi du webhook réel depuis SebPay : attend le propriétaire.

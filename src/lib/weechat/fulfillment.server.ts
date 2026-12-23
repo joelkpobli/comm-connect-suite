@@ -33,8 +33,8 @@ export async function grantItem(item: CatalogueItem, userId: string, ref: string
   if (item.validityDays > 0) {
     const targets = [item.points > 0 && 'credits', item.audioSeconds > 0 && 'audio'].filter(Boolean) as string[];
     for (const t of targets) {
-      const { error } = await supabaseAdmin.rpc('extend_validity', { p_user_id: userId, p_target: t, p_days: item.validityDays });
-      if (error) console.error('validity failed', t, error.message);
+      const { error } = await supabaseAdmin.rpc('apply_purchase_validity', { p_user_id: userId, p_target: t, p_days: item.validityDays, p_reference: ref });
+      if (error) { console.error('validity failed', t, error.message); throw new Error('Validity fulfillment failed'); }
     }
   }
   if (item.cameraLicense) {

@@ -10,7 +10,8 @@ import { deliverConfirmationHelp } from '@/lib/email-templates/confirmation-deli
 import { ConfirmationActions } from '@/components/weechat/founder';
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => send }));
-vi.mock('@/lib/weechat/founder.functions', () => ({ founderConfirmationAction: {}, amIFounder: {}, founderAdjustBalance: {}, founderDeleteUser: {}, founderNotifyUser: {}, founderProviderHealth: {}, founderSetMaintenance: {}, founderSetSuspended: {}, getFounderOverview: {}, listFounderUsers: {} }));
+vi.mock('@/lib/weechat/founder.functions', () => ({ founderRecheckPayment: {}, listFounderPayments: {}, founderConfirmationAction: {}, amIFounder: {}, founderAdjustBalance: {}, founderDeleteUser: {}, founderNotifyUser: {}, founderProviderHealth: {}, founderSetMaintenance: {}, founderSetSuspended: {}, getFounderOverview: {}, listFounderUsers: {} }));
+vi.mock('@/components/weechat/founder-tickets', () => ({ FounderTickets: () => null }));
 vi.mock('@/components/weechat/founder-affiliates', () => ({ AffiliatesPanel: () => null }));
 vi.mock('@/lib/weechat/contact.functions', () => ({ listContactMessages: {} }));
 vi.mock('@/lib/weechat/feedback.functions', () => ({ listFeedback: {} }));

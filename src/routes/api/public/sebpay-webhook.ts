@@ -17,7 +17,7 @@ export const Route = createFileRoute('/api/public/sebpay-webhook')({
         try { body = payload.parse(JSON.parse(raw)); } catch { return new Response('Bad request', { status: 400 }); }
         // Only hosted-checkout events carry a session. A rejected one is re-read too, so the journal shows it as dropped.
         if (!body.checkout_session_id) return new Response('ok');
-        try { await fulfillSebpaySession(body.checkout_session_id); } catch { return new Response('Retry', { status: 500 }); }
+        try { const r = await fulfillSebpaySession(body.checkout_session_id); if (r.status === 'failed' || r.status === 'pending') return new Response('Retry', { status: 500 }); } catch { return new Response('Retry', { status: 500 }); }
         return new Response('ok');
       },
     },

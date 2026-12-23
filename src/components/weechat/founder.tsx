@@ -19,6 +19,7 @@ import { maintenanceQuery } from './system-banners';
 import { PageTitle } from './shared';
 import { AffiliatesPanel } from './founder-affiliates';
 import { FounderTickets } from './founder-tickets';
+import { FounderPayments } from './founder-payments';
 
 const card = 'rounded-xl border border-border bg-card p-4';
 const axis = { stroke: 'var(--muted-foreground)', fontSize: 11 };
@@ -33,8 +34,9 @@ export function FounderPage() {
     <PageTitle title="Espace Fondateur" subtitle="Ventes, utilisateurs, maintenance et santé des fournisseurs IA." />
     <ProviderAlerts />
     <Tabs defaultValue="overview">
-      <TabsList className="flex h-auto flex-wrap"><TabsTrigger value="overview"><Activity className="mr-1 size-4" />Vue d'ensemble</TabsTrigger><TabsTrigger value="users"><Users className="mr-1 size-4" />Utilisateurs</TabsTrigger><TabsTrigger value="maintenance"><Wrench className="mr-1 size-4" />Maintenance</TabsTrigger><TabsTrigger value="providers"><ShieldCheck className="mr-1 size-4" />Fournisseurs IA</TabsTrigger><TabsTrigger value="tickets">Tickets</TabsTrigger><TabsTrigger value="messages"><Bell className="mr-1 size-4" />Messages</TabsTrigger><TabsTrigger value="feedback"><Star className="mr-1 size-4" />Avis</TabsTrigger><TabsTrigger value="affiliates"><Users className="mr-1 size-4" />Affiliation</TabsTrigger></TabsList>
+      <TabsList className="flex h-auto flex-wrap"><TabsTrigger value="overview"><Activity className="mr-1 size-4" />Vue d'ensemble</TabsTrigger><TabsTrigger value="payments"><CreditCard className="mr-1 size-4" />Paiements</TabsTrigger><TabsTrigger value="users"><Users className="mr-1 size-4" />Utilisateurs</TabsTrigger><TabsTrigger value="maintenance"><Wrench className="mr-1 size-4" />Maintenance</TabsTrigger><TabsTrigger value="providers"><ShieldCheck className="mr-1 size-4" />Fournisseurs IA</TabsTrigger><TabsTrigger value="tickets">Tickets</TabsTrigger><TabsTrigger value="messages"><Bell className="mr-1 size-4" />Messages</TabsTrigger><TabsTrigger value="feedback"><Star className="mr-1 size-4" />Avis</TabsTrigger><TabsTrigger value="affiliates"><Users className="mr-1 size-4" />Affiliation</TabsTrigger></TabsList>
       <TabsContent value="overview"><Overview /></TabsContent>
+      <TabsContent value="payments"><FounderPayments /></TabsContent>
       <TabsContent value="users"><UsersPanel /></TabsContent>
       <TabsContent value="maintenance"><MaintenancePanel /></TabsContent>
       <TabsContent value="providers"><ProvidersPanel /></TabsContent>
@@ -61,7 +63,7 @@ function Overview() {
       <div className={card}><h3 className="mb-3 font-medium">Consommation sur 30 jours</h3><div className="h-64"><ResponsiveContainer><LineChart data={data.daily}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3" /><XAxis dataKey="day" {...axis} /><YAxis {...axis} /><Tooltip {...tip} /><Line dataKey="points" name="Points" stroke="var(--primary)" dot={false} /><Line dataKey="audioMin" name="Minutes audio" stroke="var(--platform-yellow)" dot={false} /></LineChart></ResponsiveContainer></div></div>
       <div className={card}><h3 className="mb-3 font-medium">Inscriptions et packs achetés (30 jours)</h3><div className="h-64"><ResponsiveContainer><BarChart data={data.daily}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3" /><XAxis dataKey="day" {...axis} /><YAxis allowDecimals={false} {...axis} /><Tooltip {...tip} /><Bar dataKey="signups" name="Inscriptions" fill="var(--success)" /><Bar dataKey="packs" name="Packs" fill="var(--primary)" /></BarChart></ResponsiveContainer></div></div>
       <div className={card}><h3 className="mb-3 font-medium">Répartition des packs vendus</h3>{data.packCounts.length ? <div className="h-64"><ResponsiveContainer><BarChart data={data.packCounts} layout="vertical"><XAxis type="number" allowDecimals={false} {...axis} /><YAxis type="category" dataKey="name" width={140} {...axis} /><Tooltip {...tip} /><Bar dataKey="count" name="Ventes" fill="var(--primary)" /></BarChart></ResponsiveContainer></div> : <p className="text-sm text-muted-foreground">Aucun pack vendu pour l'instant.</p>}</div>
-      <div className={card}><h3 className="mb-3 flex items-center gap-2 font-medium"><CreditCard className="size-4" />Derniers paiements PayDunya</h3>{data.recentPayments.length ? <ul className="divide-y divide-border text-sm">{data.recentPayments.map(p => <li key={p.ref} className="flex justify-between gap-2 py-2"><span>{p.label}</span><span className="text-muted-foreground">{new Date(p.at).toLocaleString('fr-FR')}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Aucun paiement confirmé.</p>}</div>
+      <div className={card}><h3 className="mb-3 flex items-center gap-2 font-medium"><CreditCard className="size-4" />Derniers paiements confirmés</h3>{data.recentPayments.length ? <ul className="divide-y divide-border text-sm">{data.recentPayments.map(p => <li key={p.ref} className="flex justify-between gap-2 py-2"><span>{p.label}<small className="block break-all text-muted-foreground">{p.email} · {p.ref}</small></span><span className="text-muted-foreground">{new Date(p.at).toLocaleString('fr-FR')}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Aucun paiement confirmé.</p>}</div>
     </div>
   </div>;
 }

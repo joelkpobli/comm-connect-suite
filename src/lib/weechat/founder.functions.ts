@@ -5,6 +5,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { MAINTENANCE_MODULES } from './founder-shared';
+import { summarizePayments } from './payment-summary';
 
 type Ctx = { supabase: { rpc: (fn: 'has_role', args: { _user_id: string; _role: 'admin' }) => PromiseLike<{ data: boolean | null }> }; userId: string };
 
@@ -36,16 +37,14 @@ const day = (iso: string) => iso.slice(0, 10);
 export const getFounderOverview = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = await admin(context);
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const [credits, audio, users, provider] = await Promise.all([
+  const [credits, audio, users, provider, payments] = await Promise.all([
     all<{ user_id: string; amount: number; kind: string; reason: string; reference: string; created_at: string }>((a, b) => db.from('credit_transactions').select('user_id, amount, kind, reason, reference, created_at').range(a, b)),
-    all<{ user_id: string; seconds: number; kind: string; reference: string; created_at: string }>((a, b) => db.from('audio_time_transactions').select('user_id, seconds, kind, reference, created_at').range(a, b)),
+    all<{ user_id: string; seconds: number; kind: string; reason: string; reference: string; created_at: string }>((a, b) => db.from('audio_time_transactions').select('user_id, seconds, kind, reason, reference, created_at').range(a, b)),
     db.auth.admin.listUsers({ perPage: 1000 }),
     db.from('provider_usage_events').select('provider, kind, status, cost_usd, error, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
+    all<{ provider: string; session_id: string; user_id: string; item_id: string; status: string; paid_at: string | null; created_at: string }>((a,b) => db.from('payment_checkouts').select('provider, session_id, user_id, item_id, status, paid_at, created_at').range(a,b)),
   ]);
-  // Packs bought = distinct verified provider payments, labelled by the ledger reason.
-  const packs = new Map<string, { label: string; at: string }>();
-  for (const r of credits) if (/^(paydunya|whop|sebpay):/.test(r.reference)) packs.set(r.reference.split(':').slice(0, 2).join(':'), { label: r.reason.replace(/^Achat\s+/i, '').replace(/\s*\((PayDunya|Whop|SebPay)\)$/, ''), at: r.created_at });
-  for (const r of audio) { const k = r.reference.split(':').slice(0, 2).join(':'); if (/^(paydunya|whop|sebpay):/.test(r.reference) && !packs.has(k)) packs.set(k, { label: 'Pack audio', at: r.created_at }); }
+  const packs = summarizePayments(credits, audio, payments);
   const packCounts: Record<string, number> = {};
   for (const p of packs.values()) packCounts[p.label] = (packCounts[p.label] ?? 0) + 1;
 
@@ -76,7 +75,7 @@ export const getFounderOverview = createServerFn({ method: 'GET' }).middleware([
     daily: Object.values(days),
     providers,
     recentErrors: ev.filter((e) => e.status !== 'ok').slice(0, 10),
-    recentPayments: [...packs.entries()].sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 15).map(([ref, p]) => ({ ref, ...p })),
+    recentPayments: [...packs.entries()].sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 15).map(([ref, p]) => ({ ref, ...p, email: list.find(u => u.id === p.userId)?.email ?? p.userId })),
   };
 });
 
@@ -218,4 +217,21 @@ export const founderConfirmationAction = createServerFn({ method: 'POST' }).midd
     } catch {
       return { ok: false, error: 'Envoi non confirmé. Consultez le suivi des e-mails avant de réessayer.' };
     }
+  });
+
+/** Founder-only recheck. Uses the very same verified, reference-idempotent delivery as the webhook. */
+export const founderRecheckPayment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ sessionId: z.string().trim().regex(/^[A-Za-z0-9_-]{4,120}$/) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await admin(context);
+    try { const { fulfillSebpaySession } = await import('./sebpay.server'); const r = await fulfillSebpaySession(data.sessionId); return { status: r.status }; }
+    catch { return { status: 'failed' as const }; }
+  });
+
+export const listFounderPayments = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await admin(context);
+    const { data, error } = await db.from('payment_checkouts').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error) throw new Error('Payment journal unavailable');
+    return { rows: data ?? [], webhookConfigured: Boolean(process.env['SEBPAY_WEBHOOK_SECRET']) };
   });

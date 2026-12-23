@@ -3,6 +3,8 @@ import { commissionXOF, discountedXOF, earnsCommission, normalizeCode, REFERRAL_
 import { recordCommission, referralDiscountApplies } from '@/lib/weechat/affiliate.server';
 import { findItem } from '@/lib/weechat/catalog';
 
+vi.mock('@/lib/weechat/payment-log.server', () => ({ logCheckout: vi.fn() }));
+
 type Row = Record<string, unknown>;
 /** Minimal in-memory stand-in for the tables the affiliate rules read and write. */
 function fakeDb(tables: Record<string, Row[]>) {

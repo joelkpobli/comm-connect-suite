@@ -9,7 +9,7 @@ export async function logCheckout(e: Entry) {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const now = new Date().toISOString();
     const key = { provider: e.provider, session_id: e.sessionId };
-    if (e.status === 'open' || e.status === 'paid') {
+    {
       const { error } = await supabaseAdmin.from('payment_checkouts').upsert({ ...key, user_id: e.userId, item_id: e.itemId, amount_xof: e.amountXOF, status: e.status, ...(e.status === 'paid' ? { paid_at: now } : {}) }, { onConflict: 'provider,session_id', ignoreDuplicates: true });
       if (error) console.error('payment journal failed', error.message);
       if (e.status === 'open') return;

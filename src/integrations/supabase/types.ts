@@ -962,6 +962,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_purchase_validity: {
+        Args: {
+          p_days: number
+          p_reference: string
+          p_target: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       assistant_take: {
         Args: { p_bucket: string; p_limit: number }
         Returns: boolean

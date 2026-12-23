@@ -4,6 +4,8 @@ import { founderAdjustBalance } from '@/lib/weechat/founder.functions';
 import { fulfillSebpaySession } from '@/lib/weechat/sebpay.server';
 import { usageReference } from '@/lib/weechat/usage-meter';
 
+vi.mock('@/lib/weechat/payment-log.server', () => ({ logCheckout: vi.fn() }));
+
 const { provider, write } = vi.hoisted(() => ({ provider: vi.fn(), write: vi.fn() }));
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
 // Exercise real validators and handlers, with no network or paid provider work.
