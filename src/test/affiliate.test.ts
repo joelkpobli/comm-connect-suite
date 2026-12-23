@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commissionXOF, discountedXOF, earnsCommission, normalizeCode, parsePayout, REFERRAL_PROMO } from '@/lib/weechat/affiliate';
+import { commissionXOF, discountedXOF, earnsCommission, afterAuthPath, clearAffiliateIntent, normalizeCode, parsePayout, REFERRAL_PROMO, rememberAffiliateIntent } from '@/lib/weechat/affiliate';
 import { recordCommission, referralDiscountApplies } from '@/lib/weechat/affiliate.server';
 import { findItem } from '@/lib/weechat/catalog';
 
@@ -142,5 +142,18 @@ describe('withdrawal details required by each method', () => {
     expect(parsePayout('Wise', { ...ok, address: '' })).toBeNull();
     expect(parsePayout('Wise', { ...ok, email: 'awa' })).toBeNull();
     expect(parsePayout('PayPal', ok)).toBeNull();
+  });
+});
+
+describe('landing after sign-in', () => {
+  it('sends a visitor who came for the programme to the affiliate space, however many times sign-in asks, until the space opens or 30 minutes pass', () => {
+    clearAffiliateIntent();
+    expect(afterAuthPath(1000)).toBe('/tableau-de-bord');
+    rememberAffiliateIntent(1000);
+    expect(afterAuthPath(2000)).toBe('/tableau-de-bord/affiliation');
+    expect(afterAuthPath(2000)).toBe('/tableau-de-bord/affiliation');
+    expect(afterAuthPath(1000 + 30 * 60_000 + 1)).toBe('/tableau-de-bord');
+    clearAffiliateIntent();
+    expect(afterAuthPath(2000)).toBe('/tableau-de-bord');
   });
 });

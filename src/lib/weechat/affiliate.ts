@@ -35,16 +35,22 @@ export type PayoutDetails = Record<string, string>;
 export const USDT_NETWORKS = ['TRC20', 'BEP20', 'ERC20'] as const;
 /** Which details a withdrawal method needs: a Mobile Money number, a USDT wallet or a Wise account. */
 export const payoutKind = (method: string): PayoutKind => method === 'USDT' ? 'usdt' : method === 'Wise' ? 'wise' : 'mobile';
-export const PRIVATE_AFFILIATE_PATH = '/tableau-de-bord/affiliation';
-/** Session key holding where a visitor who came for the programme lands after sign-up or sign-in. */
+export const PRIVATE_AFFILIATE_PATH = '/tableau-de-bord/affiliation' as const;
+/** Browser key remembering, for half an hour, that a visitor came for the programme. */
 export const AFTER_AUTH_KEY = 'weechat-after-auth';
-/** Where to go once signed in: the affiliate space for someone who came for it, the dashboard otherwise. */
-export function afterAuthPath(): '/tableau-de-bord' | '/tableau-de-bord/affiliation' {
-  try {
-    const wanted = sessionStorage.getItem(AFTER_AUTH_KEY);
-    sessionStorage.removeItem(AFTER_AUTH_KEY);
-    return wanted === PRIVATE_AFFILIATE_PATH ? PRIVATE_AFFILIATE_PATH : '/tableau-de-bord';
-  } catch { return '/tableau-de-bord'; }
+const AFTER_AUTH_MS = 30 * 60_000;
+export function rememberAffiliateIntent(now: number = Date.now()) {
+  try { localStorage.setItem(AFTER_AUTH_KEY, String(now + AFTER_AUTH_MS)); } catch { /* storage refused: they land on the dashboard */ }
+}
+/** Cleared once the affiliate space opens, so a later ordinary sign-in goes to the dashboard. */
+export function clearAffiliateIntent() { try { localStorage.removeItem(AFTER_AUTH_KEY); } catch { /* nothing to clear */ } }
+/**
+ * Where to go once signed in: the affiliate space for someone who came for it, the dashboard otherwise.
+ * Reading does not clear the wish: sign-in can ask twice (session read and sign-in event), and the
+ * e-mail confirmation link opens another tab.
+ */
+export function afterAuthPath(now: number = Date.now()): '/tableau-de-bord' | '/tableau-de-bord/affiliation' {
+  try { return Number(localStorage.getItem(AFTER_AUTH_KEY)) > now ? PRIVATE_AFFILIATE_PATH : '/tableau-de-bord'; } catch { return '/tableau-de-bord'; }
 }
 
 const text = (raw: unknown, min: number, max: number): string | null => {

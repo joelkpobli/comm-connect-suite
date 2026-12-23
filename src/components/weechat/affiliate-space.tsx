@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { applyAffiliate, getMyAffiliate, requestPayout } from '@/lib/weechat/affiliate.functions';
-import { AFFILIATE_RATE_PCT, MIN_PAYOUT_XOF, PAYOUT_METHODS, REFERRAL_DISCOUNT_PCT, USDT_NETWORKS, fcfa, parsePayout, payoutKind, referralLink, type PayoutMethod } from '@/lib/weechat/affiliate';
+import { AFFILIATE_RATE_PCT, MIN_PAYOUT_XOF, PAYOUT_METHODS, REFERRAL_DISCOUNT_PCT, USDT_NETWORKS, clearAffiliateIntent, fcfa, parsePayout, payoutKind, referralLink, type PayoutMethod } from '@/lib/weechat/affiliate';
 import { WHATSAPP_NUMBER } from '@/lib/weechat/contact';
 import { packName } from './affiliate-page';
 import { useDemo } from './provider';
@@ -24,6 +24,7 @@ type Filed = Extract<Mine, { status: 'pending' | 'rejected' | 'approved' }>['for
 export function AffiliateSpace() {
   const { locale } = useDemo(); const fr = locale !== 'en';
   const load = useServerFn(getMyAffiliate);
+  useEffect(() => { clearAffiliateIntent(); }, []);
   const { data, isLoading, isError } = useQuery({ queryKey: ['affiliate-me'], queryFn: () => load() });
   return <div className="space-y-6">
     <header className="space-y-2">
@@ -80,9 +81,9 @@ function ApplicationForm({ fr, initial }: { fr: boolean; initial: Filed | null }
     <h2 className={`${legend} border-t border-border pt-4`}>{fr ? '2. Recevoir vos gains' : '2. Receiving your earnings'}</h2>
     <Field label={fr ? 'Moyen de retrait' : 'Withdrawal method'} wide><select className={`${field} h-9`} value={method} onChange={e => setMethod(e.target.value as PayoutMethod)}>{PAYOUT_METHODS.map(o => <option key={o} value={o}>{o}</option>)}</select></Field>
     {kind === 'mobile' && <>
-      <Field label={fr ? `Pays du compte ${method}` : `Country of the ${method} account`}><Input required maxLength={60} list="affiliate-countries" placeholder={f.country} {...p('country')} /></Field>
+      <Field label={fr ? `Pays du compte ${method}` : `Country of the ${method} account`}><Input maxLength={60} list="affiliate-countries" placeholder={f.country} {...p('country')} /></Field>
       <Field label={fr ? `Numéro ${method} (avec indicatif)` : `${method} number (with country code)`}><Input required inputMode="tel" placeholder="+225 07 00 00 00 00" maxLength={20} {...p('phone')} /></Field>
-      <Field label={fr ? 'Nom du titulaire du compte' : 'Account holder name'} wide><Input required maxLength={80} placeholder={f.fullName} {...p('holder')} /></Field>
+      <Field label={fr ? 'Nom du titulaire du compte' : 'Account holder name'} wide><Input maxLength={80} placeholder={f.fullName} {...p('holder')} /></Field>
     </>}
     {kind === 'usdt' && <>
       <Field label={fr ? 'Réseau' : 'Network'}><select className={`${field} h-9`} value={network} onChange={e => setPay(v => ({ ...v, network: e.target.value }))}>{USDT_NETWORKS.map(n => <option key={n} value={n}>{n === 'TRC20' ? 'TRC20 (Tron)' : n === 'BEP20' ? 'BEP20 (BNB Smart Chain)' : 'ERC20 (Ethereum)'}</option>)}</select></Field>
@@ -90,9 +91,9 @@ function ApplicationForm({ fr, initial }: { fr: boolean; initial: Filed | null }
       <p className="text-sm text-muted-foreground sm:col-span-2">{fr ? 'Copiez l’adresse depuis votre portefeuille, sur le réseau choisi : un envoi sur une mauvaise adresse ou un mauvais réseau est perdu et ne peut pas être refait.' : 'Copy the address from your wallet, on the chosen network: a transfer to a wrong address or network is lost and cannot be sent again.'}</p>
     </>}
     {kind === 'wise' && <>
-      <Field label={fr ? 'Nom du titulaire du compte Wise' : 'Wise account holder name'}><Input required maxLength={80} placeholder={f.fullName} {...p('holder')} /></Field>
+      <Field label={fr ? 'Nom du titulaire du compte Wise' : 'Wise account holder name'}><Input maxLength={80} placeholder={f.fullName} {...p('holder')} /></Field>
       <Field label={fr ? 'E-mail du compte Wise' : 'Wise account email'}><Input required type="email" maxLength={120} {...p('email')} /></Field>
-      <Field label={fr ? 'Pays' : 'Country'}><Input required maxLength={60} list="affiliate-countries" placeholder={f.country} {...p('country')} /></Field>
+      <Field label={fr ? 'Pays' : 'Country'}><Input maxLength={60} list="affiliate-countries" placeholder={f.country} {...p('country')} /></Field>
       <Field label={fr ? 'Adresse complète (rue, ville)' : 'Full address (street, city)'}><Input required maxLength={160} autoComplete="street-address" {...p('address')} /></Field>
     </>}
     <p className="flex items-start gap-2 rounded-md bg-secondary p-3 text-sm text-secondary-foreground sm:col-span-2"><Lock size={16} className="mt-0.5 shrink-0" /><span>{fr ? 'Après validation de votre dossier, ces coordonnées de retrait sont verrouillées. Pour les modifier ensuite, vous devrez nous contacter sur WhatsApp.' : 'Once your application is approved, these withdrawal details are locked. To change them afterwards, you will need to contact us on WhatsApp.'}</span></p>

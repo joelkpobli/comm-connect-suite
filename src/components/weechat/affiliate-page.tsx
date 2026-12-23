@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { BadgePercent, Gift, Infinity as InfinityIcon, MessageCircle, Megaphone, ShieldCheck, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { AFFILIATE_RATE_PCT, AFTER_AUTH_KEY, MIN_PAYOUT_XOF, PRIVATE_AFFILIATE_PATH, REFERRAL_DISCOUNT_PCT, commissionXOF, discountedXOF, fcfa } from '@/lib/weechat/affiliate';
+import { AFFILIATE_RATE_PCT, MIN_PAYOUT_XOF, REFERRAL_DISCOUNT_PCT, commissionXOF, discountedXOF, fcfa, rememberAffiliateIntent } from '@/lib/weechat/affiliate';
 import { audioPlans, swapPlans } from '@/lib/weechat/landing-copy';
 import { findItem } from '@/lib/weechat/catalog';
 import { useDemo } from './provider';
@@ -38,7 +38,7 @@ export function AffiliatePage() {
     ? ['Créez votre compte Weechat gratuit, avec Google ou par e-mail. Vous en avez déjà un ? Connectez-vous.', 'Dans votre tableau de bord, ouvrez « Espace affilié » et envoyez votre dossier : vos réseaux, votre communauté, vos coordonnées de retrait.', 'Après validation, votre lien personnel et votre code promo apparaissent dans votre Espace affilié.', 'Partagez sur WhatsApp, Facebook, LinkedIn ou Telegram. À chaque premier pack acheté, votre gain s’ajoute à votre solde.']
     : ['Create your free Weechat account, with Google or by email. Already have one? Sign in.', 'In your dashboard, open “Affiliate space” and send your application: your networks, your community, your withdrawal details.', 'Once approved, your personal link and promo code appear in your Affiliate space.', 'Share on WhatsApp, Facebook, LinkedIn or Telegram. Each first pack bought adds your earnings to your balance.'];
   // The visitor came for the programme: after sign-up or sign-in they land in their affiliate space.
-  const remember = () => { try { sessionStorage.setItem(AFTER_AUTH_KEY, PRIVATE_AFFILIATE_PATH); } catch { /* private browsing: they land on the dashboard */ } };
+  const remember = () => rememberAffiliateIntent();
   const actions = userId ? <Button size="lg" asChild><Link to="/tableau-de-bord/affiliation">{fr ? 'Ouvrir mon espace affilié' : 'Open my affiliate space'}</Link></Button>
     : <><Button size="lg" asChild><Link to="/inscription" onClick={remember}>{fr ? 'Devenir affilié' : 'Become an affiliate'}</Link></Button><Button size="lg" variant="outline" asChild><Link to="/connexion" onClick={remember}>{fr ? 'J’ai déjà un compte' : 'I already have an account'}</Link></Button></>;
 
