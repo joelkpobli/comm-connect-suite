@@ -1,4 +1,5 @@
 import { template as affiliateInvitation } from './affiliate-invitation'
+import { cameraRecovery1h, cameraRecovery24h, cameraRecovery72h } from './camera-recovery'
 import { template as paymentReceipt } from './payment-receipt'
 import { template as lowBalance } from './low-balance'
 import { template as welcome } from './welcome'
@@ -33,6 +34,9 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'low-balance': lowBalance,
   'welcome': welcome,
   'affiliate-invitation': affiliateInvitation,
+  'camera-recovery-1h': cameraRecovery1h,
+  'camera-recovery-24h': cameraRecovery24h,
+  'camera-recovery-72h': cameraRecovery72h,
   'confirmation-help': confirmationHelp,
   'swap-live': swapLive,
   'live-streaming': liveStreaming,

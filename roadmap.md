@@ -214,6 +214,13 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Version améliorée validée par le propriétaire et intégrée au lecteur partagé (Recharge, tableau de bord et téléchargement) ; mise en ligne publique à la publication.
 - [x] Nouvelle source lue dans l’aperçu à 375 et 1280 px : 3840 × 2160, durée complète 214,97 s, chargement au clic et aucun débordement.
 
+## Relances caméra (24 décembre)
+- [x] Trois modèles marketing FR/EN (1 h / 24 h / 72 h), enregistrés pour aperçu ; avantages séparés et liens de démonstrations, Telegram, chaîne WhatsApp et assistance.
+- [x] Relances interdites dans le service d’e-mails de l’application ; aucun déclencheur, aucune campagne ni envoi activés.
+- [x] Joel’s Resend lié ; mail.weechat.online vérifié pour l’envoi par lecture réelle via les identifiants de l’application, sans e-mail envoyé ni contacts transférés.
+- [x] Trois aperçus protégés prêts ; six rendus FR/EN vérifiés à 375 et 1280 px ; 18 tests passent et revue indépendante sans défaut majeur.
+- [ ] Activer la séquence et le rattrapage : attend vidéo d’appel WhatsApp validée, consentements et désinscription, contrôle avant chaque envoi (achat réalisé, doublons et dernier rappel), puis accord du propriétaire.
+
 ## Solde Vidu avant appel (24 décembre)
 - [x] Contrôle en lecture seule avant ouverture ; comptes sous 120 crédits ignorés, solde inconnu bloquant, appel en cours inchangé.
 - [x] 35 tests ciblés passés après correction du format officiel Token ; soldes réels 3 / 1 000 / 1 000, API 2 sélectionnée avec le contrôle réel sans ouverture d’appel payant. Suite complète précédente : 468 tests passés.
