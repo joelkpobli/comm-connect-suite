@@ -65,7 +65,7 @@ def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, au
                         log(f"Son indisponible sur {name} : {exc}")
             except Exception as exc:
                 log(f"Son indisponible : {exc}")
-        log("Diffusion en cours" + (" dans « Weechat Camera »." if vcam else " (aperçu seulement).")
+        log("Diffusion en cours" + (f" dans « {vcam.device} »." if vcam else " (aperçu seulement).")
             + (" Son actif." if players else ""))
         delay, start, n = 1.0 / fps, time.perf_counter(), 0
         while not stop_event.is_set():

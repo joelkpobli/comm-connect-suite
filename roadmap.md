@@ -249,3 +249,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - Étude coût/conservation (24 décembre) : génération Vidu non retenue ; masque salon préparé gratuitement et retenu, cuisine rejetée. Aucun modèle ni génération ajoutés au logiciel.
 - [x] Transformation vidéo : choix du décor (photo ou vidéo) sur le site et le logiciel ; essai réel Vidu de 4 s validé (lèvres, décor, son d’origine).
 - [ ] Transformation vidéo : parcours complet depuis un compte connecté et depuis le logiciel Windows à tester après publication.
+
+## Caméra portrait dédiée (24 décembre)
+- [x] Ajouter le second appareil 9:16, conserver l’identité de la caméra habituelle et sélectionner la sortie suivant le format ; nom adapté affiché dans Swap Live et Diffusion en boucle.
+- [x] Formats et refus horizontal exécutés en C++, patch appliqué à la source officielle, sélection de caméra testée, 33 tests cadrage/son/décor et fenêtre Tk simulée validés ; aucun appel payant.
+- [ ] Compilation/livraison Windows puis essai WhatsApp Web PC → téléphone : attend GitHub et le PC du propriétaire. Reconnaissance WhatsApp Bureau et plein écran distant non garantis.

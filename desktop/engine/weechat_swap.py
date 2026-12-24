@@ -89,6 +89,16 @@ def open_camera(choice, log):
 
 def open_vcam(width, height, log):
     import pyvirtualcam
+    if height > width:
+        # Never send vertical frames to another device if the dedicated slot is absent.
+        try:
+            cam = pyvirtualcam.Camera(width=width, height=height, fps=20,
+                                      backend="unitycapture", device="Weechat Camera Portrait")
+            log(f"Caméra virtuelle active : {cam.device} — choisissez-la dans votre application d’appel.")
+            return cam
+        except Exception:
+            log("Weechat Camera Portrait indisponible : mettez Weechat à jour, puis fermez et rouvrez votre navigateur.")
+            return None
     for backend in ("unitycapture", "obs", None):
         try:
             cam = pyvirtualcam.Camera(width=width, height=height, fps=20, backend=backend, **({"device": "Weechat Camera"} if backend == "unitycapture" else {})) if backend \

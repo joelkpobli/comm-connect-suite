@@ -11,6 +11,7 @@
 - Imported voice samples are validated locally and uploaded directly to the provider by weechat_account; the server returns only the caller's ready voice ID, and unavailable custom voice stops the call rather than silently substituting another voice.
 - Keep the Swap Live settings scrollable and the start/stop button outside the scroll area, so added voice settings cannot hide the call control on short screens.
 - Portrait and landscape sizes come from weechat_cloud.output_size for both preview and sender; build_camera pins and compiles Unity Capture with advertised vertical formats, so do not ship portrait Python with the old landscape-only DLL. A recipient application's cropping still requires real Windows testing.
+- Portrait uses Unity slot 1 (Weechat Camera Portrait), fixed 9:16 caps, no fallback; preserve slot 0 and upstream GUID/memory mapping for pyvirtualcam name resolution.
 - Studio Diffusion keeps its start button, free sound-preview button, balance and sound selector pinned to the bottom of the tab, so added settings cannot hide them in a small window.
 - The big preview shows only the chosen avatar; the real webcam has its own frame (cam_box) fed by the local capture before a call and, during a call, by the live window's private monitor frames (0x01-prefixed, weechat_vidu on_local). new_session stops the local capture first because the live link needs the webcam; monitor frames never reach Weechat Camera, never start billing and never keep a call alive.
 

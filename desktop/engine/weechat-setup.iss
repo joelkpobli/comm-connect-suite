@@ -33,7 +33,8 @@ Name: "{group}\Weechat Swap Live"; Filename: "{app}\Weechat.exe"
 Name: "{autodesktop}\Weechat Swap Live"; Filename: "{app}\Weechat.exe"
 
 [Run]
-; Register the virtual camera under the brand name shown in WhatsApp, Facebook, TikTok, Zoom, Meet.
+; One DLL registers two independent slots: Weechat Camera and Weechat Camera Portrait.
+; Portrait negotiation and actual recipient framing require Windows call testing.
 Filename: "{sys}\regsvr32.exe"; Parameters: "/s ""/i:UnityCaptureName=Weechat Camera"" ""{app}\vcam\UnityCaptureFilter64.dll"""; Flags: runhidden waituntilterminated; Check: IsWin64
 Filename: "{syswow64}\regsvr32.exe"; Parameters: "/s ""/i:UnityCaptureName=Weechat Camera"" ""{app}\vcam\UnityCaptureFilter32.dll"""; Flags: runhidden waituntilterminated
 Filename: "{app}\Weechat.exe"; Description: "Lancer Weechat Swap Live"; Flags: nowait postinstall

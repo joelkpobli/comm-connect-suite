@@ -379,7 +379,7 @@ class App:
             wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
         self.mode_hint = lbl(live, "", fg=MUTED, wraplength=285, justify="left")
         self.mode_hint.pack(anchor="w", padx=10, pady=(10, 0))
-        self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez « Weechat Camera » dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
+        self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez la caméra indiquée sous l’aperçu dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
         self.live_intro.pack(anchor="w", padx=10, pady=(12, 8))
         btn(live, "1. Choisir la photo de l'avatar", self.pick).pack(fill="x", padx=10, pady=4)
         self.face_lbl = lbl(live, "Aucune photo choisie", fg=MUTED, wraplength=285, justify="left")
@@ -473,7 +473,7 @@ class App:
             "sortie par défaut, jamais CABLE Input.\n\n"
             "3. Ci-dessous, choisissez « Je parle », « L’autre entend » et une voix féminine, masculine ou importée "
             "avec autorisation. Choisissez aussi votre avatar et son décor, puis démarrez le Swap Live.\n\n"
-            "4. Dans l’application d’appel sur ce PC : caméra = Weechat Camera ; micro = CABLE Output "
+            "4. Dans l’application d’appel sur ce PC : caméra = Weechat Camera Portrait en portrait, Weechat Camera en paysage ; micro = CABLE Output "
             "(VB-Audio Virtual Cable), pas votre vrai micro ; haut-parleurs = le même casque que dans Windows.\n\n"
             "5. Weechat envoie automatiquement la voix traduite dans CABLE Input. Aucun choix de sortie n’est "
             "nécessaire ici. Faites un appel court avec une personne consentante pour vérifier image et traduction.\n\n"
@@ -885,6 +885,7 @@ class App:
             self.fullscreen_btn.pack(side="right", padx=(0, 8))
             self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
         self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page in ("replay", "direct") else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
+        self.update_camera_hint()
         for frame in (self.live_tab, self.studio_tab, self.transform_tab, self.stream_tab):
             frame.pack_forget()
         frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.stream_tab if page in ("replay", "direct") else self.transform_tab
@@ -1182,8 +1183,18 @@ class App:
             self.live_format.current(1 if self.live_orientation == "portrait" else 0)
             return
         self.live_orientation = "portrait" if self.live_format.current() == 1 else "landscape"
+        self.update_camera_hint()
         self.resize_preview()
         self.refresh()
+
+    def update_camera_hint(self):
+        if self.page not in ("visual", "voice", "studio"):
+            return
+        portrait = self.live_orientation == "portrait" if self.page != "studio" else self.video_format.current() == 1
+        name = "Weechat Camera Portrait" if portrait else "Weechat Camera"
+        self.camera_hint.config(text=f"Dans votre application d’appel, choisissez « {name} »"
+                                + (" et le micro « CABLE Output »." if self.page == "studio" else ". Votre vraie caméra reste privée : seul l’avatar est envoyé.")
+                                + (" Format vertical ; le plein écran sur le téléphone reste à vérifier dans votre application d’appel." if portrait else ""))
 
     def apply_use(self, kind):
         control = getattr(self, kind + "_use")
@@ -1287,6 +1298,7 @@ class App:
             for control, selected in zip((self.video_format, self.video_fit, self.video_size), self.video_settings):
                 control.current(selected)
             return
+        self.update_camera_hint()
         self.preview_video = None
         if self.page == "studio" and self.video:
             cap = cv2.VideoCapture(self.video)

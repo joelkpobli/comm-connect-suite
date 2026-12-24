@@ -26,6 +26,7 @@ jobs:
       - name: Caméra virtuelle (les modèles IA sont téléchargés une seule fois au premier lancement)
         run: |
           python tests/test_camera_build.py
+          python tests/test_camera_output.py
           python tests/test_framing.py
           python build_camera.py
       - name: Numéro de version

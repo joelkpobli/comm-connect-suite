@@ -109,6 +109,7 @@ class WorkspaceTests(unittest.TestCase):
                     app.live_format.event_generate('<<ComboboxSelected>>')
                     root.update()
                     self.assertEqual(app.live_orientation, 'portrait')
+                    self.assertIn('Weechat Camera Portrait', app.camera_hint.cget('text'))
                     self.assertGreater(app.preview_screen.winfo_height(), app.preview_screen.winfo_width())
                     app.scene_btn.invoke()
                     app.refresh(); root.update()
@@ -125,6 +126,7 @@ class WorkspaceTests(unittest.TestCase):
                     provider.assert_not_called()
                     app.live_format.current(0)
                     app.change_live_format()
+                    self.assertNotIn('Camera Portrait', app.camera_hint.cget('text'))
                     for kind in ('live', 'video', 'stream'):
                         control = getattr(app, kind + '_use')
                         control.current(1)
