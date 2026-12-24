@@ -8,6 +8,7 @@ import { TELEGRAM_CHANNEL_URL, WHATSAPP_CHANNEL_URL, whatsappLink } from '@/lib/
 import preview from '@/assets/demos/weechat-apercu.mp4.asset.json';
 import previewPoster from '@/assets/demos/weechat-apercu.jpg.asset.json';
 import guidePoster from '@/assets/demos/weechat-guide.jpg.asset.json';
+import guide from '@/assets/demos/weechat-guide-clean.mp4.asset.json';
 
 export function CameraDemos({ fr, compact = false }: { fr: boolean; compact?: boolean }) {
   if (compact) return <section className="grid min-w-0 gap-4 rounded-xl border border-primary/30 bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -24,7 +25,7 @@ function DemoPlayer({ fr }: { fr: boolean }) {
     <Tabs defaultValue="result" onValueChange={() => setFailed(false)}>
       <TabsList aria-label={fr ? 'Choisir une démonstration' : 'Choose a demonstration'} className="h-auto w-full gap-1"><TabsTrigger value="result" className="min-h-11 flex-1 whitespace-normal text-center">{fr ? '1. Le résultat · 45 s' : '1. The result · 45 s'}</TabsTrigger><TabsTrigger value="guide" className="min-h-11 flex-1 whitespace-normal text-center">{fr ? '2. Dans le logiciel' : '2. Inside the software'}</TabsTrigger></TabsList>
       <TabsContent value="result"><video controls playsInline preload="none" poster={previewPoster.url} src={preview.url} aria-label={fr ? 'Swap Live en action' : 'Swap Live in action'} onError={() => setFailed(true)} className="aspect-video w-full rounded-lg bg-background object-contain" /><p className="mt-3 text-sm text-muted-foreground">{fr ? 'Un aperçu court de l’avatar qui suit les mouvements.' : 'A short preview of the avatar following movements.'}</p></TabsContent>
-      <TabsContent value="guide"><video controls playsInline preload="none" poster={guidePoster.url} aria-label={fr ? 'Choisir un avatar et découvrir Swap Live' : 'Choose an avatar and discover Swap Live'} onError={() => setFailed(true)} className="aspect-video w-full rounded-lg bg-background object-contain" /><p className="mt-3 text-sm text-muted-foreground">{fr ? 'Choix de l’avatar, explication du décor puis résultat en direct. Voix originale en français.' : 'Avatar selection, setting explanation and live result. Original French narration.'}</p></TabsContent>
+      <TabsContent value="guide"><video controls playsInline preload="none" poster={guidePoster.url} src={guide.url} aria-label={fr ? 'Choisir un avatar et découvrir Swap Live' : 'Choose an avatar and discover Swap Live'} onError={() => setFailed(true)} className="aspect-video w-full rounded-lg bg-background object-contain" /><p className="mt-3 text-sm text-muted-foreground">{fr ? 'Choix de l’avatar, explication du décor puis résultat en direct · 1 min 20. Voix originale en français.' : 'Avatar selection, setting explanation and live result · 1 min 20. Original French narration.'}</p></TabsContent>
     </Tabs>
     {failed && <p role="alert" className="text-sm text-destructive">{fr ? 'La vidéo ne peut pas être lue ici. Retrouvez les démonstrations sur nos chaînes ci-dessous.' : 'This video cannot play here. Watch the demonstrations on our channels below.'}</p>}
     <p className="text-sm text-muted-foreground">{fr ? 'La démonstration d’un véritable appel WhatsApp sera ajoutée après son enregistrement.' : 'An actual WhatsApp call demonstration will be added after it is recorded.'}</p>
