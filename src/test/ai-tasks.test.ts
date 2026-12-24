@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_SECONDS } from '@/lib/weechat/ai-pricing';
 import { getAdapter, AdapterUnavailable } from '@/lib/weechat/ai-adapters.server';
 import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
@@ -8,5 +8,54 @@ describe('video transformation', () => {
   it('accepts the chosen maximum of 15 seconds for 75 points', () => { expect(CHARACTER_SWAP_MAX_SECONDS).toBe(15); expect(aiTaskCost('character_swap', 15)).toBe(75); });
   it('rejects a video over 15 s', () => expect(() => aiTaskCost('character_swap', 16)).toThrow());
   it('refund reference differs from debit', () => expect(aiTaskReference('character_swap', 'u', 't', true)).not.toBe(aiTaskReference('character_swap', 'u', 't')));
-  it('fails closed without provider', () => { const t = process.env['REPLICATE_API_TOKEN']; delete process.env['REPLICATE_API_TOKEN']; expect(() => getAdapter('character_swap')).toThrow(AdapterUnavailable); if (t) process.env['REPLICATE_API_TOKEN'] = t; });
+  it('fails closed without provider', () => {
+    for (const n of ['VIDU_API_KEY', 'VIDU_API_KEY_2', 'VIDU_API_KEY_3', 'REPLICATE_API_TOKEN']) vi.stubEnv(n, '');
+    expect(() => getAdapter('character_swap')).toThrow(AdapterUnavailable);
+    expect(() => getAdapter('character_swap', 'replicate')).toThrow(AdapterUnavailable);
+  });
+});
+
+describe('video transformation on Vidu', () => {
+  const rpc = vi.fn(async () => ({ error: null }));
+  let provider: Record<string, unknown> = {};
+  let balances: number[] = [];
+  const sent: { url: string; auth: string }[] = [];
+  beforeEach(() => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-signing');
+    vi.stubEnv('VIDU_API_KEY', 'k1'); vi.stubEnv('VIDU_API_KEY_2', 'k2'); vi.stubEnv('VIDU_API_KEY_3', '');
+    rpc.mockClear(); sent.length = 0; balances = [3, 900]; provider = { state: 'processing' };
+    vi.doMock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { rpc } }));
+    vi.doMock('@/lib/weechat/provider-usage.server', () => ({ isModulePaused: async () => false, recordProviderEvent: async () => {} }));
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+      const auth = (init.headers as Record<string, string> | undefined)?.['Authorization'] ?? '';
+      sent.push({ url, auth });
+      if (url.endsWith('/ent/v2/credits')) return Response.json({ remains: [{ type: 'metered', credit_remain: balances[auth.endsWith('k1') ? 0 : 1] }] });
+      if (url.endsWith('/tools/v2/files/uploads')) return Response.json({ id: '7', put_url: 'https://storage.test/put' });
+      if (url === 'https://storage.test/put') return new Response(null, { headers: { etag: '"abc"' } });
+      if (url.endsWith('/finish')) return Response.json({ uri: 'ssupload:?id=7' });
+      if (url.endsWith('/ent/s_editing/offline')) return Response.json({ task_id: '42', state: 'created' });
+      return Response.json(provider);
+    }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules(); });
+
+  it('uses the first account able to pay the whole clip and reads the result from it', async () => {
+    const { getAdapter } = await import('@/lib/weechat/ai-adapters.server');
+    const a = getAdapter('character_swap');
+    const job = await a.submitCharacterSwap({ video: new Uint8Array([1]), characterImage: 'data:image/png;base64,AA==', seconds: 10 });
+    expect(job.providerJobId).toBe('vidu:2:42');
+    provider = { state: 'success', creations: [{ url: 'https://video.test/out.mp4' }] };
+    expect(await a.status(job.providerJobId)).toEqual({ state: 'completed', resultUrls: ['https://video.test/out.mp4'] });
+    expect(sent.at(-1)?.auth).toBe('k2');
+  });
+  it('gives the points back when the provider cannot finish the video', async () => {
+    const tasks = await import('@/lib/weechat/ai-tasks.server');
+    const started = await tasks.run('character_swap', 'u', 4, (a) => a.submitCharacterSwap({ video: new Uint8Array([1]), characterImage: 'data:image/png;base64,AA==', seconds: 4 }));
+    if (!started.ok) throw new Error(started.error);
+    expect(await tasks.taskStatus('u', 'character_swap', started.providerJobId)).toEqual({ state: 'processing' });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    provider = { state: 'failed', err_code: 'AuditSubmitIllegal' };
+    expect(await tasks.taskStatus('u', 'character_swap', started.providerJobId)).toMatchObject({ state: 'failed', refunded: true });
+    expect(rpc).toHaveBeenLastCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 20, p_kind: 'refund', p_reference: `ai:refund:character_swap:u:${started.taskId}` }));
+  });
 });

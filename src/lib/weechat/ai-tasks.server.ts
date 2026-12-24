@@ -18,7 +18,14 @@ export async function readJobTicket(kind: string, userId: string, ticket: string
   return sig === await sign(kind, userId, jobId) ? jobId : null;
 }
 
-export async function run(kind: AiTaskKind, userId: string, units: number, submit: (a: import('./ai-adapters.server').AsyncAiAdapter) => Promise<{ providerJobId: string } | undefined> | undefined): Promise<AiTaskResult> {
+// One wording for the charge and its refund: the ledger refuses a reference replayed with another reason.
+async function postOperation(kind: AiTaskKind, userId: string, taskId: string, amount: number, refund = false) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const label = 'Transformation totale';
+  return supabaseAdmin.rpc('post_credit_operation', { p_user_id: userId, p_amount: amount, p_kind: refund ? 'refund' : 'usage', p_reason: refund ? `Remboursement — ${label}` : label, p_reference: aiTaskReference(kind, userId, taskId, refund) });
+}
+
+export async function run(kind: AiTaskKind, userId: string, units: number, submit: (a: import('./ai-adapters.server').AsyncAiAdapter) => Promise<{ providerJobId: string }>): Promise<AiTaskResult> {
   const { getAdapter, AdapterUnavailable } = await import('./ai-adapters.server');
   const usage = await import('./provider-usage.server');
   if (await usage.isModulePaused('ai_generation')) return { ok: false, error: 'maintenance' };
@@ -26,24 +33,17 @@ export async function run(kind: AiTaskKind, userId: string, units: number, submi
   try { adapter = getAdapter(kind); } catch (e) { if (e instanceof AdapterUnavailable) return { ok: false, error: 'provider_not_configured' }; throw e; }
   const cost = aiTaskCost(kind, units);
   const taskId = crypto.randomUUID();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const label = 'Transformation totale';
-  const postOperation = (amount: number, refund = false) => {
-    const common = { p_user_id: userId, p_kind: refund ? 'refund' : 'usage', p_reason: refund ? `Remboursement — ${label}` : label, p_reference: aiTaskReference(kind, userId, taskId, refund) };
-    return supabaseAdmin.rpc('post_credit_operation', { ...common, p_amount: amount });
-  };
-  const debit = await postOperation(-cost);
+  const debit = await postOperation(kind, userId, taskId, -cost);
   if (debit.error) return { ok: false, error: /insufficient/i.test(debit.error.message) ? 'insufficient' : 'failed' };
   try {
     const job = await submit(adapter);
-    if (!job) throw new Error('unsupported');
     await usage.recordProviderEvent(adapter.name, kind, 'ok', 'ai_generation');
-    return { ok: true, taskId, providerJobId: await makeJobTicket(kind, userId, job.providerJobId), cost };
+    return { ok: true, taskId, providerJobId: await makeJobTicket(kind, userId, `${job.providerJobId}~${taskId}~${cost}`), cost };
   } catch (e) {
     const billing = e instanceof Error && e.message === 'provider_billing';
     console.error(`ai task ${kind} submit failed`, e instanceof Error ? e.message : e);
     await usage.recordProviderEvent(adapter.name, kind, billing ? 'billing' : 'failed', 'ai_generation', e instanceof Error ? e.message : String(e));
-    await postOperation(cost, true);
+    await postOperation(kind, userId, taskId, cost, true);
     return { ok: false, error: billing ? 'provider_billing' : 'provider_failed' };
   }
 }
@@ -58,17 +58,25 @@ export async function startCharacterSwap(userId: string, raw: Uint8Array, charac
   if (!dur || dur <= 0) return { ok: false, error: 'video_unreadable' };
   const seconds = Math.ceil(dur);
   if (seconds > CHARACTER_SWAP_MAX_SECONDS) return { ok: false, error: 'video_too_long' };
-  return run('character_swap', userId, seconds, async (a) => {
-    if (!a.uploadVideo || !a.submitCharacterSwap) return undefined;
-    const videoUrl = await a.uploadVideo(raw);
-    return a.submitCharacterSwap({ videoUrl, characterImage });
-  });
+  return run('character_swap', userId, seconds, (a) => a.submitCharacterSwap({ video: raw, characterImage, seconds }));
 }
 
+/** Status of one of the caller's jobs. A job the provider could not finish gives its points back, once. */
 export async function taskStatus(userId: string, kind: AiTaskKind, ticket: string) {
-  const jobId = await readJobTicket(kind, userId, ticket);
-  if (!jobId) return { state: 'failed' as const, error: 'not_found' };
-  const { getAdapter, AdapterUnavailable } = await import('./ai-adapters.server');
-  try { return await getAdapter(kind).status(jobId); }
+  const payload = await readJobTicket(kind, userId, ticket);
+  if (!payload) return { state: 'failed' as const, error: 'not_found' };
+  const [jobId = '', taskId, cost] = payload.split('~');
+  const { getAdapter, jobProvider, AdapterUnavailable } = await import('./ai-adapters.server');
+  let adapter;
+  try { adapter = getAdapter(kind, jobProvider(jobId)); }
   catch (e) { if (e instanceof AdapterUnavailable) return { state: 'failed' as const, error: 'provider_not_configured' }; throw e; }
+  const status = await adapter.status(jobId);
+  if (status.state !== 'failed') return status;
+  // Tickets issued before this rule carry no charge to give back.
+  if (!taskId || !(Number(cost) > 0)) return { ...status, refunded: false };
+  const refund = await postOperation(kind, userId, taskId, Number(cost), true);
+  if (refund.error) console.error('ai task refund failed', refund.error.message);
+  const usage = await import('./provider-usage.server');
+  await usage.recordProviderEvent(adapter.name, kind, 'failed', 'ai_generation', status.reason);
+  return { ...status, refunded: !refund.error };
 }

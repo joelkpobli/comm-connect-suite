@@ -54,7 +54,10 @@ export function SwapPhotoPage() {
         await new Promise((s) => setTimeout(s, i < 5 ? 2000 : 5000));
         const s = await status({ data: { kind: 'character_swap', providerJobId: r.providerJobId } });
         if (s.state === 'completed') { setResults(('resultUrls' in s && s.resultUrls) || []); return; }
-        if (s.state === 'failed') { setError(fr ? 'Le fournisseur n’a pas terminé la création. Contactez le support avant de réessayer.' : 'The provider could not complete the creation. Contact support before retrying.'); return; }
+        if (s.state === 'failed') {
+          qc.invalidateQueries({ queryKey: creditsQuery.queryKey });
+          setError('refunded' in s && s.refunded ? errors['provider_failed'] ?? '' : fr ? 'Le fournisseur n’a pas terminé la création. Contactez le support avant de réessayer.' : 'The provider could not complete the creation. Contact support before retrying.'); return;
+        }
       }
       setError(errors['timeout'] ?? 'Timeout');
     } catch { setError(errors['failed'] ?? 'Erreur / Error'); } finally { setBusy(false); }
@@ -84,7 +87,7 @@ export function SwapPhotoPage() {
         <Picker label={fr ? '2. Photo du nouveau personnage (en pied, de face)' : '2. New character photo (full body, facing camera)'} value={face} onChange={setFace} />
       </div>
       <p className="text-xs text-muted-foreground">{fr ? 'Conseil : une seule personne bien visible dans la vidéo et sur la photo. Le traitement prend plusieurs minutes.' : 'Tip: one clearly visible person in both the video and the photo. Processing takes several minutes.'}</p>
-      <p className="text-xs text-muted-foreground">{fr ? 'Utilisez uniquement des visages dont vous avez l’accord. Vos fichiers ne sont pas enregistrés par Weechat ; téléchargez le résultat, il expire au bout d’une heure.' : 'Only use faces you have consent for. Weechat does not store your files; download the result, it expires after one hour.'}</p>
+      <p className="text-xs text-muted-foreground">{fr ? 'Utilisez uniquement des visages dont vous avez l’accord. Vos fichiers ne sont pas enregistrés par Weechat ; téléchargez le résultat dès qu’il est prêt, son lien est temporaire.' : 'Only use faces you have consent for. Weechat does not store your files; download the result as soon as it is ready, its link is temporary.'}</p>
       <Button disabled={!available || busy || !video || !face} onClick={() => { if (video && face) void go({ video: video.data, characterImage: face }); }}>
         {busy ? <><Loader2 className="animate-spin" />{fr ? 'Création en cours…' : 'Creating…'}</> : <>{fr ? 'Transformer' : 'Transform'} · {cost} points</>}</Button>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

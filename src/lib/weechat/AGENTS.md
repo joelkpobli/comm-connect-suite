@@ -6,3 +6,4 @@
 - Affiliate withdrawal details are checked by parsePayout in affiliate (one definition for the form, the server validator and the summary the founder pays from) and stored in affiliates.payout_details; applyAffiliate never reopens an approved file, so the payment destination cannot be changed by the member after approval.
 
 - Swap Live checks provider credits before opening each account in order (VIDU_API_KEY, _2, _3), skips accounts below MIN_LIVE_CREDITS and fails closed on unreadable balances; each call keeps its vidu_lives.account for state and settlement, so startup selection never migrates a running call.
+- Character transformation uses CHARACTER_SWAP_PROVIDER (ai-adapters; Vidu, Replicate as manual fallback); job ids name provider and account so running jobs survive a switch, and a failed job refunds once from the signed ticket. Change a resolution only after checking that provider's per-second cost against the points price.

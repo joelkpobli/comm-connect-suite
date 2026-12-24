@@ -39,7 +39,7 @@
 - Keep feature-status as the browser-safe source of current capability boundaries; the standalone Python engine remains unlinked to accounts and billing until a validated desktop entitlement protocol exists, so UI must not imply metered access.
 - Mobile Money checkout uses SebPay hosted sessions (sebpay.server): browser sends only a catalogue id, fulfillment re-reads the session from SebPay, checks owner/item/amount/XOF and credits with reference sebpay:<session id>; the webhook is HMAC-verified and the camera licence stays server-written app_metadata so it cannot be self-granted.
 - Keep translation bonus minutes structured on pricing plans and derive checkout audio seconds from them; fulfillment must use the existing audio ledger and pack validity so advertised bonuses are actually delivered.
-- The only async AI task is the character transformation (ai-tasks.functions, price in ai-pricing): post_credit_operation debits points and refunds on submission failure. There is no AI-token wallet, pack or bonus any more; the legacy token tables stay in the database untouched as history. Provider-neutral adapters fail closed before debit.
+- The only async AI task is the character transformation (ai-tasks.functions, price in ai-pricing): post_credit_operation debits points and refunds on failure. There is no AI-token wallet, pack or bonus any more; the legacy token tables stay in the database untouched as history. Provider-neutral adapters fail closed before debit.
 - Landing/design work follows the UI/UX Pro Max guide stored in docs/design/ui-ux-pro-max; keeps design decisions consistent.
 - Founder space (/fondateur) uses founder.functions where every handler checks has_role admin via the caller's session before loading the admin client; maintenance_modules is publicly readable and gates AI tasks server-side, and provider_usage_events auto-pauses a module after repeated provider billing refusals so users are refunded, never stuck.
 - Appearance library (avatars + backgrounds) lives in src/lib/weechat/appearance-library with real-photo JSON catalogues (CDN pointers + licence metadata); it is free, prefs persist in localStorage and personal imports stay originals in IndexedDB on the device, never uploaded.
@@ -61,5 +61,4 @@
 
 - Imported voices are owner-scoped in user_voices via desktop-voice-clone; audio uploads go directly to the provider, and a database lease serializes imports/deletions so the shared provider quota cannot evict the wrong voice concurrently.
 - Gate async AI creation in both the Studio and getAdapter through ai-availability; unverified commercial models must fail before wallet debit.
-- Character transformation resolution is the single CHARACTER_SWAP_RESOLUTION constant in ai-adapters: the provider bills per output second by resolution, so change it only together with the per-second points price.
 - Card price change = new Whop plan in whop-variants (the plan sets the charge).

@@ -571,7 +571,7 @@ class App:
         self.transform_video_lbl.pack(anchor="w", padx=10)
         self.transform_cost = lbl(transform_settings, "Coût : choisissez votre vidéo", fg=WARN, wraplength=285)
         self.transform_cost.pack(anchor="w", padx=10, pady=8)
-        lbl(transform_settings, "Qualité : 480p · traitement en ligne. Aucun rendu réel n'a encore été validé sur ce PC.", fg=MUTED, wraplength=285, justify="left").pack(anchor="w", padx=10, pady=4)
+        lbl(transform_settings, "Qualité : 720p · traitement en ligne. Aucun rendu réel n'a encore été validé sur ce PC.", fg=MUTED, wraplength=285, justify="left").pack(anchor="w", padx=10, pady=4)
         self.transform_btn = btn(tr, "Lancer la transformation", self.toggle_transform, bg=OK)
         self.transform_btn.pack(side="bottom", fill="x", padx=10, pady=10, before=transform_settings.master)
 
@@ -1916,7 +1916,8 @@ class App:
                         self.log(f"Terminé : {dest} — prêt dans « Studio Diffusion ».")
                         return
                     if state == "failed":
-                        self.log("La génération a échoué. Réessayez avec une autre vidéo.")
+                        refunded = " Vos points ont été remboursés." if st.get("refunded") else ""
+                        self.log("La génération a échoué." + refunded + " Réessayez avec une autre vidéo.")
                         return
                     self.log("Génération en cours…")
                 self.log("Suivi arrêté. La génération continue côté serveur.")

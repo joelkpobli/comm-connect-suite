@@ -16,7 +16,7 @@
 - [x] Modèles e-mails d’authentification (6 créés et rendus ; activation à la publication)
 - [ ] Finitions packs
 - [x] Transformation totale : plafond 15 s et 5 points/s, packs inchangés, tests automatisés validés
-- [ ] Essai réel Transformation totale : session connectée non disponible pour les tests, Studio encore désactivé
+- [ ] Essai réel Transformation totale depuis un compte connecté, après publication (site et logiciel Windows).
 - [x] Selected security fixes: prepaid translation enforced, self-granted audio/tokens blocked, payment-token logging removed (57 regression tests passed)
 - [ ] Leaked-password protection: requires enabling the setting in the external Supabase dashboard (Pro plan or above)
 - [x] Selected monitoring findings: Whop request corrected to plan_id/mode=payment; historical PayDunya issue stale against current disabled UI and fail-closed server gate; no settled payments or credentials changed.
@@ -63,7 +63,8 @@
 - [ ] Validation sur le PC : import de sa voix et sous-titres du vrai son WhatsApp ; bloqueur = accès Windows physique, publication et nouvel installateur.
 - [x] Studio IA : clé Replicate reconnue, schémas des modèles vérifiés sans dépense ; création d’images ouverte, autres créations bloquées avant débit faute de licence commerciale vérifiée.
 - [x] Transformation vidéo ouverte (site et logiciel Windows) : licence Apache 2.0 de Wan 2.2 vérifiée, qualité 480p car le 720p coûte 0,05 $/s, soit autant que 5 points/s ; choix qualité/prix demandé à l'utilisateur.
-- [ ] Transformation vidéo : aucun traitement réel lancé ; à valider avec une vraie vidéo depuis un compte connecté.
+- [x] Transformation vidéo passée sur Vidu (24 décembre 2026) : 720p, 5 points/s inchangés, remboursement si la création échoue ; deux essais réels chez Vidu (MP4 4 s et MOV 2 s), son conservé.
+- [ ] Transformation vidéo : points non rendus si l'utilisateur quitte la page avant qu'une création échoue.
 - [ ] Studio IA : création réelle avec compte connecté et crédits fournisseur ; bloqueurs = session externe inaccessible aux tests et aucun traitement payant lancé.
 - [ ] Swap Photo et photo parlante : obtenir la confirmation des licences commerciales avant ouverture.
 - [x] Cadrage (image entière / remplir le cadre) pour Swap Live et Diffusion en boucle, netteté 720p / 1080p pour la diffusion, conseil selon la forme de la vidéo ; 6 tests, fenêtre vérifiée à 1180×760 et 920×620.
