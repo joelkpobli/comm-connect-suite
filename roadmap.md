@@ -203,6 +203,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Retirer l’ancien extrait 45 s rejeté ; présenter le guide avec sa durée et ses trois étapes avant lecture.
 - [x] Remplacer le montage 80 s par la première vidéo complète 3 min 35, sans coupe ni compression, avec voix originale et présentation des étapes.
 - [x] Intégrer les démonstrations sur Recharge, tableau de bord et téléchargement ; distinguer licence, 60 jours réseaux et 72 h boucle.
-- [x] Lecture réelle vérifiée à 375 / 768 / 1280 px ; 35 tests achat et bonus réussis.
+- [x] Vidéo complète 3 min 35 lue réellement dans le navigateur à sa résolution originale (1906 × 1022) ; présentation sans débordement à 375 / 502 / 768 / 1280 px.
 - [ ] Vérification à l’écran de Recharge et du tableau de bord connecté : attend le compte du propriétaire ; aucun jeton de connexion disponible ici.
 - [ ] Deuxième vidéo (suite) : attend le vrai appel WhatsApp fourni par le propriétaire.
+- [ ] Véritable version 4K : attend un enregistrement source 4K ; la vidéo 1906 × 1022 est conservée intacte en attendant, sans agrandissement artificiel.
