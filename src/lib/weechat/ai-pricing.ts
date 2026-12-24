@@ -8,3 +8,5 @@ export function aiTaskCost(_kind: AiTaskKind, units: number): number {
   return units * AI_TASK_PRICES.characterSwapPerSecond;
 }
 export const aiTaskReference = (kind: AiTaskKind, userId: string, taskId: string, refund = false) => `ai:${refund ? 'refund:' : ''}${kind}:${userId}:${taskId}`;
+// Which scenery the transformed video keeps: the source video's, or the one behind the person in the photo.
+export type CharacterSwapScenery = 'video' | 'photo';

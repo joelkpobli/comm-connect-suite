@@ -1,5 +1,5 @@
 import { mp4DurationSeconds } from './mp4-duration';
-import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type AiTaskKind } from './ai-pricing';
+import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type AiTaskKind, type CharacterSwapScenery } from './ai-pricing';
 import type { AiTaskResult } from './ai-tasks.functions';
 
 // Job tickets bind a provider job id to its owner so one user cannot poll another user's results.
@@ -52,13 +52,13 @@ export async function run(kind: AiTaskKind, userId: string, units: number, submi
 export type CharacterSwapResult = AiTaskResult | { ok: false; error: 'video_too_long' | 'video_unreadable' };
 
 // Shared by the website and the Windows app: duration is measured here, never trusted from the caller.
-export async function startCharacterSwap(userId: string, raw: Uint8Array, characterImage: string): Promise<CharacterSwapResult> {
+export async function startCharacterSwap(userId: string, raw: Uint8Array, characterImage: string, scenery: CharacterSwapScenery = 'video'): Promise<CharacterSwapResult> {
   if (raw.byteLength > CHARACTER_SWAP_MAX_BYTES) return { ok: false, error: 'video_too_long' };
   const dur = mp4DurationSeconds(raw);
   if (!dur || dur <= 0) return { ok: false, error: 'video_unreadable' };
   const seconds = Math.ceil(dur);
   if (seconds > CHARACTER_SWAP_MAX_SECONDS) return { ok: false, error: 'video_too_long' };
-  return run('character_swap', userId, seconds, (a) => a.submitCharacterSwap({ video: raw, characterImage, seconds }));
+  return run('character_swap', userId, seconds, (a) => a.submitCharacterSwap({ video: raw, characterImage, seconds, scenery }));
 }
 
 /** Status of one of the caller's jobs. A job the provider could not finish gives its points back, once. */

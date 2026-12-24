@@ -19,7 +19,7 @@ describe('video transformation on Vidu', () => {
   const rpc = vi.fn(async () => ({ error: null }));
   let provider: Record<string, unknown> = {};
   let balances: number[] = [];
-  const sent: { url: string; auth: string }[] = [];
+  const sent: { url: string; auth: string; body: string }[] = [];
   beforeEach(() => {
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-signing');
     vi.stubEnv('VIDU_API_KEY', 'k1'); vi.stubEnv('VIDU_API_KEY_2', 'k2'); vi.stubEnv('VIDU_API_KEY_3', '');
@@ -28,7 +28,7 @@ describe('video transformation on Vidu', () => {
     vi.doMock('@/lib/weechat/provider-usage.server', () => ({ isModulePaused: async () => false, recordProviderEvent: async () => {} }));
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
       const auth = (init.headers as Record<string, string> | undefined)?.['Authorization'] ?? '';
-      sent.push({ url, auth });
+      sent.push({ url, auth, body: typeof init.body === 'string' ? init.body : '' });
       if (url.endsWith('/ent/v2/credits')) return Response.json({ remains: [{ type: 'metered', credit_remain: balances[auth.endsWith('k1') ? 0 : 1] }] });
       if (url.endsWith('/tools/v2/files/uploads')) return Response.json({ id: '7', put_url: 'https://storage.test/put' });
       if (url === 'https://storage.test/put') return new Response(null, { headers: { etag: '"abc"' } });
@@ -47,6 +47,17 @@ describe('video transformation on Vidu', () => {
     provider = { state: 'success', creations: [{ url: 'https://video.test/out.mp4' }] };
     expect(await a.status(job.providerJobId)).toEqual({ state: 'completed', resultUrls: ['https://video.test/out.mp4'] });
     expect(sent.at(-1)?.auth).toBe('k2');
+  });
+  it('keeps the video’s scenery unless the photo’s is chosen, and the lips either way', async () => {
+    const { getAdapter } = await import('@/lib/weechat/ai-adapters.server');
+    const prompts: string[] = [];
+    for (const scenery of [undefined, 'photo'] as const) {
+      await getAdapter('character_swap').submitCharacterSwap({ video: new Uint8Array([1]), characterImage: 'data:image/png;base64,AA==', seconds: 4, ...(scenery ? { scenery } : {}) });
+      prompts.push((JSON.parse(sent.at(-1)?.body ?? '{}') as { actions: { prompt: string }[] }).actions[0]?.prompt ?? '');
+    }
+    expect(prompts[0]).toContain('Keep the original background');
+    expect(prompts[1]).toContain('background with the scene behind the character');
+    for (const p of prompts) expect(p).toContain('lip movements');
   });
   it('gives the points back when the provider cannot finish the video', async () => {
     const tasks = await import('@/lib/weechat/ai-tasks.server');

@@ -378,7 +378,7 @@ def _ai(session, body, timeout=120):
         return {"ok": False, "error": "offline"}
 
 
-def start_character_swap(session, video_path, photo_path):
+def start_character_swap(session, video_path, photo_path, scenery="photo"):
     """Envoie vidéo (15 s max) + photo au serveur Weechat. Prix et durée fixés côté serveur."""
     import base64, mimetypes
     with open(video_path, "rb") as f:
@@ -388,7 +388,7 @@ def start_character_swap(session, video_path, photo_path):
         mime = "image/jpeg"
     with open(photo_path, "rb") as f:
         photo = f"data:{mime};base64," + base64.b64encode(f.read()).decode()
-    return _ai(session, {"action": "start", "video": video, "characterImage": photo}, timeout=300)
+    return _ai(session, {"action": "start", "video": video, "characterImage": photo, "scenery": scenery}, timeout=300)
 
 
 def character_swap_status(session, ticket):

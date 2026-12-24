@@ -84,6 +84,8 @@ CALL_TIPS = ("1. Lumière de face sur votre visage, jamais dans le dos.\n"
              "3. Gestes calmes, comme dans un appel normal.\n"
              "4. Wi-Fi proche ou câble, téléchargements coupés.")
 ORIENTATIONS = ["Paysage · 16:9", "Portrait · 9:16"]
+# Décor de la vidéo transformée ; la valeur est celle attendue par le serveur.
+SCENERY = {"Celui de la photo": "photo", "Celui de la vidéo": "video"}
 CALL_USES = ["Appel ordinateur · WhatsApp / Messenger", "Appel téléphone · WhatsApp / Messenger", "Live vertical · TikTok / Facebook", "Live paysage · YouTube / Facebook"]
 STREAM_USES = ["Live paysage · YouTube / Facebook", "Live vertical · TikTok / Facebook"]
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
@@ -558,7 +560,7 @@ class App:
         self.transform_tab = tr
         transform_settings = self.scroll_settings(tr)
         lbl(transform_settings, "Transformation totale : le personnage de votre photo remplace entièrement la personne de la vidéo "
-                "(visage, corps, tenue), en gardant ses mouvements et le décor.", fg=MUTED, wraplength=295,
+                "(visage, corps, tenue). Il reprend ses mouvements et ses paroles ; la voix reste celle de la vidéo.", fg=MUTED, wraplength=295,
             justify="left").pack(anchor="w", padx=10, pady=(12, 4))
         lbl(transform_settings, "Vidéo MP4 de 15 secondes maximum · 5 points par seconde · remboursé automatiquement en cas d'échec. "
                 "Le résultat est enregistré sur le Bureau, prêt à diffuser.",
@@ -569,6 +571,10 @@ class App:
         btn(transform_settings, "Choisir la vidéo (15 s max)", self.pick_transform_video).pack(fill="x", padx=10, pady=3)
         self.transform_video_lbl = lbl(transform_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=285)
         self.transform_video_lbl.pack(anchor="w", padx=10)
+        lbl(transform_settings, "Décor du résultat").pack(anchor="w", padx=10, pady=(8, 0))
+        self.transform_scenery = ttk.Combobox(transform_settings, values=list(SCENERY), state="readonly", width=28)
+        self.transform_scenery.current(0)
+        self.transform_scenery.pack(anchor="w", padx=10)
         self.transform_cost = lbl(transform_settings, "Coût : choisissez votre vidéo", fg=WARN, wraplength=285)
         self.transform_cost.pack(anchor="w", padx=10, pady=8)
         lbl(transform_settings, "Qualité : 720p · traitement en ligne. Aucun rendu réel n'a encore été validé sur ce PC.", fg=MUTED, wraplength=285, justify="left").pack(anchor="w", padx=10, pady=4)
@@ -1883,6 +1889,7 @@ class App:
             return
         self.stop.clear()
         self.transform_btn.config(text="Arrêter le suivi")
+        scenery = SCENERY[self.transform_scenery.get()]   # lu ici : Tk ne se lit pas depuis le fil de travail
         errors = {"insufficient": "Points insuffisants : rechargez sur weechat.online.",
                   "video_too_long": "La vidéo dépasse 15 secondes ou 25 Mo.",
                   "video_unreadable": "Vidéo illisible : utilisez un fichier MP4.",
@@ -1895,7 +1902,7 @@ class App:
             import urllib.request
             try:
                 self.log("Envoi de la vidéo et de la photo au serveur Weechat…")
-                r = weechat_account.start_character_swap(self.live(), self.transform_video, self.transform_face)
+                r = weechat_account.start_character_swap(self.live(), self.transform_video, self.transform_face, scenery)
                 if not r.get("ok"):
                     self.log(errors.get(r.get("error"), "La transformation a échoué (points remboursés si débités)."))
                     return

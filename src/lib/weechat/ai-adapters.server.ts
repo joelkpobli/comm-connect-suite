@@ -1,5 +1,5 @@
 // Provider-neutral async AI adapters (server-only). A provider without its server key fails closed.
-import type { AiTaskKind } from './ai-pricing';
+import type { AiTaskKind, CharacterSwapScenery } from './ai-pricing';
 import { isAiTaskAvailable } from './ai-availability';
 import { creditBalance, viduKeys } from './vidu-accounts.server';
 
@@ -9,7 +9,7 @@ export const CHARACTER_SWAP_PROVIDER: CharacterSwapProvider = 'vidu';
 // Vidu offline editing lists 1 credit per second of video; Replicate bills by resolution (720 costs about what 5 points/s earns).
 export const CHARACTER_SWAP_VIDU_RESOLUTION = '720p';
 export const CHARACTER_SWAP_RESOLUTION: '480' | '720' = '480';
-export type CharacterSwapInput = { video: Uint8Array; characterImage: string; seconds: number };
+export type CharacterSwapInput = { video: Uint8Array; characterImage: string; seconds: number; scenery?: CharacterSwapScenery };
 export type ProviderJob = { providerJobId: string };
 export type ProviderStatus = { state: 'pending' | 'processing' | 'completed' | 'failed'; resultUrls?: string[]; reason?: string };
 
@@ -51,6 +51,8 @@ function replicateAdapter(token: string): AsyncAiAdapter {
   return {
     name: 'replicate',
     async submitCharacterSwap(i) {
+      // This model always keeps the video's scenery: refuse (and refund) rather than deliver the other one.
+      if (i.scenery === 'photo') throw new Error('replicate cannot use the photo scenery');
       const video = await upload(i.video);
       const p = await call('/models/wan-video/wan-2.2-animate-replace/predictions', { input: { video, character_image: i.characterImage, resolution: CHARACTER_SWAP_RESOLUTION, merge_audio: true } });
       return { providerJobId: p.id };
@@ -65,7 +67,11 @@ function replicateAdapter(token: string): AsyncAiAdapter {
 }
 
 const VIDU = 'https://api.vidu.com';
-const VIDU_PROMPT = 'Replace the entire person in the video with the character in <Image1>, including face, body, hair and clothing. Keep the original background, camera framing, movements, gestures, facial expressions and lip movements.';
+const PERSON_PROMPT = 'Replace the entire person in the video with the character in <Image1>, including face, body, hair and clothing.';
+const VIDU_PROMPTS: Record<CharacterSwapScenery, string> = {
+  video: `${PERSON_PROMPT} Keep the original background, camera framing, movements, gestures, facial expressions and lip movements.`,
+  photo: `${PERSON_PROMPT} Replace the whole background with the scene behind the character in <Image1>. Keep the video's camera framing, movements, gestures, facial expressions and lip movements.`,
+};
 
 /** Vidu offline editing. Upload, task and result belong to one account, so its number travels in the job id. */
 function viduAdapter(keys: string[]): AsyncAiAdapter {
@@ -94,7 +100,7 @@ function viduAdapter(keys: string[]): AsyncAiAdapter {
   };
   return {
     name: 'vidu',
-    async submitCharacterSwap({ video, characterImage, seconds }) {
+    async submitCharacterSwap({ video, characterImage, seconds, scenery = 'video' }) {
       const { key, account } = await pickAccount(seconds);
       const file = await call(key, '/tools/v2/files/uploads', 'POST', { scene: 'vidu' });
       const fileId = String(file['id'] ?? ''), putUrl = String(file['put_url'] ?? '');
@@ -106,7 +112,7 @@ function viduAdapter(keys: string[]): AsyncAiAdapter {
       if (!uri) throw new Error('vidu upload: not finished');
       const task = await call(key, '/ent/s_editing/offline', 'POST', {
         model: 'vidu-s3', video: uri, resolution: CHARACTER_SWAP_VIDU_RESOLUTION, watermark: false, moderation: 'strict',
-        actions: [{ time_s: 0, prompt: VIDU_PROMPT, images: [characterImage] }],
+        actions: [{ time_s: 0, prompt: VIDU_PROMPTS[scenery], images: [characterImage] }],
       });
       const taskId = String(task['task_id'] ?? '');
       if (!taskId || task['state'] === 'failed') throw new Error('vidu task refused');

@@ -247,3 +247,5 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] 29 tests ciblés (composition, catalogue, fenêtre, contrat d’appel et cadrage) ; deux décors avec la vraie photo, portrait et absence de débit vérifiés dans la fenêtre sous Xvfb. Intérieur de l’avatar inchangé, aucun modèle installé chez l’utilisateur.
 - [ ] Vérification de cette version installée sur Windows : attend compilation GitHub et PC du propriétaire ; rendu animé non testé, aucun appel payant lancé.
 - Étude coût/conservation (24 décembre) : génération Vidu non retenue ; masque salon préparé gratuitement et retenu, cuisine rejetée. Aucun modèle ni génération ajoutés au logiciel.
+- [x] Transformation vidéo : choix du décor (photo ou vidéo) sur le site et le logiciel ; essai réel Vidu de 4 s validé (lèvres, décor, son d’origine).
+- [ ] Transformation vidéo : parcours complet depuis un compte connecté et depuis le logiciel Windows à tester après publication.

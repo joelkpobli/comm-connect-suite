@@ -4,10 +4,11 @@ import { useServerFn } from '@tanstack/react-start';
 import { Image as ImageIcon, Loader2, Download, Film } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { PageTitle } from './shared';
 import { useDemo } from './provider';
 import { creditsQuery, validityQuery, fmtExpiry } from '@/lib/weechat/credits-query';
-import { AI_TASK_PRICES, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS } from '@/lib/weechat/ai-pricing';
+import { AI_TASK_PRICES, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type CharacterSwapScenery } from '@/lib/weechat/ai-pricing';
 import { startCharacterSwapTask, getAiTaskStatus } from '@/lib/weechat/ai-tasks.functions';
 import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
 
@@ -35,6 +36,7 @@ export function SwapPhotoPage() {
   const points = useQuery(creditsQuery); const validity = useQuery(validityQuery);
   const [face, setFace] = useState<string | null>(null);
   const [video, setVideo] = useState<{ data: string; preview: string; seconds: number } | null>(null);
+  const [scenery, setScenery] = useState<CharacterSwapScenery>('photo');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<string[] | null>(null);
@@ -44,7 +46,7 @@ export function SwapPhotoPage() {
     ? { insufficient: 'Points insuffisants. Rechargez un pack.', provider_billing: 'Service momentanément indisponible. Vos points ont été remboursés.', provider_failed: 'La création a échoué. Vos points ont été remboursés.', provider_not_configured: 'Service indisponible.', maintenance: 'Maintenance technique en cours. Aucun point n’est débité.', failed: 'Une erreur est survenue.', timeout: 'Le traitement prend trop de temps. Réessayez plus tard.', video_too_long: `Vidéo trop longue : ${CHARACTER_SWAP_MAX_SECONDS} s et 25 Mo maximum.`, video_unreadable: 'Vidéo illisible. Utilisez un fichier MP4.' }
     : { insufficient: 'Not enough points. Top up a pack.', provider_billing: 'Service temporarily unavailable. Your points were refunded.', provider_failed: 'Creation failed. Your points were refunded.', provider_not_configured: 'Service unavailable.', maintenance: 'Under maintenance. No points were charged.', failed: 'Something went wrong.', timeout: 'Processing is taking too long. Try again later.', video_too_long: `Video too long: ${CHARACTER_SWAP_MAX_SECONDS} s and 25 MB max.`, video_unreadable: 'Unreadable video. Use an MP4 file.' };
 
-  async function go(input: { video: string; characterImage: string }) {
+  async function go(input: { video: string; characterImage: string; scenery: CharacterSwapScenery }) {
     setBusy(true); setError(null); setResults(null);
     try {
       const r = await start({ data: input });
@@ -79,16 +81,23 @@ export function SwapPhotoPage() {
       action={<span className="rounded-full border border-border px-3 py-1 text-sm">{points.data?.totals.balance ?? '…'} points · {fmtExpiry(validity.data?.credits, !fr)}</span>} />
     {!available && <div role="status" className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm"><strong className="mr-2 text-primary">{fr ? 'Indisponible' : 'Unavailable'}</strong>{fr ? 'Cette création est momentanément indisponible. Aucun point n’est débité.' : 'This creation is temporarily unavailable. No points are charged.'}</div>}
     <section className="grid gap-5 rounded-2xl border border-border p-5">
-      <p className="rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">{fr ? 'La personne de la vidéo est entièrement remplacée par celle de la photo : visage, cheveux, corps et vêtements. Les gestes, expressions, décor et son de la vidéo sont conservés.' : 'The person in the video is fully replaced by the one in the photo: face, hair, body and clothes. The video’s gestures, expressions, scenery and sound are kept.'}</p>
+      <p className="rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">{fr ? 'La personne de la vidéo est entièrement remplacée par celle de la photo : visage, cheveux, corps et vêtements. Elle reprend les gestes et dit les mêmes paroles ; la voix reste celle de la vidéo d’origine.' : 'The person in the video is fully replaced by the one in the photo: face, hair, body and clothes. They follow the gestures and say the same words; the voice stays the one from the original video.'}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-2 text-sm font-medium">{fr ? `1. Votre vidéo (MP4, ${CHARACTER_SWAP_MAX_SECONDS} s max)` : `1. Your video (MP4, ${CHARACTER_SWAP_MAX_SECONDS} s max)`}
           <div className="grid aspect-square place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/30">{video ? <video src={video.preview} muted loop autoPlay playsInline className="h-full w-full object-cover" /> : <Film className="text-muted-foreground" />}</div>
           <Input type="file" accept="video/mp4,video/quicktime" onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickVideo(f); }} /></label>
         <Picker label={fr ? '2. Photo du nouveau personnage (en pied, de face)' : '2. New character photo (full body, facing camera)'} value={face} onChange={setFace} />
       </div>
+      <fieldset className="grid gap-2 text-sm">
+        <legend className="mb-2 font-medium">{fr ? '3. Décor du résultat' : '3. Scenery of the result'}</legend>
+        <RadioGroup value={scenery} onValueChange={(v) => setScenery(v === 'video' ? 'video' : 'photo')} className="flex flex-wrap gap-x-6 gap-y-3">
+          <label className="flex items-center gap-2"><RadioGroupItem value="photo" className="min-h-4!" />{fr ? 'Celui de la photo' : 'The photo’s'}</label>
+          <label className="flex items-center gap-2"><RadioGroupItem value="video" className="min-h-4!" />{fr ? 'Celui de la vidéo' : 'The video’s'}</label>
+        </RadioGroup>
+      </fieldset>
       <p className="text-xs text-muted-foreground">{fr ? 'Conseil : une seule personne bien visible dans la vidéo et sur la photo. Le traitement prend plusieurs minutes.' : 'Tip: one clearly visible person in both the video and the photo. Processing takes several minutes.'}</p>
       <p className="text-xs text-muted-foreground">{fr ? 'Utilisez uniquement des visages dont vous avez l’accord. Vos fichiers ne sont pas enregistrés par Weechat ; téléchargez le résultat dès qu’il est prêt, son lien est temporaire.' : 'Only use faces you have consent for. Weechat does not store your files; download the result as soon as it is ready, its link is temporary.'}</p>
-      <Button disabled={!available || busy || !video || !face} onClick={() => { if (video && face) void go({ video: video.data, characterImage: face }); }}>
+      <Button disabled={!available || busy || !video || !face} onClick={() => { if (video && face) void go({ video: video.data, characterImage: face, scenery }); }}>
         {busy ? <><Loader2 className="animate-spin" />{fr ? 'Création en cours…' : 'Creating…'}</> : <>{fr ? 'Transformer' : 'Transform'} · {cost} points</>}</Button>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {results && <div className="grid gap-3 sm:grid-cols-2">{results.map((u) => <div key={u} className="grid gap-2">

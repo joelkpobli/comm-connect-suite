@@ -341,6 +341,8 @@ class WorkspaceTests(unittest.TestCase):
                 with patch.object(A.filedialog, 'askopenfilename', return_value=path):
                     app.pick_transform_photo()
                 self.assertEqual(app.transform_face, path)
+                # The person in the photo brings their own scenery unless the user picks the video's.
+                self.assertEqual(A.SCENERY[app.transform_scenery.get()], 'photo')
                 self.assertEqual(app.face, path)
                 self.assertIsNone(app.video)
                 self.assertFalse(failures)

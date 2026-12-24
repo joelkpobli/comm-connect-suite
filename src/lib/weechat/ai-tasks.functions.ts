@@ -11,13 +11,13 @@ export type AiTaskResult =
   | { ok: false; error: 'provider_not_configured' | 'insufficient' | 'provider_failed' | 'provider_billing' | 'maintenance' | 'failed' };
 
 const media = z.string().max(8_000_000).refine((v) => /^https:\/\//.test(v) || /^data:image\/(png|jpeg|webp);base64,/.test(v), 'invalid_image');
-const characterSchema = z.object({ video: z.string().max(Math.ceil(CHARACTER_SWAP_MAX_BYTES * 1.37) + 100).regex(/^data:video\/(mp4|quicktime);base64,/, 'invalid_video'), characterImage: media });
+const characterSchema = z.object({ video: z.string().max(Math.ceil(CHARACTER_SWAP_MAX_BYTES * 1.37) + 100).regex(/^data:video\/(mp4|quicktime);base64,/, 'invalid_video'), characterImage: media, scenery: z.enum(['video', 'photo']).default('video') });
 
 export const startCharacterSwapTask = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((d) => characterSchema.parse(d))
   .handler(async ({ data, context }): Promise<CharacterSwapResult> => {
     const raw = Uint8Array.from(atob(data.video.slice(data.video.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-    return (await core()).startCharacterSwap(context.userId, raw, data.characterImage);
+    return (await core()).startCharacterSwap(context.userId, raw, data.characterImage, data.scenery);
   });
 
 export const getAiTaskStatus = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])

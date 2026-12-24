@@ -48,7 +48,7 @@ export function assistantKnowledge(): string {
       'Il faut copier l’adresse de diffusion (rtmp://) et la clé de diffusion depuis la plateforme, puis les ajouter dans Weechat. La clé est personnelle.',
       'TikTok LIVE : distinguer avatar via Swap Live et Weechat Camera dans TikTok Live Studio, vidéo enregistrée via Rediffusion en direct, caméra/écran via Direct caméra et écran. L’accès au LIVE, à Live Studio ou à une clé RTMP dépend du compte et de la plateforme ; Weechat ne le débloque pas. Ne pas annoncer un test réel de diffusion externe non effectué.',
       `Studio Diffusion Vidéo : une vidéo MP4 passe en boucle dans Weechat Camera (pendant un appel par exemple). Elle utilise les heures Studio.`,
-      `Studio Transformation Avatar : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${studioRates.cas2} points par seconde.`,
+      `Studio Transformation Avatar : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${studioRates.cas2} points par seconde. La personne de la photo reprend les gestes et dit les mêmes paroles ; la voix de la vidéo d’origine est conservée (pas de changement de voix). Décor au choix : celui de la photo ou celui de la vidéo.`,
       `Guides pas à pas : ${SITE}/telecharger`,
     ]),
     '## Prix (FCFA, sans abonnement)',
