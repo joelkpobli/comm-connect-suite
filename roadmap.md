@@ -232,3 +232,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Tests de cadrage, flux vertical réellement reçu en local et fenêtre Windows simulée à deux tailles d'écran.
 - [ ] Livraison du pilote et validation WhatsApp/Messenger/TikTok/YouTube/Facebook sur PC réel : attend compilation GitHub et PC du propriétaire.
 - [ ] Prévisualisation complète de l'avatar dans un nouveau décor sans appel : pas de chaîne locale de segmentation validée, ni de génération gratuite confirmée chez le fournisseur. Ne pas annoncer la référence comme résultat.
+
+## Essais de décors proportionnés (24 décembre)
+- [x] Définir deux compositions : bureau proche en paysage et salon intime en portrait ; avatar et proportions à préserver.
+- [x] Deux essais approuvés générés et examinés : bureau paysage 1792×1008 et salon portrait 1008×1792 ; aucun appel Vidu ni changement du catalogue.
+- [ ] Validation du rendu par le propriétaire avant intégration ; le portrait conserve trop d’espace au-dessus de la tête, et les images générées ne garantissent pas une conservation pixel-identique de l’avatar.
