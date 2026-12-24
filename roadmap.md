@@ -207,3 +207,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Vérification à l’écran de Recharge et du tableau de bord connecté : attend le compte du propriétaire ; aucun jeton de connexion disponible ici.
 - [ ] Deuxième vidéo (suite) : attend le vrai appel WhatsApp fourni par le propriétaire.
 - [ ] Véritable version 4K : attend un enregistrement source 4K ; la vidéo 1906 × 1022 est conservée intacte en attendant, sans agrandissement artificiel.
+
+## Amélioration de la démonstration (24 décembre)
+- [ ] Préparer une version agrandie 3840 × 2160 avec netteté légère, son inchangé et aucune coupe, pour comparaison seulement.
+- [ ] Vérifier images, durée, son et lecture ; fournir la vidéo sans remplacer celle du site avant validation du propriétaire.
