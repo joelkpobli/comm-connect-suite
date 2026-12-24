@@ -213,3 +213,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Images comparées, décodage complet, durée 3 min 35, audio identique et lecture navigateur vérifiés ; vidéo fournie pour comparaison.
 - [x] Version améliorée validée par le propriétaire et intégrée au lecteur partagé (Recharge, tableau de bord et téléchargement) ; mise en ligne publique à la publication.
 - [x] Nouvelle source lue dans l’aperçu à 375 et 1280 px : 3840 × 2160, durée complète 214,97 s, chargement au clic et aucun débordement.
+
+## Solde Vidu avant appel (24 décembre)
+- [x] Contrôle en lecture seule avant ouverture ; comptes sous 120 crédits ignorés, solde inconnu bloquant, appel en cours inchangé.
+- [x] 34 tests passés ; soldes réels 3 / 1 000 / 1 000, API 2 sélectionnée par le contrôle sans ouverture d’appel payant.
+- [ ] Appel réel après publication : attend le propriétaire sur Windows.

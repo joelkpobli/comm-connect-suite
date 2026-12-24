@@ -5,4 +5,4 @@
 - Assistant knowledge reads shared catalogue, rates, affiliate rules and guides; DeepSeek calls stay server-side through the owner’s connector, with durable daily quotas and founder-only ticket access, so replies cannot spend without bounds or expose private tickets.
 - Affiliate withdrawal details are checked by parsePayout in affiliate (one definition for the form, the server validator and the summary the founder pays from) and stored in affiliates.payout_details; applyAffiliate never reopens an approved file, so the payment destination cannot be changed by the member after approval.
 
-- Swap Live uses up to three provider accounts in order (vidu-accounts.server: VIDU_API_KEY, _2, _3); only an exhausted account passes to the next at call start, and each call records its account in vidu_lives.account so its state and bill are read where it was opened.
+- Swap Live checks provider credits before opening each account in order (VIDU_API_KEY, _2, _3), skips accounts below MIN_LIVE_CREDITS and fails closed on unreadable balances; each call keeps its vidu_lives.account for state and settlement, so startup selection never migrates a running call.
