@@ -1,4 +1,4 @@
-// Marketing drafts only. No trigger or delivery until the owner approves them and recipients can unsubscribe.
+// Marketing e-mails: sent only from the Founder space through Resend, each with a personal unsubscribe link.
 import { Button, Img, Link, Section, Text } from '@react-email/components';
 import type { TemplateEntry } from './registry';
 import { DASHBOARD_URL, DOWNLOAD_URL, EmailFrame, TELEGRAM_URL, emailLocale, styles, whatsappMessage } from './email-kit';
@@ -62,9 +62,9 @@ function CameraRecovery({ step, locale, name, unsubscribeUrl }: Props & { step: 
     <Link href={WHATSAPP_CHANNEL_URL} style={styles.choice}>{fr ? 'Rejoindre la chaîne WhatsApp' : 'Join the WhatsApp channel'}</Link>
     <Link href={TELEGRAM_URL} style={styles.choice}>{fr ? 'Rejoindre le canal Telegram' : 'Join the Telegram channel'}</Link>
     <Text style={styles.text}><Link href={DOWNLOAD_URL} style={styles.link}>{fr ? 'Télécharger le logiciel' : 'Download the software'}</Link> · <Link href={DASHBOARD_URL} style={styles.link}>{fr ? 'Mon tableau de bord' : 'My dashboard'}</Link></Text>
-    <Text style={styles.note}>JK Software services LLC</Text>
-    {unsubscribeUrl ? <Text style={styles.note}><Link href={unsubscribeUrl} style={styles.link}>{fr ? 'Ne plus recevoir ces relances' : 'Unsubscribe from these reminders'}</Link></Text>
-      : <Text style={styles.note}>{fr ? 'APERÇU UNIQUEMENT — Envoi désactivé. Le lien personnel de désinscription sera ajouté avant tout envoi.' : 'PREVIEW ONLY — Sending disabled. A personal unsubscribe link must be added before sending.'}</Text>}
+    <Text style={styles.note}>{fr ? 'Vous recevez cet e-mail parce que vous avez commencé l’activation de Weechat Camera.' : 'You receive this e-mail because you started activating Weechat Camera.'}<br />JK Software Services LLC · 30 N Gould St, Ste R, Sheridan, WY 82801, USA</Text>
+    {unsubscribeUrl ? <Text style={styles.note}><Link href={unsubscribeUrl} style={styles.link}>{fr ? 'Ne plus recevoir ces e-mails' : 'Unsubscribe from these e-mails'}</Link></Text>
+      : <Text style={styles.note}>{fr ? 'Aperçu : le lien personnel de désinscription apparaît ici dans l’e-mail envoyé.' : 'Preview: the personal unsubscribe link appears here in the sent e-mail.'}</Text>}
   </EmailFrame>;
 }
 
@@ -72,7 +72,7 @@ function entry(step: Step, label: string): TemplateEntry {
   return {
     component: (props: Props) => <CameraRecovery {...props} step={step} />,
     subject: data => COPY[emailLocale(data['locale'])][step].subject,
-    displayName: `Relance caméra · ${label} · marketing (aperçu uniquement)`,
+    displayName: `Relance caméra · ${label} · marketing`,
     previewData: { locale: 'fr', name: 'Awa' },
   };
 }

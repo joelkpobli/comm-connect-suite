@@ -24,3 +24,22 @@ export function dueRecoverySteps(abandonedAt: string, now: number): RecoveryStep
   const elapsed = now - Date.parse(abandonedAt);
   return RECOVERY_STEPS.filter(step => elapsed >= ({ '1h': 1, '24h': 24, '72h': 72 }[step]) * 3600_000);
 }
+
+export const RECOVERY_CAMPAIGN = 'camera-recovery';
+/** Sender on the domain verified in the owner's Resend account for promotional mail. */
+export const RECOVERY_FROM = 'Weechat <bonjour@mail.weechat.online>';
+// Minimum delay after the previous reminder, so a late first send never piles the three messages up.
+const GAP_HOURS: Record<RecoveryStep, number> = { '1h': 0, '24h': 23, '72h': 48 };
+
+/** The one reminder this person may receive now, or null. Sent steps are never repeated. */
+export function nextRecoveryStep(abandonedAt: string, sent: { step: string; at: string }[], now: number): RecoveryStep | null {
+  const step = RECOVERY_STEPS.find(candidate => !sent.some(s => s.step === candidate));
+  if (!step || !dueRecoverySteps(abandonedAt, now).includes(step)) return null;
+  const last = sent.reduce((latest, s) => Math.max(latest, Date.parse(s.at)), 0);
+  return last && now - last < GAP_HOURS[step] * 3600_000 ? null : step;
+}
+
+/** The unsubscribe page only exists on the published site, so real reminders leave from there only. */
+export function isPublishedHost(host: string) {
+  return ['www.weechat.online', 'weechat.online', 'mail.weechat.online', 'comm-connect-suite.lovable.app'].includes(host.toLowerCase());
+}

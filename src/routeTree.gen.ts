@@ -45,6 +45,7 @@ import { Route as ApiPublicDesktopVoiceRouteImport } from './routes/api/public/d
 import { Route as ApiPublicDesktopVoiceCloneRouteImport } from './routes/api/public/desktop-voice-clone'
 import { Route as ApiPublicLiveSweepRouteImport } from './routes/api/public/live-sweep'
 import { Route as ApiPublicSebpayWebhookRouteImport } from './routes/api/public/sebpay-webhook'
+import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop-webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -234,6 +235,11 @@ const ApiPublicSebpayWebhookRoute = ApiPublicSebpayWebhookRouteImport.update({
   path: '/api/public/sebpay-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicUnsubscribeRoute = ApiPublicUnsubscribeRouteImport.update({
+  id: '/api/public/unsubscribe',
+  path: '/api/public/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhopWebhookRoute = ApiPublicWhopWebhookRouteImport.update({
   id: '/api/public/whop-webhook',
   path: '/api/public/whop-webhook',
@@ -292,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/api/public/desktop-voice-clone': typeof ApiPublicDesktopVoiceCloneRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -333,6 +340,7 @@ export interface FileRoutesByTo {
   '/api/public/desktop-voice-clone': typeof ApiPublicDesktopVoiceCloneRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -376,6 +384,7 @@ export interface FileRoutesById {
   '/api/public/desktop-voice-clone': typeof ApiPublicDesktopVoiceCloneRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -419,6 +428,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-voice-clone'
     | '/api/public/live-sweep'
     | '/api/public/sebpay-webhook'
+    | '/api/public/unsubscribe'
     | '/api/public/whop-webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-voice-clone'
     | '/api/public/live-sweep'
     | '/api/public/sebpay-webhook'
+    | '/api/public/unsubscribe'
     | '/api/public/whop-webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -502,6 +513,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-voice-clone'
     | '/api/public/live-sweep'
     | '/api/public/sebpay-webhook'
+    | '/api/public/unsubscribe'
     | '/api/public/whop-webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -532,6 +544,7 @@ export interface RootRouteChildren {
   ApiPublicDesktopVoiceCloneRoute: typeof ApiPublicDesktopVoiceCloneRoute
   ApiPublicLiveSweepRoute: typeof ApiPublicLiveSweepRoute
   ApiPublicSebpayWebhookRoute: typeof ApiPublicSebpayWebhookRoute
+  ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -792,6 +805,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSebpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/unsubscribe': {
+      id: '/api/public/unsubscribe'
+      path: '/api/public/unsubscribe'
+      fullPath: '/api/public/unsubscribe'
+      preLoaderRoute: typeof ApiPublicUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whop-webhook': {
       id: '/api/public/whop-webhook'
       path: '/api/public/whop-webhook'
@@ -883,6 +903,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDesktopVoiceCloneRoute: ApiPublicDesktopVoiceCloneRoute,
   ApiPublicLiveSweepRoute: ApiPublicLiveSweepRoute,
   ApiPublicSebpayWebhookRoute: ApiPublicSebpayWebhookRoute,
+  ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,

@@ -7,3 +7,4 @@
 
 - Swap Live checks provider credits before opening each account in order (VIDU_API_KEY, _2, _3), skips accounts below MIN_LIVE_CREDITS and fails closed on unreadable balances; each call keeps its vidu_lives.account for state and settlement, so startup selection never migrates a running call.
 - Character transformation uses CHARACTER_SWAP_PROVIDER (ai-adapters; Vidu, Replicate as manual fallback); job ids name provider and account so running jobs survive a switch, and a failed job refunds once from the signed ticket. Change a resolution only after checking that provider's per-second cost against the points price.
+- Promotional e-mails go through the owner's Resend connection (RESEND_API_KEY_1, mail.weechat.online), never the app e-mail service: each send claims a unique row in marketing_email_sends and carries the signed unsubscribe link of /api/public/unsubscribe, so nobody gets a step twice or after opting out.

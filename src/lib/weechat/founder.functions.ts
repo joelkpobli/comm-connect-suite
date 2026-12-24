@@ -236,18 +236,23 @@ export const listFounderPayments = createServerFn({ method: 'GET' }).middleware(
     return { rows: data ?? [], webhookConfigured: Boolean(process.env['SEBPAY_WEBHOOK_SECRET']) };
   });
 
-/** Preparation only: no contact import, marketing consent mutation, or delivery. */
+/** Camera reminders: one row per person, with what was already sent and the only step allowed now. */
 export const listCameraRecoveryDrafts = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await admin(context);
-    const { recoveryCandidates, canPrepareRecovery, dueRecoverySteps } = await import('./camera-recovery');
-    const { data: checkouts, error } = await db.from('payment_checkouts')
-      .select('user_id, status, created_at').eq('item_id', 'camera-license').order('created_at', { ascending: false }).limit(1000);
+    const { recoveryCandidates, canPrepareRecovery, nextRecoveryStep, isPublishedHost, RECOVERY_CAMPAIGN } = await import('./camera-recovery');
+    const [{ data: checkouts, error }, { data: sends, error: sendsError }, { data: optOuts, error: optOutError }] = await Promise.all([
+      db.from('payment_checkouts').select('user_id, status, created_at').eq('item_id', 'camera-license').order('created_at', { ascending: false }).limit(1000),
+      db.from('marketing_email_sends').select('user_id, step, status, created_at').eq('campaign', RECOVERY_CAMPAIGN).limit(1000),
+      db.from('marketing_unsubscribes').select('user_id').limit(1000),
+    ]);
     if (error || (checkouts?.length ?? 0) >= 1000) throw new Error('Complete camera history unavailable');
+    // An incomplete ledger could repeat a message: refuse rather than guess.
+    if (sendsError || optOutError || (sends?.length ?? 0) >= 1000 || (optOuts?.length ?? 0) >= 1000) throw new Error('Send history unavailable');
     const candidates = recoveryCandidates(checkouts ?? []);
     // Bound the preparation work per request; never silently omit older recipients.
     if (candidates.length > 100) throw new Error('Camera preparation requires pagination');
-    const rows: { userId: string; email: string; name: string; locale: 'fr' | 'en'; abandonedAt: string; due: ('1h' | '24h' | '72h')[] }[] = [];
+    const rows: { userId: string; email: string; name: string; locale: 'fr' | 'en'; abandonedAt: string; sent: { step: string; status: string; at: string }[]; unsubscribed: boolean; next: '1h' | '24h' | '72h' | null }[] = [];
     const now = Date.now();
     for (const candidate of candidates) {
       const [{ data: account, error: accountError }, { data: profile, error: profileError }] = await Promise.all([
@@ -256,24 +261,96 @@ export const listCameraRecoveryDrafts = createServerFn({ method: 'GET' }).middle
       ]);
       if (accountError || profileError || !account.user) throw new Error('Camera account unavailable');
       if (!canPrepareRecovery(account.user, now)) continue;
-      rows.push({ ...candidate, email: account.user.email!, name: profile?.display_name ?? '', locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', due: dueRecoverySteps(candidate.abandonedAt, now) });
+      const sent = (sends ?? []).filter(s => s.user_id === candidate.userId).map(s => ({ step: s.step, status: s.status, at: s.created_at }));
+      const unsubscribed = (optOuts ?? []).some(o => o.user_id === candidate.userId);
+      rows.push({ ...candidate, email: account.user.email!, name: profile?.display_name ?? '', locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', sent, unsubscribed, next: unsubscribed ? null : nextRecoveryStep(candidate.abandonedAt, sent, now) });
     }
-    return { rows: rows.sort((a, b) => b.abandonedAt.localeCompare(a.abandonedAt)) };
+    const { getRequest } = await import('@tanstack/react-start/server');
+    return { rows: rows.sort((a, b) => b.abandonedAt.localeCompare(a.abandonedAt)), canSend: isPublishedHost(new URL(getRequest().url).hostname) };
   });
 
+async function recoveryRecipient(db: Awaited<ReturnType<typeof admin>>, userId: string) {
+  const [{ data: account, error }, { data: profile, error: profileError }] = await Promise.all([
+    db.auth.admin.getUserById(userId), db.from('profiles').select('display_name, ui_locale').eq('id', userId).maybeSingle(),
+  ]);
+  if (error || profileError || !account.user) throw new Error('Camera account unavailable');
+  const locale: 'fr' | 'en' = (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr';
+  return { user: account.user, locale, name: profile?.display_name ?? '' };
+}
+
+const recoveryStep = z.enum(['1h', '24h', '72h']);
+
 export const previewCameraRecovery = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator(d => z.object({ userId: z.string().uuid(), step: z.enum(['1h', '24h', '72h']) }).parse(d))
+  .inputValidator(d => z.object({ userId: z.string().uuid(), step: recoveryStep }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const [{ data: account, error }, { data: profile, error: profileError }] = await Promise.all([
-      db.auth.admin.getUserById(data.userId), db.from('profiles').select('display_name, ui_locale').eq('id', data.userId).maybeSingle(),
-    ]);
+    const { user, locale, name } = await recoveryRecipient(db, data.userId);
     const { canPrepareRecovery } = await import('./camera-recovery');
-    if (error || profileError || !account.user || !canPrepareRecovery(account.user, Date.now())) throw new Error('Account is not eligible for preparation');
-    const { render } = await import('@react-email/render');
-    const { cameraRecovery1h, cameraRecovery24h, cameraRecovery72h } = await import('../email-templates/camera-recovery');
-    const template = { '1h': cameraRecovery1h, '24h': cameraRecovery24h, '72h': cameraRecovery72h }[data.step];
-    const props = { locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', name: profile?.display_name ?? '' };
-    const { createElement } = await import('react');
-    return { subject: typeof template.subject === 'function' ? template.subject(props) : template.subject, html: await render(createElement(template.component, props)), resendHtml: await render(createElement(template.component, { ...props, unsubscribeUrl: '{{{RESEND_UNSUBSCRIBE_URL}}}' })) };
+    if (!canPrepareRecovery(user, Date.now())) throw new Error('Account is not eligible for preparation');
+    const { renderRecovery } = await import('./camera-recovery.server');
+    const { subject, html } = await renderRecovery(data.step, { locale, name });
+    return { subject, html };
+  });
+
+/** Sends the founder a copy of a reminder, so it can be checked on a real phone first. */
+export const sendCameraRecoveryTest = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ step: recoveryStep }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { user, locale, name } = await recoveryRecipient(db, context.userId);
+    if (!user.email) return { ok: false as const, detail: 'Votre compte n’a pas d’adresse e-mail.' };
+    const { renderRecovery, sendViaResend } = await import('./camera-recovery.server');
+    const { unsubscribeUrl } = await import('./marketing-unsubscribe.server');
+    const unsubscribe = await unsubscribeUrl(user.id);
+    const mail = await renderRecovery(data.step, { locale, name, unsubscribeUrl: unsubscribe });
+    const outcome = await sendViaResend({ ...mail, subject: `[Test] ${mail.subject}`, to: user.email, unsubscribe }, `camera-recovery-test:${user.id}:${Date.now()}`);
+    if (outcome.kind === 'sent') return { ok: true as const, email: user.email };
+    return { ok: false as const, detail: outcome.kind === 'refused' ? outcome.detail : 'Envoi non confirmé par Resend.' };
+  });
+
+/** One reminder to one person, after a fresh check that they have neither paid nor opted out. */
+export const sendCameraRecovery = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ userId: z.string().uuid(), step: recoveryStep, consent: z.literal(true) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ result: 'sent' | 'duplicate' | 'refused' | 'unknown' | 'preview' | 'unverified' | 'skipped'; status?: number; detail?: string }> => {
+    const db = await admin(context);
+    const { recoveryCandidates, canPrepareRecovery, nextRecoveryStep, isPublishedHost, RECOVERY_CAMPAIGN } = await import('./camera-recovery');
+    const { getRequest } = await import('@tanstack/react-start/server');
+    if (!isPublishedHost(new URL(getRequest().url).hostname)) return { result: 'preview' };
+    const history = () => db.from('payment_checkouts').select('user_id, status, created_at, session_id, provider').eq('user_id', data.userId).eq('item_id', 'camera-license').limit(100);
+    const before = await history();
+    if (before.error) return { result: 'unverified' };
+    // A payment whose confirmation never reached us must be delivered, not chased.
+    const open = (before.data ?? []).filter(r => r.status === 'open' && r.provider === 'sebpay');
+    if (open.length) {
+      try {
+        const { fulfillSebpaySession } = await import('./sebpay.server');
+        for (const row of open) if ((await fulfillSebpaySession(row.session_id, data.userId)).status === 'failed') return { result: 'unverified' };
+      } catch { return { result: 'unverified' }; }
+    }
+    const [after, sends, optOut] = await Promise.all([
+      history(),
+      db.from('marketing_email_sends').select('step, created_at').eq('campaign', RECOVERY_CAMPAIGN).eq('user_id', data.userId),
+      db.from('marketing_unsubscribes').select('user_id').eq('user_id', data.userId).maybeSingle(),
+    ]);
+    if (after.error || sends.error || optOut.error) return { result: 'unverified' };
+    const candidate = recoveryCandidates(after.data ?? [])[0];
+    const { user, locale, name } = await recoveryRecipient(db, data.userId);
+    const now = Date.now();
+    if (!candidate || optOut.data || !canPrepareRecovery(user, now)) return { result: 'skipped' };
+    if (nextRecoveryStep(candidate.abandonedAt, (sends.data ?? []).map(s => ({ step: s.step, at: s.created_at })), now) !== data.step) return { result: 'skipped' };
+    const { renderRecovery, sendViaResend, deliverRecovery } = await import('./camera-recovery.server');
+    const { unsubscribeUrl } = await import('./marketing-unsubscribe.server');
+    const unsubscribe = await unsubscribeUrl(user.id);
+    const mail = await renderRecovery(data.step, { locale, name, unsubscribeUrl: unsubscribe });
+    const key = { user_id: user.id, campaign: RECOVERY_CAMPAIGN, step: data.step };
+    const outcome = await deliverRecovery({
+      reserve: async () => {
+        const { error } = await db.from('marketing_email_sends').insert(key);
+        if (error && error.code !== '23505') throw new Error('Cannot record the send');
+        return !error;
+      },
+      confirm: async providerId => { await db.from('marketing_email_sends').update({ status: 'sent', provider_id: providerId, updated_at: new Date().toISOString() }).match(key); },
+      release: async () => { await db.from('marketing_email_sends').delete().match(key); },
+    }, () => sendViaResend({ ...mail, to: user.email!, unsubscribe }, `${RECOVERY_CAMPAIGN}:${user.id}:${data.step}`));
+    return outcome.kind === 'refused' ? { result: 'refused', status: outcome.status, detail: outcome.detail } : { result: outcome.kind };
   });

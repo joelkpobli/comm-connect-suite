@@ -1,0 +1,2 @@
+CREATE POLICY "No direct access" ON public.marketing_email_sends FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY "No direct access" ON public.marketing_unsubscribes FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
