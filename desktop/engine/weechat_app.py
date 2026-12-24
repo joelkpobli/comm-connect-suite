@@ -91,6 +91,9 @@ STREAM_USES = ["Live paysage · YouTube / Facebook", "Live vertical · TikTok / 
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 
 
+LIBRARY_WIDTH = 128   # une colonne de vignettes : l'aperçu garde presque toute la place
+
+
 def screen_size(width, height):
     """Plus grand écran 16:9 tenant dans la place disponible."""
     w = max(2, min(width, int(height * 16 / 9)))
@@ -311,16 +314,25 @@ class App:
         left.pack(side="left", fill="both", expand=True)
         top = tk.Frame(left, bg=PANEL)
         top.pack(fill="x", padx=12, pady=(10, 4))
-        lbl(top, "Aperçu", size=12, bold=True).pack(side="left")
-        self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
-        self.badge.pack(side="right")
+        # Ordre de placement = priorité quand la fenêtre est étroite : licence et plein écran restent visibles, l'état passe en dernier.
+        # État de la licence à côté de l'écran : sans elle, ce bouton mène à l'achat ; rien ne démarre et rien n'est débité.
+        self.license_btn = btn(top, "Activer Weechat Camera", self.activate_camera, bg=LOCKED, padx=8, pady=4)
+        self.license_btn.pack(side="left")
+        self.fullscreen_btn = btn(top, "Plein écran", self.open_fullscreen, bg=ACCENT, padx=8, pady=4)
+        self.fullscreen_btn.pack(side="right")
         self.wide_btn = btn(top, "Vue large", self.toggle_wide, bg=PANEL, padx=8, pady=4)
         self.wide_btn.pack(side="right", padx=(0, 8))
-        self.fullscreen_btn = btn(top, "Plein écran", self.open_fullscreen, bg=ACCENT, padx=8, pady=4)
-        self.fullscreen_btn.pack(side="right", padx=(0, 8))
+        self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
+        self.badge.pack(side="right", padx=(0, 8))
+        # Grand écran au centre ; la bibliothèque est rangée dans une colonne étroite à droite pour laisser toute la hauteur à l'avatar.
+        stage = tk.Frame(left, bg=PANEL)
+        stage.pack(fill="both", expand=True)
+        self.library_column = tk.Frame(stage, bg=PANEL, width=LIBRARY_WIDTH)
+        self.library_column.pack(side="right", fill="y", padx=(0, 10), pady=6)
+        self.library_column.pack_propagate(False)
         # L'écran garde la forme de Weechat Camera (16:9) : l'image le remplit, sans bandes noires autour.
-        holder = tk.Frame(left, bg=PANEL)
-        holder.pack(fill="both", expand=True, padx=12, pady=6)
+        holder = tk.Frame(stage, bg=PANEL)
+        holder.pack(side="left", fill="both", expand=True, padx=12, pady=6)
         holder.pack_propagate(False)
         screen = tk.Frame(holder, bg="black")
         self.preview_holder, self.preview_screen = holder, screen
@@ -344,14 +356,11 @@ class App:
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
         self.status.bind("<Configure>", lambda e: self.status.config(wraplength=max(120, e.width - 8)))
-        # État de la licence à côté de l'écran : sans elle, ce bouton mène à l'achat ; rien ne démarre et rien n'est débité.
-        self.license_btn = btn(left, "Activer Weechat Camera", self.activate_camera, bg=LOCKED, pady=5)
-        self.license_btn.pack(anchor="w", padx=12, pady=(2, 4))
         self.camera_hint = lbl(left, "Dans votre application d'appel, choisissez « Weechat Camera ». Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé.",
                                fg=MUTED, wraplength=500, justify="left", size=9)
         self.camera_hint.pack(fill="x", padx=12, pady=(0, 2))
         self.camera_hint.bind("<Configure>", lambda e: self.camera_hint.config(wraplength=max(120, e.width - 8)))
-        self.build_library(left)
+        self.build_library(self.library_column)
 
         live_tab = tk.Frame(nb, bg=PANEL)
         self.live_tab = live_tab
@@ -885,7 +894,7 @@ class App:
         self.fullscreen_btn.pack_forget()
         self.scene_btn.pack_forget()
         if page in ("visual", "voice"):
-            self.fullscreen_btn.pack(side="right", padx=(0, 8))
+            self.fullscreen_btn.pack(side="right", before=self.wide_btn)
             self.scene_btn.pack(side="right")
         self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page in ("replay", "direct") else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
         self.update_camera_hint()
@@ -937,42 +946,39 @@ class App:
             self.status.config(text="Ce qui se passe maintenant, filmé par votre caméra ou montré sur votre écran, part en direct sur vos pages.")
         else:
             self.status.config(text="Choisissez une photo et une vidéo de 15 s maximum. Vérifiez l'estimation avant de lancer la transformation.")
-        self.gallery_bar.pack_forget()
-        self.gallery_canvas.pack_forget()
-        self.library_credit.pack_forget()
+        self.library_column.pack_forget()
         if page in ("visual", "voice"):
-            self.gallery_bar.pack(fill="x", padx=12, pady=(2, 4))
-            self.gallery_canvas.pack(fill="x", padx=12)
-            self.library_credit.pack(fill="x", padx=12, pady=(2, 8))
+            self.library_column.pack(side="right", fill="y", padx=(0, 10), pady=6, before=self.preview_holder)
             if self.library_kind == "avatars":
                 self.load_library()
 
     def build_library(self, parent):
+        """Colonne étroite à droite de l'aperçu : catégories en haut, vignettes défilant verticalement."""
         self.gallery_bar = tk.Frame(parent, bg=PANEL)
-        category_row = tk.Frame(self.gallery_bar, bg=PANEL)
-        category_row.pack(fill="x")
-        actions = tk.Frame(self.gallery_bar, bg=PANEL)
-        actions.pack(fill="x", pady=(3, 0))
+        self.gallery_bar.pack(fill="x")
         for kind, text in (("avatars", "Avatars"), ("backgrounds", "Arrière-plans")):
-            btn(category_row, text, lambda k=kind: self.switch_library(k), padx=7, pady=4).pack(side="left", padx=(0, 4))
-        self.library_cat = ttk.Combobox(category_row, state="readonly", width=12)
-        self.library_cat.pack(side="left", padx=4)
+            btn(self.gallery_bar, text, lambda k=kind: self.switch_library(k), padx=4, pady=3).pack(fill="x", pady=(0, 3))
+        self.library_cat = ttk.Combobox(self.gallery_bar, state="readonly", width=12)
+        self.library_cat.pack(fill="x", pady=(0, 3))
         self.library_cat.bind("<<ComboboxSelected>>", lambda e: self.load_library())
-        btn(actions, "←", lambda: self.gallery_canvas.xview_scroll(-2, "units"), bg=PANEL, padx=5, pady=4).pack(side="left")
-        btn(actions, "→", lambda: self.gallery_canvas.xview_scroll(2, "units"), bg=PANEL, padx=5, pady=4).pack(side="left")
-        btn(actions, "+ Importer", self.import_library, bg=PANEL, padx=7, pady=4).pack(side="right")
-        self.gallery_canvas = tk.Canvas(parent, bg=BG, height=112, highlightthickness=0)
+        btn(self.gallery_bar, "+ Importer", self.import_library, bg=PANEL, padx=4, pady=3).pack(fill="x")
+        self.library_credit = lbl(parent, "Bibliothèque gratuite · molette pour parcourir", fg=MUTED, size=8, wraplength=LIBRARY_WIDTH - 6, justify="left")
+        self.library_credit.pack(side="bottom", fill="x", pady=(3, 0))
+        self.gallery_canvas = tk.Canvas(parent, bg=BG, highlightthickness=0, width=LIBRARY_WIDTH)
+        self.gallery_canvas.pack(fill="both", expand=True, pady=(6, 0))
         self.gallery_inner = tk.Frame(self.gallery_canvas, bg=BG)
         self.gallery_canvas.create_window(0, 0, window=self.gallery_inner, anchor="nw")
         self.gallery_inner.bind("<Configure>", lambda e: self.gallery_canvas.configure(scrollregion=self.gallery_canvas.bbox("all")))
-        self.gallery_canvas.bind("<Left>", lambda e: self.gallery_canvas.xview_scroll(-2, "units"))
-        self.gallery_canvas.bind("<Right>", lambda e: self.gallery_canvas.xview_scroll(2, "units"))
-        self.gallery_canvas.bind("<MouseWheel>", lambda e: self.gallery_canvas.xview_scroll(-1 if e.delta > 0 else 1, "units"))
-        self.gallery_canvas.bind("<Button-4>", lambda e: self.gallery_canvas.xview_scroll(-1, "units"))
-        self.gallery_canvas.bind("<Button-5>", lambda e: self.gallery_canvas.xview_scroll(1, "units"))
-        self.library_credit = lbl(parent, "Bibliothèque gratuite · molette pour parcourir", fg=MUTED, size=9, wraplength=480, justify="left")
-        self.library_credit.bind("<Configure>", lambda e: self.library_credit.config(wraplength=max(120, e.width - 8)))
+        self.bind_library_scroll(self.gallery_canvas)
         self.switch_library("avatars", load=False)
+
+    def bind_library_scroll(self, widget):
+        canvas = self.gallery_canvas
+        widget.bind("<Up>", lambda e: canvas.yview_scroll(-2, "units"))
+        widget.bind("<Down>", lambda e: canvas.yview_scroll(2, "units"))
+        widget.bind("<MouseWheel>", lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"))
+        widget.bind("<Button-4>", lambda e: canvas.yview_scroll(-1, "units"))
+        widget.bind("<Button-5>", lambda e: canvas.yview_scroll(1, "units"))
 
     def switch_library(self, kind, load=True):
         self.library_kind = kind
@@ -992,13 +998,16 @@ class App:
         self.library_buttons = {}
         category = next((key for key, text in self.library_categories.items() if text == self.library_cat.get()), "all")
         entries = weechat_library.filtered(self.catalogue[kind], category, kind)
-        self.gallery_canvas.xview_moveto(0)
+        self.gallery_canvas.yview_moveto(0)
         if kind == "backgrounds":
-            btn(self.gallery_inner, "Décor de\nl’avatar", self.clear_background, bg=PANEL, width=11, height=4).pack(side="left", padx=4, pady=4)
+            keep = btn(self.gallery_inner, "Décor de\nl’avatar", self.clear_background, bg=PANEL, width=11, height=4)
+            keep.pack(padx=4, pady=4)
+            self.bind_library_scroll(keep)
         buttons = []
         for entry in entries:
             b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=10, height=4, padx=4, pady=4)
-            b.pack(side="left", padx=4, pady=4)
+            b.pack(padx=4, pady=4)
+            self.bind_library_scroll(b)
             b.configure(highlightthickness=3, highlightcolor="#19B5FE", highlightbackground=GOLD if kind == "avatars" and entry.get("id") == self.selected else BG, bg=BG, activebackground=BG, bd=0)
             if kind == "avatars":
                 self.library_buttons[entry.get("id")] = b
@@ -1028,13 +1037,13 @@ class App:
 
     def reveal_library_button(self, button):
         self.root.update_idletasks()
-        total = max(1, self.gallery_inner.winfo_reqwidth())
-        start, end = self.gallery_canvas.xview()
-        left, right = button.winfo_x() / total, (button.winfo_x() + button.winfo_width()) / total
-        if left < start:
-            self.gallery_canvas.xview_moveto(left)
-        elif right > end:
-            self.gallery_canvas.xview_moveto(max(0, right - (end - start)))
+        total = max(1, self.gallery_inner.winfo_reqheight())
+        start, end = self.gallery_canvas.yview()
+        top, bottom = button.winfo_y() / total, (button.winfo_y() + button.winfo_height()) / total
+        if top < start:
+            self.gallery_canvas.yview_moveto(top)
+        elif bottom > end:
+            self.gallery_canvas.yview_moveto(max(0, bottom - (end - start)))
 
     def choose_library(self, entry, kind):
         if self.busy():
@@ -1327,16 +1336,16 @@ class App:
             self.load_balances()
 
     def update_license(self):
-        """Bouton sous l'écran : licence active, ou accès direct à son achat."""
+        """Bouton à côté de l'écran : licence active, ou accès direct à son achat."""
         if self.page == "transform":       # la transformation enregistre un fichier, sans caméra
             self.license_btn.pack_forget()
             return
         if not self.license_btn.winfo_manager():
-            self.license_btn.pack(anchor="w", padx=12, pady=(2, 4), before=self.camera_hint)
+            self.license_btn.pack(side="left")
         if self.session and self.license:
-            self.license_btn.config(text="✔ Weechat Camera activée à vie", bg=OK, fg=FG)
+            self.license_btn.config(text="✔ Caméra activée à vie", bg=OK, fg=FG)
         else:
-            self.license_btn.config(text="Activer Weechat Camera · 10 000 FCFA à vie", bg=LOCKED, fg=FG)
+            self.license_btn.config(text="Activer la caméra · 10 000 FCFA", bg=LOCKED, fg=FG)
         if not self.busy():
             state = "normal" if self.session and self.license else "disabled"
             self.btn.config(state=state)
