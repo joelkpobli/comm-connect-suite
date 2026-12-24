@@ -272,6 +272,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Préparation dans Paiements Fondateur : dossiers uniques, exclusion des achats/licences/comptes non confirmés ou suspendus, aperçus personnels FR/EN sans envoi ni transfert.
 - [x] Envoi depuis Paiements Fondateur : suivi par étape sans doublon, désinscription en un clic, adresse de JK Software Services LLC, essai vers soi-même.
 - [ ] Premier envoi réel : attend la publication du site puis le clic du propriétaire.
+- [ ] Deux rappels automatiques après le premier envoi : choix confirmé, attend un service de déclenchement différé connecté ; connexion Inngest non effectuée. Aucun rappel automatique actif.
 - [x] Accord promotionnel confirmé par le propriétaire ; domaine mail.weechat.online vérifié dans Joel’s Resend, aucune donnée transférée.
 - [x] 16 tests ciblés réussis ; contrôle navigateur de l’accès anonyme et compilation réussis ; revue indépendante sans défaut majeur.
 - [ ] Vérification visuelle dans un vrai compte fondateur : session de test non disponible pour le Supabase externe.
