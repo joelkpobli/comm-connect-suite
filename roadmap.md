@@ -216,5 +216,5 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 
 ## Solde Vidu avant appel (24 décembre)
 - [x] Contrôle en lecture seule avant ouverture ; comptes sous 120 crédits ignorés, solde inconnu bloquant, appel en cours inchangé.
-- [x] 34 tests passés ; soldes réels 3 / 1 000 / 1 000, API 2 sélectionnée par le contrôle sans ouverture d’appel payant.
+- [x] 35 tests ciblés passés après correction du format officiel Token ; soldes réels 3 / 1 000 / 1 000, API 2 sélectionnée avec le contrôle réel sans ouverture d’appel payant. Suite complète précédente : 468 tests passés.
 - [ ] Appel réel après publication : attend le propriétaire sur Windows.

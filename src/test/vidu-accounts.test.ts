@@ -76,7 +76,13 @@ describe('startup credit reserve', () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ remains: [{ type: 'metered', credit_remain: 1000 }] })).mockResolvedValueOnce(new Response('{}', { status: 401 }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await creditBalance('test-key')).toBe(1000);
-    expect(fetchMock).toHaveBeenCalledWith('https://api.vidu.com/ent/v2/credits', expect.objectContaining({ headers: { Authorization: 'test-key' } }));
+    expect(fetchMock).toHaveBeenCalledWith('https://api.vidu.com/ent/v2/credits', expect.objectContaining({ headers: { Authorization: 'Token test-key' } }));
     expect(await creditBalance('test-key')).toBeNull();
+  });
+  it('does not add the Token prefix twice', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ remains: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await creditBalance('Token test-key')).toBe(0);
+    expect(fetchMock).toHaveBeenCalledWith('https://api.vidu.com/ent/v2/credits', expect.objectContaining({ headers: { Authorization: 'Token test-key' } }));
   });
 });

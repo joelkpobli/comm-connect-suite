@@ -23,7 +23,7 @@ export function readCreditBalance(body: unknown): number | null {
 export async function creditBalance(key: string): Promise<number | null> {
   try {
     const r = await fetch('https://api.vidu.com/ent/v2/credits', {
-      headers: { Authorization: key }, signal: AbortSignal.timeout(10000),
+      headers: { Authorization: key.startsWith('Token ') ? key : `Token ${key}` }, signal: AbortSignal.timeout(10000),
     });
     return r.ok ? readCreditBalance(await r.json()) : null;
   } catch { return null; }
