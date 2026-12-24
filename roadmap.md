@@ -209,5 +209,6 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Véritable version 4K : attend un enregistrement source 4K ; la vidéo 1906 × 1022 est conservée intacte en attendant, sans agrandissement artificiel.
 
 ## Amélioration de la démonstration (24 décembre)
-- [ ] Préparer une version agrandie 3840 × 2160 avec netteté légère, son inchangé et aucune coupe, pour comparaison seulement.
-- [ ] Vérifier images, durée, son et lecture ; fournir la vidéo sans remplacer celle du site avant validation du propriétaire.
+- [x] Version agrandie 3840 × 2160 avec netteté légère, son inchangé et aucune coupe, pour comparaison seulement.
+- [x] Images comparées, décodage complet, durée 3 min 35, audio identique et lecture navigateur vérifiés ; vidéo fournie pour comparaison.
+- [ ] Remplacement sur le site : attend validation de la version améliorée par le propriétaire.
