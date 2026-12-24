@@ -1,46 +1,67 @@
-// Marketing drafts only. No trigger or delivery until the real-call video is approved.
-import { Button, Link, Text } from '@react-email/components';
+// Marketing drafts only. No trigger or delivery until the owner approves them and recipients can unsubscribe.
+import { Button, Img, Link, Section, Text } from '@react-email/components';
 import type { TemplateEntry } from './registry';
-import { EmailFrame, TELEGRAM_URL, emailLocale, styles } from './email-kit';
+import { DASHBOARD_URL, DOWNLOAD_URL, EmailFrame, TELEGRAM_URL, emailLocale, styles, whatsappMessage } from './email-kit';
 import { WHATSAPP_CHANNEL_URL } from '../weechat/contact';
 import { CAMERA_STREAM_DAYS } from '../weechat/stream-pass';
 import { CAMERA_STUDIO_BONUS_SECONDS } from '../weechat/studio-hours';
+import setupThumb from '../../assets/demos/weechat-guide-vignette.jpg.asset.json';
+import setupVideo from '../../assets/demos/weechat-guide-nettete-4k.mp4.asset.json';
+import liveThumb from '../../assets/demos/weechat-direct-vignette.jpg.asset.json';
+import liveVideo from '../../assets/demos/weechat-direct-1080.mp4.asset.json';
 
-const CAMERA_URL = 'https://www.weechat.online/credits#camera';
-interface Props { locale?: string; name?: string; realCallReady?: boolean; unsubscribeUrl?: string }
+// E-mail clients need absolute addresses.
+const SITE = 'https://www.weechat.online';
+const CAMERA_URL = `${SITE}/credits#camera`;
+
+interface Props { locale?: string; name?: string; unsubscribeUrl?: string }
 type Step = '1h' | '24h' | '72h';
+
 const COPY = {
   fr: {
-    '1h': { subject: 'Votre caméra Weechat : regardez avant de décider', title: 'Voyez ce que vous pouvez faire avec Weechat', intro: 'Vous avez commencé l’activation de Weechat Camera sans la terminer. Prenez le temps de regarder la démonstration avant de décider : vous n’avez pas besoin de nous croire sur parole.', outro: 'Si vous souhaitez continuer, vous retrouverez l’activation sur la même page. Aucun abonnement ni renouvellement automatique.' },
-    '24h': { subject: 'Une question avant d’activer Weechat Camera ?', title: 'Levons vos doutes, simplement', intro: 'Est-ce le fonctionnement du logiciel, le paiement ou la configuration qui vous a fait hésiter ? Regardez la démonstration et écrivez-nous sur WhatsApp : dites-nous ce qui vous bloque, nous vous guiderons.', outro: 'Weechat fonctionne sur un PC Windows 10 ou 11. Il accompagne vos applications d’appel : vous lancez vous-même votre appel et choisissez Weechat Camera comme caméra.' },
-    '72h': { subject: 'Un dernier message pour votre caméra Weechat', title: 'Votre décision, à votre rythme', intro: 'C’est notre dernier rappel concernant cette activation non finalisée. Vous pouvez revoir la démonstration, poser une question ou simplement revenir plus tard, quand vous serez prêt.', outro: 'Aucune urgence, aucune obligation. Nous ne vous enverrons plus de rappel pour cette tentative d’activation.' },
+    '1h': { subject: 'Merci pour votre inscription : voyez Weechat en action', title: 'Merci de nous avoir rejoints', intro: 'Merci pour votre inscription sur Weechat. Vous avez commencé l’activation de Weechat Camera sans la terminer. Avant de décider, regardez le logiciel fonctionner.' },
+    '24h': { subject: 'Qu’est-ce qui vous a bloqué ? Nous vous accompagnons', title: 'Dites-nous ce qui vous bloque', intro: 'Merci encore pour votre inscription. Le paiement, l’installation, la configuration ou un doute sur le résultat ? Dites-le-nous : nous vous accompagnons étape par étape jusqu’à votre premier appel.' },
+    '72h': { subject: 'Dernier rappel pour votre caméra Weechat', title: 'Quand vous serez prêt', intro: 'Merci pour votre inscription. C’est notre dernier message au sujet de cette activation : revoyez les démonstrations et revenez à votre rythme.' },
   },
   en: {
-    '1h': { subject: 'Your Weechat camera: watch before you decide', title: 'See what you can do with Weechat', intro: 'You started activating Weechat Camera but did not finish. Take a moment to watch the demonstration before deciding: you do not have to take our word for it.', outro: 'If you want to continue, activation is on the same page. No subscription or automatic renewal.' },
-    '24h': { subject: 'A question before activating Weechat Camera?', title: 'Let’s clear up your doubts', intro: 'Was it the software, payment or setup that made you hesitate? Watch the demonstration and message us on WhatsApp: tell us what is blocking you and we will guide you.', outro: 'Weechat runs on a Windows 10 or 11 PC. It works alongside your calling apps: you start the call yourself and select Weechat Camera as your camera.' },
-    '72h': { subject: 'One last message about your Weechat camera', title: 'Your decision, at your own pace', intro: 'This is our last reminder about this unfinished activation. You can watch the demonstration again, ask a question or come back later when you are ready.', outro: 'No rush, no obligation. We will not send you another reminder for this activation attempt.' },
+    '1h': { subject: 'Thank you for signing up: see Weechat in action', title: 'Thank you for joining us', intro: 'Thank you for signing up to Weechat. You started activating Weechat Camera but did not finish. Before you decide, watch the software working.' },
+    '24h': { subject: 'What stopped you? We will guide you', title: 'Tell us what is blocking you', intro: 'Thank you again for signing up. Payment, installation, setup or doubts about the result? Tell us: we will guide you step by step to your first call.' },
+    '72h': { subject: 'A last reminder about your Weechat camera', title: 'Whenever you are ready', intro: 'Thank you for signing up. This is our last message about this activation: watch the demonstrations again and come back at your own pace.' },
   },
 } as const;
 
-function CameraRecovery({ step, locale, name, realCallReady = false, unsubscribeUrl }: Props & { step: Step }) {
+const banner = (
+  <Section style={{ backgroundColor: '#070B12', borderRadius: '10px', borderBottom: '4px solid #19B5FE', padding: '14px 18px' }}>
+    <Img src={`${SITE}/icon-192.png`} width="36" height="36" alt="" style={{ display: 'inline-block', verticalAlign: 'middle', borderRadius: '8px' }} />
+    <span style={{ color: '#ffffff', fontSize: '22px', fontWeight: 700, verticalAlign: 'middle', marginLeft: '12px' }}>Weechat</span>
+  </Section>
+);
+
+function Video({ href, image, title }: { href: string; image: string; title: string }) {
+  return <Section style={{ margin: '16px 0' }}>
+    <Link href={href}><Img src={image} width="512" alt={title} style={{ width: '100%', height: 'auto', borderRadius: '10px', border: '1px solid #cbd5e1' }} /></Link>
+    <Text style={{ margin: '8px 0 0' }}><Link href={href} style={styles.link}>▶ {title}</Link></Text>
+  </Section>;
+}
+
+function CameraRecovery({ step, locale, name, unsubscribeUrl }: Props & { step: Step }) {
   const l = emailLocale(locale); const fr = l === 'fr'; const c = COPY[l][step];
-  return <EmailFrame locale={l} name={name} preview={c.subject} title={c.title}>
+  return <EmailFrame locale={l} name={name} preview={c.subject} title={c.title} banner={banner}>
     <Text style={styles.text}>{c.intro}</Text>
-    <Text style={styles.text}>{realCallReady
-      ? (fr ? 'La vidéo vous montre le déroulement d’un vrai appel WhatsApp avec Swap Live. Regardez la préparation dans le logiciel, puis le résultat pendant l’appel.' : 'The video shows a real WhatsApp call with Swap Live. Watch the setup in the software, then the result during the call.')
-      : (fr ? 'La démonstration de 3 min 35 montre le choix de l’avatar, les réglages et le démarrage de Swap Live, avec les explications du présentateur.' : 'The 3 min 35 demonstration shows avatar selection, settings and starting Swap Live, with the presenter’s explanations.')}</Text>
-    <Button href={CAMERA_URL} style={styles.button}>{fr ? 'Voir les démonstrations avant d’activer' : 'Watch demonstrations before activating'}</Button>
-    {step !== '72h' && <>
-      <Text style={styles.text}>{fr ? 'Ce que comprend l’activation :' : 'What activation includes:'}<br />
-        {fr ? '• La licence Weechat Camera à vie.' : '• A lifetime Weechat Camera licence.'}<br />
-        {fr ? `• 2 mois (${CAMERA_STREAM_DAYS} jours) de diffusion sur les réseaux : rediffusion et direct caméra, selon les accès de votre plateforme.` : `• 2 months (${CAMERA_STREAM_DAYS} days) of social broadcasting: replay and camera live, subject to your platform’s access requirements.`}<br />
-        {fr ? `• ${CAMERA_STUDIO_BONUS_SECONDS / 3600} heures de vidéos en boucle dans Weechat Camera, valables 1 an.` : `• ${CAMERA_STUDIO_BONUS_SECONDS / 3600} hours of looping videos in Weechat Camera, valid for 1 year.`}</Text>
-      <Text style={styles.note}>{fr ? 'La licence n’inclut pas d’appels Swap Live gratuits. Les appels avec avatar nécessitent un pack de points séparé.' : 'The licence does not include free Swap Live calls. Avatar calls require a separate points pack.'}</Text>
-    </>}
-    <Text style={styles.text}>{c.outro}</Text>
-    <Text style={styles.text}>{fr ? 'D’autres démonstrations et guides :' : 'More demonstrations and guides:'}<br />
-      <Link href={TELEGRAM_URL} style={styles.link}>{fr ? 'Rejoindre le canal Telegram' : 'Join the Telegram channel'}</Link><br />
-      <Link href={WHATSAPP_CHANNEL_URL} style={styles.link}>{fr ? 'Rejoindre la chaîne WhatsApp' : 'Join the WhatsApp channel'}</Link></Text>
+    <Video href={`${SITE}${setupVideo.url}`} image={`${SITE}${setupThumb.url}`} title={fr ? '1. Préparer Swap Live dans le logiciel (3 min 35)' : '1. Set up Swap Live in the software (3 min 35)'} />
+    <Video href={`${SITE}${liveVideo.url}`} image={`${SITE}${liveThumb.url}`} title={fr ? '2. L’avatar suit les mouvements en direct (2 min 13)' : '2. The avatar follows movements live (2 min 13)'} />
+    <Text style={styles.text}><strong>{fr ? 'Avec l’activation de Weechat Camera :' : 'With Weechat Camera activation:'}</strong><br />
+      {fr ? '• La licence caméra à vie, sans abonnement.' : '• A lifetime camera licence, with no subscription.'}<br />
+      {fr ? `• 2 mois offerts (${CAMERA_STREAM_DAYS} jours) de lives sur vos réseaux : rediffusion en direct d’une vidéo et direct caméra, selon les accès de votre plateforme.` : `• 2 months free (${CAMERA_STREAM_DAYS} days) of social lives: replay a video as a live or go live with your camera, subject to your platform’s access rules.`}<br />
+      {fr ? `• La diffusion en boucle : ${CAMERA_STUDIO_BONUS_SECONDS / 3600} heures de vidéos dans Weechat Camera, valables 1 an.` : `• Looping videos: ${CAMERA_STUDIO_BONUS_SECONDS / 3600} hours in Weechat Camera, valid for 1 year.`}</Text>
+    <Button href={CAMERA_URL} style={styles.button}>{fr ? 'Activer Weechat Camera' : 'Activate Weechat Camera'}</Button>
+    <Text style={styles.note}>{fr ? 'Sur PC Windows 10 ou 11. La licence n’inclut pas d’appels Swap Live gratuits : les appels avec avatar nécessitent un pack de points séparé.' : 'For Windows 10 or 11 PCs. The licence does not include free Swap Live calls: avatar calls require a separate points pack.'}</Text>
+    <Text style={styles.text}><strong>{fr ? 'Qu’est-ce qui vous a arrêté ?' : 'What stopped you?'}</strong></Text>
+    <Link href={whatsappMessage(fr ? 'Bonjour Weechat, je souhaite être accompagné pour activer Weechat Camera. Ce qui me bloque : ' : 'Hello Weechat, I would like help activating Weechat Camera. What is blocking me: ')} style={styles.choice}>{fr ? 'Me faire accompagner sur WhatsApp, étape par étape' : 'Get step-by-step help on WhatsApp'}</Link>
+    <Text style={styles.text}><strong>{fr ? 'Rejoignez la communauté Weechat' : 'Join the Weechat community'}</strong><br />{fr ? 'Pour apprendre l’inscription, la configuration et les appels :' : 'To learn sign-up, setup and calls:'}</Text>
+    <Link href={WHATSAPP_CHANNEL_URL} style={styles.choice}>{fr ? 'Rejoindre la chaîne WhatsApp' : 'Join the WhatsApp channel'}</Link>
+    <Link href={TELEGRAM_URL} style={styles.choice}>{fr ? 'Rejoindre le canal Telegram' : 'Join the Telegram channel'}</Link>
+    <Text style={styles.text}><Link href={DOWNLOAD_URL} style={styles.link}>{fr ? 'Télécharger le logiciel' : 'Download the software'}</Link> · <Link href={DASHBOARD_URL} style={styles.link}>{fr ? 'Mon tableau de bord' : 'My dashboard'}</Link></Text>
     {unsubscribeUrl ? <Text style={styles.note}><Link href={unsubscribeUrl} style={styles.link}>{fr ? 'Ne plus recevoir ces relances' : 'Unsubscribe from these reminders'}</Link></Text>
       : <Text style={styles.note}>{fr ? 'APERÇU UNIQUEMENT — Envoi désactivé. Le lien personnel de désinscription sera ajouté avant tout envoi.' : 'PREVIEW ONLY — Sending disabled. A personal unsubscribe link must be added before sending.'}</Text>}
   </EmailFrame>;
@@ -51,7 +72,7 @@ function entry(step: Step, label: string): TemplateEntry {
     component: (props: Props) => <CameraRecovery {...props} step={step} />,
     subject: data => COPY[emailLocale(data['locale'])][step].subject,
     displayName: `Relance caméra · ${label} · marketing (aperçu uniquement)`,
-    previewData: { locale: 'fr', name: 'Awa', realCallReady: false },
+    previewData: { locale: 'fr', name: 'Awa' },
   };
 }
 export const cameraRecovery1h = entry('1h', '1 heure');

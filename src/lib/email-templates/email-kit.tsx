@@ -20,9 +20,9 @@ const COMMON = {
   en: { hello: 'Hello', help: 'A question? Message the team on WhatsApp', bye: 'See you soon,', team: 'The Weechat team', helpMessage: 'Hello Weechat, I need help.' },
 } as const
 
-interface FrameProps { locale: EmailLocale; preview: string; title: string; name?: string | undefined; children: ReactNode }
+interface FrameProps { locale: EmailLocale; preview: string; title: string; name?: string | undefined; banner?: ReactNode; children: ReactNode }
 
-export const EmailFrame = ({ locale, preview, title, name, children }: FrameProps) => {
+export const EmailFrame = ({ locale, preview, title, name, banner, children }: FrameProps) => {
   const c = COMMON[locale]
   const first = name?.trim()
   return (
@@ -31,7 +31,7 @@ export const EmailFrame = ({ locale, preview, title, name, children }: FrameProp
       <Preview>{preview}</Preview>
       <Body style={styles.main}>
         <Container style={styles.container}>
-          <Text style={styles.brand}>Weechat</Text>
+          {banner ?? <Text style={styles.brand}>Weechat</Text>}
           <Heading style={styles.heading}>{title}</Heading>
           <Text style={styles.text}>{first ? `${c.hello} ${first},` : `${c.hello},`}</Text>
           {children}
