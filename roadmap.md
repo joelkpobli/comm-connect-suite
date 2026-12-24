@@ -237,3 +237,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Définir deux compositions : bureau proche en paysage et salon intime en portrait ; avatar et proportions à préserver.
 - [x] Deux essais approuvés générés et examinés : bureau paysage 1792×1008 et salon portrait 1008×1792 ; aucun appel Vidu ni changement du catalogue.
 - [ ] Validation du rendu par le propriétaire avant intégration ; le portrait conserve trop d’espace au-dessus de la tête, et les images générées ne garantissent pas une conservation pixel-identique de l’avatar.
+
+## Changement interactif de décor avant appel (24 décembre)
+- [x] Demande confirmée : montrer l’avatar dans le nouveau décor dans le grand aperçu, pas ajouter deux photos au catalogue.
+- [x] Vérifier le chemin actuel : update_scene_preview affiche une référence séparée ; refresh conserve la photo originale ; aucune composition avatar + décor gratuite n’est disponible dans ce chemin.
+- [ ] Réalisation : attend l’accord sur une méthode compatible avec le refus du détourage et des déformations. La génération d’images prend du temps, a un coût et ne garantit pas une identité inchangée ; ne pas lancer de génération automatique ou d’appel Vidu sans autorisation. Ne pas annoncer un aperçu identique au rendu d’appel.
