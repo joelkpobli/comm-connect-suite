@@ -64,6 +64,17 @@ class FramingTests(unittest.TestCase):
         self.assertIs(weechat_cloud.steady(None, moved), moved)            # première image : rien à stabiliser
         self.assertIs(weechat_cloud.steady(still[:270], moved), moved)     # cadrage changé : on repart de l'image neuve
 
+    def test_raw_avatar_pictures_keep_their_colours(self):
+        # Y=129, U=105, V=160 : les deux dispositions de pixels, avec les couleurs HD puis standard.
+        luma = bytes([129]) * 8
+        layouts = {0: luma + bytes([105]) * 2 + bytes([160]) * 2, 1: luma + bytes([105, 160]) * 2}
+        for kind, pixels in layouts.items():
+            for color, bgr in ((1, (83, 119, 189)), (0, (85, 115, 183))):
+                out = weechat_cloud.decode_picture(bytes([2, kind, color, 0, 4, 0, 2]) + pixels)
+                self.assertEqual(out.shape, (2, 4, 3))
+                self.assertLessEqual(int(np.abs(out.astype(int) - bgr).max()), 2, (kind, color, out[0, 0]))
+            self.assertIsNone(weechat_cloud.decode_picture(bytes([2, kind, 0, 0, 4, 0, 2]) + pixels[:-1]))   # image tronquée
+
     def test_matching_frame_is_untouched(self):
         img = np.random.default_rng(1).integers(0, 255, (720, 1280, 3), dtype=np.uint8)
         for fill in (False, True):

@@ -75,7 +75,7 @@ LOW_POINTS = 120  # 2 points/s : environ 60 s restantes
 # Weechat Camera reste horizontale (son pilote étire toute autre forme) : on choisit seulement le cadrage.
 FRAMING_LIVE = ["Image entière (bords flous)", "Plein cadre (sans bords)"]
 FRAMING_VIDEO = FRAMING_LIVE
-MOTION = ["Naturels (image stabilisée)", "Bruts (sans retouche)"]
+MOTION = ["Naturels (détails nets)", "Anti-scintillement"]
 # Décor derrière l'avatar pendant l'appel : choisi avant de démarrer, fixé pour tout l'appel.
 SCENES = [("avatar", "Décor de l'avatar"), ("room", "Mon décor réel")]
 # Affiché avant chaque appel : ces réglages décident du naturel de l'avatar, et chaque seconde d'appel coûte des points.
@@ -216,7 +216,7 @@ class App:
         self.video = None
         self.live_fill = True   # plein cadre par défaut : aucune bande sur les côtés pendant l'appel
         self.live_orientation = "landscape"
-        self.live_smooth = True   # image stabilisée par défaut : la peau et le décor ne scintillent pas
+        self.live_smooth = False  # image reçue telle quelle : l'adoucissement efface une partie des cheveux et du grain de peau
         self.background = None
         self.page = "visual"
         self.preview_video = None
@@ -456,7 +456,7 @@ class App:
         self.live_motion = ttk.Combobox(row, values=MOTION, width=22, state="readonly")
         self.live_motion.set(MOTION[0])
         self.live_motion.pack(fill="x")
-        self.live_motion.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_smooth", self.live_motion.current() == 0))
+        self.live_motion.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_smooth", self.live_motion.current() == 1))
         lbl(live, "Paysage : appel sur ordinateur. Portrait : appel sur téléphone ou live vertical. Plein cadre recadre sans étirer. Le cadrage final dépend aussi de l'application du correspondant.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")

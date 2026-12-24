@@ -76,6 +76,42 @@ def cover(bgr, size, top=0.5):
     return big[y:y + H, x:x + W]
 
 
+# Conversion YUV → BGR des images reçues en pixels bruts : (luminance, V→rouge, U→vert, V→vert, U→bleu, noir).
+_YUV = {0: (1.164383, 1.596027, 0.391762, 0.812968, 2.017232, 16),   # BT.601, plage vidéo
+        1: (1.164383, 1.792741, 0.213249, 0.532909, 2.112402, 16),   # BT.709, plage vidéo
+        2: (1.0, 1.402, 0.344136, 0.714136, 1.772, 0),               # BT.601, plage complète
+        3: (1.0, 1.5748, 0.187324, 0.468124, 1.8556, 0)}             # BT.709, plage complète
+
+
+def decode_picture(data):
+    """Image d'avatar envoyée par la fenêtre de liaison : pixels bruts (0x02, format, couleurs, largeur, hauteur) ou JPEG.
+    Renvoie une image BGR, ou None si le message est incomplet."""
+    if data[:1] != b"\x02":
+        return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if len(data) < 7:
+        return None
+    kind, color = data[1], data[2]
+    w, h = int.from_bytes(data[3:5], "big"), int.from_bytes(data[5:7], "big")
+    size = w * h * 3 // 2
+    if kind not in (0, 1) or color not in _YUV or not w or not h or w % 2 or h % 2 or len(data) - 7 != size:
+        return None
+    yuv = np.frombuffer(data, np.uint8, size, 7)
+    if color == 0:
+        return cv2.cvtColor(yuv.reshape(h * 3 // 2, w), cv2.COLOR_YUV2BGR_NV12 if kind else cv2.COLOR_YUV2BGR_I420)
+    y, chroma = yuv[:w * h].reshape(h, w), yuv[w * h:]
+    if kind:
+        uv = chroma.reshape(h // 2, w // 2, 2)
+        u, v = uv[:, :, 0], uv[:, :, 1]
+    else:
+        u, v = chroma[:w * h // 4].reshape(h // 2, w // 2), chroma[w * h // 4:].reshape(h // 2, w // 2)
+    full = cv2.merge([y] + [cv2.resize(p, (w, h), interpolation=cv2.INTER_LINEAR) for p in (u, v)])
+    ky, rv, gu, gv, bu, black = _YUV[color]
+    matrix = np.float32([[ky, bu, 0, -ky * black - 128 * bu],
+                         [ky, -gu, -gv, -ky * black + 128 * (gu + gv)],
+                         [ky, 0, rv, -ky * black - 128 * rv]])
+    return cv2.transform(full, matrix)
+
+
 def steady(prev, new, weight=0.5, calm=6, moving=20):
     """Stabilise l'image d'avatar : les zones qui ne bougent presque pas gardent une part de l'image précédente
     (peau et décor cessent de scintiller), les zones en mouvement prennent l'image neuve telle quelle —

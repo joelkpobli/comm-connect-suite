@@ -261,3 +261,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Vérifications de fichiers et des deux noms après installation, remplacement au redémarrage et lancement bloqué en cas d’échec ajoutés ; vérification Windows exigée dans GitHub avant release.
 - [ ] Exécution du contrôle d’installation Windows : attend compilation GitHub ; non exécutable sous Linux.
 - [ ] Livraison Windows et affichage réel : attend compilation GitHub et PC du propriétaire.
+
+## Fluidité et naturel du Swap Live (24 décembre)
+- [x] Avatar plus fluide et détails d’origine (cheveux, peau) : alléger la préparation des images sur le PC (8 à 10 img/s relevées sur l'enregistrement du propriétaire), adoucissement désactivé par défaut, consigne de fidélité.
+- [x] 30 img/s écarté : la caméra Weechat ignore ce réglage (vérifié dans le code du pilote).
+- [ ] Vérification dans un vrai appel : attend la publication du site, le nouvel installateur Windows et le PC du propriétaire.

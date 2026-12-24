@@ -29,6 +29,24 @@ describe('Vidu S3 session creation', () => {
     expect(result).toMatchObject({ ok: true, live: { liveId: 'live-s3', connId: 'connection' } });
   });
 
+  it('asks for a real-camera look that keeps the hair, skin and movements, with or without an outfit', async () => {
+    const prompts: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      prompts.push((JSON.parse(String(options.body)) as { prompt: string }).prompt);
+      return new Response('{}', { status: 200 });
+    }));
+    await createLive('test-key', 'avatar', 'c', 'avatar');
+    await createLive('test-key', 'avatar', 'c', 'room', 'outfit');
+    await createLive('test-key', 'avatar', 'c', 'library', undefined, '720p', 'background');
+    expect(prompts).toHaveLength(3);
+    for (const p of prompts) {
+      expect(p).toContain('individual hair strands');
+      expect(p).toContain('natural skin texture');
+      expect(p).toContain('no beautification, smoothing or retouching');
+      expect(p).toContain('movements smooth and natural');
+    }
+  });
+
   it('asks for the décor the caller chose: the avatar\'s own setting, or the caller\'s real room', async () => {
     const prompts: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {

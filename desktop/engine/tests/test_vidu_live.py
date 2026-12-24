@@ -136,6 +136,10 @@ async def offline():
     assert d({"up": {"fps": 30, "limit": "cpu"}, "down": {"fps": 16}})[0] == "pc"
     assert d({"up": {"fps": 9, "limit": "none"}, "down": {"fps": 16}, "rtt": 90})[0] == "cam"
     assert d({"up": {"fps": 30, "limit": "none"}, "down": {"fps": 8}, "rtt": 90})[0] == "service"
+    # Le service envoie bien mais ce PC n'affiche pas tout : c'est le PC qui freine, pas « fluidité correcte ».
+    code, text = d({"up": {"fps": 30, "limit": "none"}, "down": {"fps": 25}, "rtt": 150, "shown": 9.0})
+    assert code == "pc" and "25" in text and "9" in text
+    assert d({"up": {"fps": 30, "limit": "none"}, "down": {"fps": 25}, "rtt": 150, "shown": 24.0})[0] == "ok"
     assert d({"up": {"fps": 30, "limit": "none"}, "down": {"fps": 16}, "rtt": 90})[0] == "ok"
     assert d({"up": {}, "down": {}})[0] is None, "sans mesure, aucune conclusion"
     assert weechat_vidu.SEND_PROFILE["width"] * weechat_vidu.SEND_PROFILE["height"] < 1280 * 720 and weechat_vidu.SEND_PROFILE["frameRate"] >= 25

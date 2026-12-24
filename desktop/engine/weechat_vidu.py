@@ -16,7 +16,7 @@ import aiohttp, cv2, numpy as np
 from aiohttp import web
 
 import weechat_swap
-from weechat_cloud import CAMERA_SIZES, NOT_BILLED, output_size, present, steady
+from weechat_cloud import CAMERA_SIZES, NOT_BILLED, decode_picture, output_size, present, steady
 
 CONTROL_URL = "wss://api.vidu.com/live/ws/live/connect"
 PAGE_TIMEOUT = 45         # ouverture de la fenêtre + webcam
@@ -106,6 +106,10 @@ def diagnose(stats):
                        "Éclairez votre visage : une webcam ralentit dans la pénombre.")
     if got is not None and got < 12:
         return "service", f"Fluidité : le service d'avatar ne renvoie que {got:.0f} images/s en ce moment, votre connexion et votre webcam sont correctes."
+    shown = stats.get("shown")
+    if got is not None and shown and shown < got * 0.7:
+        return "pc", (f"Fluidité : le service envoie {got:.0f} images/s mais ce PC n'en affiche que {shown:.0f}. "
+                      "Fermez les enregistreurs d'écran et les autres applications, et restez en HD · 720p.")
     if sent is None or got is None:
         return None, ""
     return "ok", f"Fluidité correcte : webcam {sent:.0f} images/s, avatar {got:.0f} images/s" + (f", réseau {rtt:.0f} ms." if rtt else ".")
@@ -143,7 +147,7 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
 
     def measured(stats):
         """Annonce ce qui limite la fluidité, une fois confirmé par deux mesures de suite, et seulement quand cela change."""
-        code, text = diagnose(stats)
+        code, text = diagnose(dict(stats, shown=state["fps"]))
         confirmed, state["verdict"] = code == state["verdict"], code
         if code and confirmed and code != state["said"]:
             state["said"] = code
@@ -151,7 +155,7 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
 
     def show(jpeg):
         nonlocal source_size
-        bgr = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+        bgr = decode_picture(jpeg)
         if bgr is None:
             return
         if source_size is None:
@@ -196,13 +200,13 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
     async def bridge(request):
         if state["bridge"] is not None:
             return web.Response(status=409)
-        ws = web.WebSocketResponse(max_msg_size=4 * 1024 * 1024, heartbeat=15)
+        ws = web.WebSocketResponse(max_msg_size=8 * 1024 * 1024, heartbeat=15)
         await ws.prepare(request)
         state["bridge"] = ws
         try:
             async for msg in ws:
                 if msg.type == aiohttp.WSMsgType.BINARY:
-                    if msg.data[:1] == LOCAL_MARK:   # une image d'avatar (JPEG) commence toujours par 0xFF
+                    if msg.data[:1] == LOCAL_MARK:   # une image d'avatar commence par 0x02 (pixels bruts) ou 0xFF (JPEG)
                         local(msg.data[1:])
                         continue
                     state["next"] = msg.data
@@ -426,6 +430,20 @@ window.weechatLinks = [];
   const waiters = [];
   const nextTick = () => new Promise((r) => waiters.push(r));
   const relay = new Worker(URL.createObjectURL(new Blob([`
+    // The avatar's own pixels, copied as received: compressing every picture took longer than the gap between two pictures
+    // on a PC, and softened hair and skin. Unusual pictures (other layout, rotated, odd size) still go as JPEG.
+    async function pixels(frame) {
+      const kind = ["I420", "NV12"].indexOf(frame.format), area = frame.visibleRect;
+      if (kind < 0 || !area || frame.rotation || frame.flip) return null;
+      const w = area.width, h = area.height;
+      if (w % 2 || h % 2 || w !== frame.displayWidth || h !== frame.displayHeight) return null;
+      try {
+        const out = new Uint8Array(7 + frame.allocationSize()), color = frame.colorSpace || {};
+        out.set([2, kind, (color.matrix === "bt709" ? 1 : 0) + (color.fullRange ? 2 : 0), w >> 8, w & 255, h >> 8, h & 255]);
+        await frame.copyTo(out.subarray(7));
+        return out;
+      } catch (e) { return null; }
+    }
     setInterval(() => postMessage("tick"), 50);
     onmessage = async ({ data: job }) => {
       const canvas = new OffscreenCanvas(2, 2), ctx = canvas.getContext("2d"), reader = job.frames.getReader();
@@ -437,6 +455,10 @@ window.weechatLinks = [];
           const now = performance.now(), w = value.displayWidth, h = value.displayHeight;
           if (now - last < job.gap || !w || !h) continue;
           last = now;
+          if (job.raw) {
+            const out = await pixels(value);
+            if (out) { postMessage(out.buffer, [out.buffer]); continue; }
+          }
           const k = Math.min(1, job.width / w), cw = Math.round(w * k), ch = Math.round(h * k);
           if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
           ctx.drawImage(value, 0, 0, cw, ch);
@@ -450,7 +472,10 @@ window.weechatLinks = [];
   `], { type: "text/javascript" })));
   relay.onmessage = (e) => {
     if (e.data === "tick") { waiters.splice(0).forEach((r) => r()); return; }
-    if (ws.readyState === 1 && ws.bufferedAmount < 600000) ws.send(e.data);   // a picture that cannot leave at once is dropped
+    // A picture that cannot leave at once is dropped. The small private webcam picture (marked 1) may wait behind one avatar picture,
+    // otherwise the large avatar pictures would freeze the webcam frame in Weechat.
+    const limit = new Uint8Array(e.data, 0, 1)[0] === 1 ? 4000000 : 600000;
+    if (ws.readyState === 1 && ws.bufferedAmount < limit) ws.send(e.data);
   };
   // Only the newest picture of a track is kept (maxBufferSize 1): no backlog, so no growing delay.
   const forward = (track, job) => {
@@ -547,7 +572,8 @@ window.weechatLinks = [];
     for (let i = 0; i < 200 && !(video.srcObject && video.srcObject.getVideoTracks().length); i++) await nextTick();
     const track = video.srcObject && video.srcObject.getVideoTracks()[0];
     if (!track) return fail("join", "no avatar track");
-    forward(track, { width: cfg.outputWidth || 1280, quality: 0.95, gap: 25, mark: [] });
+    // The gap only guards against a flood: pictures that arrive bunched together after a network hiccup are all shown.
+    forward(track, { width: cfg.outputWidth || 1280, quality: 0.95, gap: 10, raw: true, mark: [] });
   }
 
   async function leave() {

@@ -42,15 +42,18 @@ export function readCreate(status: number, body: unknown, connId: string): Creat
 /** What stays behind the avatar, chosen in the Windows app before the call: the avatar photo's own setting, or the caller's real room. */
 export type SwapScene = 'avatar' | 'room' | 'library';
 export type LiveResolution = '720p' | '1080p';
-const PERSON = 'Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person\'s movements, gestures and facial expressions.';
+// A call must look filmed, not generated: ask for the character's own details and the caller's own rhythm.
+const FAITHFUL = 'Keep it photorealistic like a real camera: the character\'s exact face, hairline and hairstyle with individual hair strands, and natural skin texture with pores and small imperfections, with no beautification, smoothing or retouching. Keep movements smooth and natural, including blinking and lip movements, and keep the same identity from start to end.';
+const PERSON = `Replace the entire person in the live video with the character in the reference image, including face, body, hair and clothing. Follow the original person's movements, gestures and facial expressions. ${FAITHFUL}`;
 // With an outfit picture the provider receives two references: the avatar first, the garment second.
 const DRESSED = 'Replace the entire person in the live video with the character in the first reference image, including face, body and hair. Dress the character in the clothing shown in the second reference image instead of the character\'s own clothing; take only the clothing from the second image, never its face, body or background. Follow the original person\'s movements, gestures and facial expressions.';
+const DRESSED_FAITHFUL = `${DRESSED} ${FAITHFUL}`;
 export const scenePrompt = (scene: SwapScene, outfit = false) => {
   if (scene === 'library') return `${PERSON.replace('reference image', 'first reference image')} Replace the entire live video background with the setting in the second reference image. Use the second image only for the background, never its people or clothing. Keep the character centered, with natural proportions and camera framing.`;
   const first = outfit ? 'first reference image' : 'reference image';
   return scene === 'room'
-    ? `${outfit ? DRESSED : PERSON} Preserve the live video background and camera framing.`
-    : `${outfit ? DRESSED : PERSON} Replace the live video background with the setting shown behind the character in the ${first}, and keep the camera framing.`;
+    ? `${outfit ? DRESSED_FAITHFUL : PERSON} Preserve the live video background and camera framing.`
+    : `${outfit ? DRESSED_FAITHFUL : PERSON} Replace the live video background with the setting shown behind the character in the ${first}, and keep the camera framing.`;
 };
 
 /** `outfit`: optional garment picture (data URI) the avatar wears for this call; it costs nothing more, the provider bills per second only. */
