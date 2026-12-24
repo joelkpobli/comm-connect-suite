@@ -1,6 +1,8 @@
 import { PlanCompare } from './pricing-extras';
 import { ReferralBox } from './referral-box';
 import { OfferSelector } from './offer-selector';
+import { CameraDemos } from './camera-demos';
+import { CameraBenefits } from './camera-benefits';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
 import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
 import { StreamFormulaPicker } from './stream-offers';
@@ -90,13 +92,13 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
     {kind !== 'camera' && <OfferSelector key={`${kind}-${formula}`} plans={list} currency={cur} locale={locale} action={buy} />}
     {kind !== 'camera' && <ReferralBox en={en} />}
     {payError && <p role="alert" className="mt-3 text-sm text-destructive">{en ? 'Payment could not start. Please try again.' : 'Le paiement n’a pas pu démarrer. Réessayez.'}</p>}
-    {kind === 'camera' && <div className="lp-prices one camera-offer"><article className="lp-camcard">
+    {kind === 'camera' && <div className="space-y-6"><CameraDemos fr={!en} /><div className="lp-prices one camera-offer"><article className="lp-camcard">
       <header><h3>{c.camTitle}</h3><span className="lp-badge">{c.camSub}</span></header>
       <strong>{cameraLicense.price[cur]}<small>{sym(cur)}</small></strong>
-      {studio?.enabled && <p className="text-sm text-primary">{en ? '72 broadcasting hours included on activation, once per account.' : '72 heures de diffusion offertes à l’activation, une seule fois par compte.'}</p>}
-      <ul>{c.camLines.map(l => <li key={l}><Check size={16} />{l}</li>)}</ul>
+      <CameraBenefits fr={!en} studioEnabled={studio?.enabled === true} />
+      <p className="my-4 text-sm leading-relaxed text-muted-foreground">{en ? 'Your licence and included benefits are activated automatically after payment confirmation. Mobile Money operator fees may be added on the payment page.' : 'Votre licence et les avantages inclus sont activés automatiquement après confirmation du paiement. Des frais de l’opérateur Mobile Money peuvent s’ajouter sur la page de paiement.'}</p>
       {hasLicense ? <span className="demo-badge"><span />{en ? 'Lifetime licence active' : 'Licence active à vie'}</span> : <Button size="lg" className="h-auto w-full whitespace-normal text-center text-base font-semibold" disabled={busy !== null} onClick={() => pay('camera-license')}>{busy === 'camera-license' ? '…' : (en ? 'Activate Weechat Camera' : 'Activer la caméra Weechat')}</Button>}
-    </article></div>}
+    </article></div></div>}
     {kind === 'swap' && <PlanCompare locale={locale} cur={cur} studioEnabled={studio?.enabled === true} />}
     <div className="credits-footnote"><ShieldCheck size={18} /><p>{method === 'mobile' ? (en ? 'Mobile Money in 20+ African countries: Wave, Orange Money, MTN MoMo, Moov Money and more. Charged in FCFA.' : 'Mobile Money dans plus de 20 pays d’Afrique : Wave, Orange Money, MTN MoMo, Moov Money et autres. Montant débité en FCFA.') : (en ? 'Secure payment by Visa, Mastercard, Apple Pay or Google Pay.' : 'Paiement sécurisé par Visa, Mastercard, Apple Pay ou Google Pay.')}<span>{en ? 'Your balance is credited automatically after confirmation. ' : 'Votre solde est crédité automatiquement après confirmation.'}</span></p></div>
 

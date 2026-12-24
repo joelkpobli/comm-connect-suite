@@ -10,6 +10,7 @@ import { TransactionRows } from './shared';
 import { useDemo } from './provider';
 import { VirtualNumbersOffer } from './virtual-numbers-offer';
 import { DashboardWelcome } from './dashboard-welcome';
+import { CameraDemos } from './camera-demos';
 import { streamStatus } from './stream-offers';
 import { AFFILIATE_RATE_PCT } from '@/lib/weechat/affiliate';
 
@@ -29,7 +30,7 @@ export function DashboardPage() {
     { icon: Coins, label: fr ? 'Points · Swap Live & Studio' : 'Points · Swap Live & Studio', value: `${formatCredits(pts)} pts`, hint: `≈ ${mmss(Math.floor(pts / 2))} Swap Live`, exp: fmtExpiry(v?.credits, !fr) },
     { icon: AudioLines, label: fr ? 'Minutes · Traduction vocale' : 'Minutes · Voice translation', value: audio === undefined ? '…' : mmss(audio), hint: fr ? 'Appels et lives traduits' : 'Translated calls and lives', exp: fmtExpiry(v?.audio, !fr) },
   ];
-  if (studio?.enabled) balances.push({ icon: Monitor, label: fr ? 'Heures · Diffusion Studio' : 'Hours · Studio broadcasting', value: `${Math.floor(studio.seconds / 3600)} h ${Math.floor(studio.seconds % 3600 / 60)} min`, hint: fr ? 'Vidéos en boucle' : 'Looping videos', exp: fmtExpiry(studio.expiresAt, !fr) });
+  if (studio?.enabled) balances.push({ icon: Monitor, label: fr ? 'Heures · Vidéos en boucle' : 'Hours · Looping videos', value: `${Math.floor(studio.seconds / 3600)} h ${Math.floor(studio.seconds % 3600 / 60)} min`, hint: fr ? 'Dans Weechat Camera pendant vos appels — distinct de la diffusion sur les réseaux' : 'In Weechat Camera during calls — separate from social broadcasting', exp: fmtExpiry(studio.expiresAt, !fr) });
   const features = [
     { icon: Video, title: 'Swap Live & Studio', desc: fr ? 'Changez de visage ou diffusez une vidéo dans vos appels.' : 'Swap your face or broadcast a video in your calls.', badge: fr ? 'Application Windows requise' : 'Windows app required', badgeIcon: Monitor, to: '/telecharger' as const, cta: fr ? 'Télécharger / Lancer' : 'Download / Launch' },
     { icon: Languages, title: fr ? 'Traduction vocale live' : 'Live voice translation', desc: fr ? 'Parlez votre langue, votre interlocuteur entend la sienne.' : 'Speak your language, they hear theirs.', badge: fr ? 'Directement sur le Web' : 'Right on the web', badgeIcon: Globe, to: '/traduction' as const, cta: fr ? 'Démarrer un appel' : 'Start a call' },
@@ -39,6 +40,7 @@ export function DashboardPage() {
 
   return <div className="space-y-10">
     <DashboardWelcome fr={fr} name={profile.display_name || profile.email} />
+    <CameraDemos fr={fr} compact />
 
     <section aria-label={fr ? 'Soldes' : 'Balances'} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {balances.map(b => <article key={b.label} className="min-w-0 flex flex-col gap-2 rounded-lg border border-border bg-card p-5 shadow-sm">
@@ -54,7 +56,8 @@ export function DashboardPage() {
           : <><p className="text-2xl font-bold text-foreground">{fr ? 'Non activée' : 'Not active'}</p><Button asChild className="mt-auto h-auto whitespace-normal text-center"><Link to="/credits" hash="camera">{fr ? 'Activer la caméra Weechat' : 'Activate Weechat Camera'}</Link></Button></>}
       </article>
       {pass?.ready && <article className="min-w-0 flex flex-col gap-2 rounded-lg border border-border bg-card p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Radio size={18} className="text-primary" />{fr ? 'Diffusion en direct' : 'Live broadcasting'}</div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Radio size={18} className="text-primary" />{fr ? 'Diffusion sur les réseaux' : 'Social broadcasting'}</div>
+        <p className="text-xs text-muted-foreground">{fr ? '2 mois (60 jours) des deux diffusions offerts à l’activation caméra, une seule fois.' : '2 months (60 days) of both broadcasts included on camera activation, once per account.'}</p>
         {streamStatus(pass, locale).map(s => <p key={s.key} className="text-sm"><span className="block font-semibold text-foreground">{s.name}</span><span className={s.active ? 'text-primary' : 'text-muted-foreground'}>{s.text}</span></p>)}
         <Link to="/credits" hash="diffusion" className="mt-auto inline-flex items-center gap-1 text-sm text-primary">{pass.replayActive || pass.liveActive ? (fr ? 'Prolonger' : 'Extend') : (fr ? 'Voir les formules' : 'View plans')}<ArrowRight size={15} /></Link>
       </article>}

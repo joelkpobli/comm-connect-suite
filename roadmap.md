@@ -198,3 +198,9 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - Affiliation et reçus : code lu, référence de paiement conservée ; aucune campagne ni envoi manuel déclenchés.
 - Tableau de bord, historique des points et Windows : code lu, soldes issus des mêmes livres de comptes ; historique explicitement limité aux points, pas une liste des achats audio.
 - Aucun rattrapage de paiement réel lancé sans référence ; paiements réglés et réglages existants laissés inchangés.
+
+## Démonstrations avant activation caméra (24 décembre)
+- [ ] Monter les deux séquences validées, voix originale, sans attente ni fenêtre technique.
+- [ ] Intégrer les démonstrations sur Recharge et tableau de bord ; distinguer licence, 60 jours réseaux et 72 h boucle.
+- [ ] Vérifier lecteurs, mobile et paiement inchangé.
+- [ ] Troisième vidéo : attend le vrai appel WhatsApp fourni par le propriétaire.

@@ -9,6 +9,7 @@ import { featureCards, usagePolicy } from '@/lib/weechat/feature-status';
 import { CameraGuide } from '@/components/weechat/camera-guide';
 import { SwapTips } from '@/components/weechat/swap-tips';
 import { StreamGuide } from '@/components/weechat/stream-guide';
+import { CameraDemos } from '@/components/weechat/camera-demos';
 
 export const Route = createFileRoute('/telecharger')({
   head: () => { const h = pageHead('Télécharger la caméra virtuelle Windows pour WhatsApp, TikTok Live et Zoom', 'Téléchargez Weechat pour Windows : caméra virtuelle sans OBS pour appels vidéo WhatsApp Desktop, Instagram, Snapchat, Telegram, Zoom, Teams et TikTok Live Studio. Tutoriels pas à pas.'); return { meta: [...h.meta, { property: 'og:url', content: 'https://www.weechat.online/telecharger' }], links: [{ rel: 'canonical', href: 'https://www.weechat.online/telecharger' }] }; },
@@ -67,6 +68,7 @@ function DownloadPage() {
       ['Start the engine', 'Open Weechat, pick a photo and the right webcam, then “Start”.'],
       ['Pick the camera', 'In WhatsApp, Zoom or Teams, select “Weechat Camera”.'],
     ]).map(([t, d], i) => <article key={t} className="dl-card"><span className="dl-num">{i + 1}</span><h3>{t}</h3><p>{d}</p></article>)}</section>
+    <CameraDemos fr={fr} />
     <CameraGuide fr={fr} />
     <StreamGuide fr={fr} />
     <nav className="flex flex-wrap gap-2" aria-label={fr ? 'Sommaire des guides' : 'Guide contents'}>{cards.map(c => <Button asChild key={c.id} variant="outline"><a href={`#${c.id}`}>{c.title}</a></Button>)}<Button asChild variant="outline"><a href="#guide-diffusion">{fr ? 'Diffusion en direct et en boucle' : 'Live and loop broadcasting'}</a></Button><Button asChild variant="outline"><a href="#points"><Coins />{fr ? 'Points et minutes' : 'Points and minutes'}</a></Button><Button asChild variant="outline"><a href="#depannage">{fr ? 'Dépannage' : 'Troubleshooting'}</a></Button></nav>
