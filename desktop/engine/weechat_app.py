@@ -44,6 +44,7 @@ import weechat_account
 import weechat_voice
 import weechat_updater
 import weechat_library
+import weechat_decor
 import weechat_cloud
 import weechat_stream
 import webbrowser
@@ -203,6 +204,7 @@ class App:
         self.face = None
         self.frame = None
         self.avatar = None       # photo choisie, affichée en grand dès le choix
+        self.avatar_mask = None  # détourage préparé et vérifié, aperçu fixe uniquement
         self.mirror = None       # webcam réelle, affichée dans son cadre à gauche (avant et pendant l'appel), jamais envoyée
         self.selected = None     # avatar du catalogue choisi, entouré dans le carrousel
         self.library_buttons = {}
@@ -1034,11 +1036,12 @@ class App:
                 image = weechat_cloud.read_image(path)
                 if image is None:
                     raise ValueError("Image illisible")
+                mask = weechat_decor.load_mask(entry.get("id"), image) if kind == "avatars" else None
                 def apply():
                     if self.busy():
                         return
                     if kind == "avatars":
-                        self.set_avatar(path, image)
+                        self.set_avatar(path, image, mask)
                         self.mark_selected(entry.get("id"))
                     else:
                         self.set_background(image, entry.get("title") or entry.get("id") or "Décor choisi")
@@ -1082,7 +1085,8 @@ class App:
             self.decor_thumb.config(image=photo)
             self.decor_thumb.image = photo
             self.show_scene()
-            self.status.config(text="Décor choisi pour le prochain appel : " + name + ". Le résultat apparaît après Démarrer.")
+            self.status.config(text="Décor choisi pour le prochain appel : " + name + (". Aperçu fixe gratuit ; le rendu animé peut différer." if self.avatar_mask is not None else ". Aperçu immédiat indisponible pour cet avatar ; le résultat apparaît après Démarrer."))
+            self.refresh()
         else:
             self.status.config(text="Arrière-plan choisi pour les bordures de la vidéo ; la vidéo elle-même reste intacte.")
 
@@ -1122,15 +1126,21 @@ class App:
         if hasattr(self, "scene_lbl"):
             self.scene_lbl.config(text="Décor derrière l’avatar : " + (self.background_name or text) if self.scene.get() == "library" else "Décor derrière l’avatar : " + text)
         self.update_scene_preview()
+        self.refresh()
 
     def update_scene_preview(self):
-        """Immediate, private reference view, never a fake generated avatar or a paid call."""
+        """Label the free composition; retain a reference fallback for unprepared images."""
         if not hasattr(self, "scene_preview"):
             return
         if self.page not in ("visual", "voice") or self.busy() or self.scene.get() == "avatar":
             self.scene_preview.place_forget()
             return
         reference = self.mirror if self.scene.get() == "room" else self.background
+        if self.avatar_mask is not None and reference is not None:
+            self.scene_preview.config(image="", text="Aperçu fixe gratuit\nLe rendu animé peut différer")
+            self.scene_preview.image = None
+            self.scene_preview.place(relx=0, rely=0, anchor="nw", x=8, y=8)
+            return
         caption = "Votre pièce · aperçu privé" if self.scene.get() == "room" else "Décor choisi · référence"
         if reference is None:
             self.scene_preview.config(image="", text="Activez votre caméra\npour voir votre pièce")
@@ -1229,9 +1239,13 @@ class App:
         self.outfit_lbl.config(text="Tenue de la photo d'avatar.", fg=MUTED)
         self.outfit_drop.pack_forget()
 
-    def set_avatar(self, path, image):
+    def set_avatar(self, path, image, mask=None):
         self.face, self.avatar = path, image
-        self.face_lbl.config(text="✓ Avatar prêt : " + os.path.basename(path), fg=SUCCESS)
+        self.avatar_mask = mask
+        self.face_lbl.config(text="✓ Avatar prêt : " + os.path.basename(path) + ("\nDécor immédiat disponible" if mask is not None else "\nAperçu de décor non préparé"), fg=SUCCESS)
+        if self.scene.get() != "avatar":
+            self.status.config(text="Aperçu fixe gratuit ; le rendu animé peut différer." if mask is not None else "Aperçu immédiat indisponible pour cet avatar. Le décor reste choisi pour le prochain appel.")
+        self.refresh()
         self.log("Avatar prêt. Démarrez pour voir ses mouvements : le direct consomme vos points même sans appel WhatsApp.")
 
     def pick_transform_photo(self):
@@ -2077,9 +2091,11 @@ class App:
         self.resize_preview()
         img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.stream_still if self.page == "replay" else self.avatar if self.page in ("visual", "voice") else None
         if live is None and img is self.avatar and img is not None:
-            key = (id(img), self.live_orientation, self.live_fill, id(self.background))
+            backdrop = self.background if self.scene.get() == "library" else small if self.scene.get() == "room" else None
+            key = (id(img), self.live_orientation, self.live_fill, self.scene.get(), id(backdrop), id(self.avatar_mask))
             if getattr(self, "still_key", None) != key:   # recomposer seulement quand l'avatar ou son cadrage change
-                self.still, self.still_key = weechat_cloud.present(img, weechat_cloud.CAMERA_SIZE, self.live_orientation, self.live_fill, None), key
+                composed = weechat_decor.compose(img, self.avatar_mask, backdrop)
+                self.still, self.still_key = weechat_cloud.present(composed, weechat_cloud.CAMERA_SIZE, self.live_orientation, self.live_fill, None), key
             img = self.still
         target = self.fullscreen_view if self.fullscreen_view is not None else self.view
         if img is not None:

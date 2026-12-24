@@ -30,6 +30,8 @@ class LibraryTests(unittest.TestCase):
     def test_packaging_includes_legacy_media_without_paid_downloads(self):
         with tempfile.TemporaryDirectory() as path:
             L.bundle(path)
+            self.assertTrue((Path(path) / 'decor-assets/manifest.json').is_file())
+            self.assertTrue((Path(path) / 'decor-assets/p36764828.png').is_file())
             data = json.loads((Path(path) / 'library/catalogue.json').read_text())
             for rows in data.values():
                 for e in rows:

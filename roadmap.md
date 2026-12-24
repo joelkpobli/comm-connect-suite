@@ -231,7 +231,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Aperçu immédiat des références de décor avant appel, sans génération ni débit ; choix verrouillés pendant l'appel. Le résultat avatar + nouveau décor n'est pas simulé.
 - [x] Tests de cadrage, flux vertical réellement reçu en local et fenêtre Windows simulée à deux tailles d'écran.
 - [ ] Livraison du pilote et validation WhatsApp/Messenger/TikTok/YouTube/Facebook sur PC réel : attend compilation GitHub et PC du propriétaire.
-- [ ] Prévisualisation complète de l'avatar dans un nouveau décor sans appel : pas de chaîne locale de segmentation validée, ni de génération gratuite confirmée chez le fournisseur. Ne pas annoncer la référence comme résultat.
+- [x] Prévisualisation gratuite de l’avatar préparé dans un nouveau décor : masque validé et composition locale, distincte du rendu animé ; imports et autres avatars gardent l’aperçu de référence.
 
 ## Essais de décors proportionnés (24 décembre)
 - [x] Définir deux compositions : bureau proche en paysage et salon intime en portrait ; avatar et proportions à préserver.
@@ -241,5 +241,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 ## Changement interactif de décor avant appel (24 décembre)
 - [x] Demande confirmée : montrer l’avatar dans le nouveau décor dans le grand aperçu, pas ajouter deux photos au catalogue.
 - [x] Vérifier le chemin actuel : update_scene_preview affiche une référence séparée ; refresh conserve la photo originale ; aucune composition avatar + décor gratuite n’est disponible dans ce chemin.
-- [ ] Réalisation : attend l’accord sur une méthode compatible avec le refus du détourage et des déformations. La génération d’images prend du temps, a un coût et ne garantit pas une identité inchangée ; ne pas lancer de génération automatique ou d’appel Vidu sans autorisation. Ne pas annoncer un aperçu identique au rendu d’appel.
-- Étude coût/conservation (24 décembre) : image préparée par Vidu viduq2 = 8 crédits (0,04 $) en 1080p, tarif officiel, visage régénéré, non testée. Détourage préparé à l'avance (BiRefNet portrait, local, gratuit) : intérieur de l'avatar identique au pixel sur 2 essais ; salon propre, cuisine avec reflets jaunes dans les cheveux et léger contour. En attente du choix du propriétaire avant intégration.
+- [x] Accord reçu pour les détourages préparés de qualité : premier avatar (salon) retenu ; cuisine rejetée pour les reflets dans les cheveux. Catalogue original préservé.
+- [x] Composition locale instantanée branchée au grand aperçu, bibliothèque ou pièce réelle ; conservation de la photo originale pour l’appel, imports non préparés sans détourage automatique, masques inclus dans l’installateur sans modèle supplémentaire.
+- [x] 29 tests ciblés (composition, catalogue, fenêtre, contrat d’appel et cadrage) ; deux décors avec la vraie photo, portrait et absence de débit vérifiés dans la fenêtre sous Xvfb. Intérieur de l’avatar inchangé, aucun modèle installé chez l’utilisateur.
+- [ ] Vérification de cette version installée sur Windows : attend compilation GitHub et PC du propriétaire ; rendu animé non testé, aucun appel payant lancé.
+- Étude coût/conservation (24 décembre) : génération Vidu non retenue ; masque salon préparé gratuitement et retenu, cuisine rejetée. Aucun modèle ni génération ajoutés au logiciel.

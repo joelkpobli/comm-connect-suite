@@ -82,6 +82,8 @@ def bundle(destination, download=False):
     root = Path(__file__).resolve().parents[2]
     data = source_catalogue(root)
     dest = Path(destination)
+    # Reviewed masks are shipped locally; end users never download a matting model.
+    shutil.copytree(Path(__file__).parent / "decor-assets", dest / "decor-assets", dirs_exist_ok=True)
     (dest / "library").mkdir(parents=True, exist_ok=True)
     (dest / "library/catalogue.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     for entries in data.values():

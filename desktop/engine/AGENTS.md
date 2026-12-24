@@ -19,7 +19,7 @@
 - Background images may fill unoccupied camera borders only; do not advertise person/background segmentation until a validated live pipeline exists.
 - Transformation photo/video selections are separate from live avatar and loop video selections; only a completed transformation populates the loop video.
 
-- Avatars come only from library-avatars.json (normalised 16:9 webcam-style real photos with their setting), bundled by CI for offline first use; no legacy cut-outs, so Windows and web share the same catalogue.
+- Avatars come only from library-avatars.json (normalised webcam photos), bundled by CI for offline use; reviewed masks in decor-assets are auxiliary still-preview assets, not replacement catalogue portraits. weechat_decor verifies the decoded source fingerprint before using a mask, preserving original references and imported photos.
 
 - Loop-video audio may feed both the selected call output and the default PC output; deduplicate the same destination and report missing named devices instead of silently rerouting, so monitoring does not double or unexpectedly leak audio.
 - Loop-video preview uses weechat_studio.play with vcam_on=False and only PC audio, never allowed() or start_meter; keep it separate from licensed, metered broadcasting so preview cannot charge or transmit.
@@ -43,4 +43,4 @@
 
 - Swap Live décor is one button on the preview screen (scene_btn) and the outfit is an optional garment picture (cloud_session `outfit`), both read once when the call opens and refused while a call runs; the server sends the outfit as the second reference image, so no extra provider cost and no change of rate.
 - Swap Live resolution is fixed before each call and passed from the Windows choice to S3 and CAMERA_SIZES; preserve received pixels in the worker and report source/output sizes, since upscaling alone cannot create detail. Keep the light webcam SEND_PROFILE independent to avoid reintroducing gesture delay.
-- Swap Live library backgrounds are the second S3 reference (scene=library), never local person segmentation; imported outfit and background are mutually exclusive because S3 accepts at most two references. Update the labelled private reference view immediately before a call, never show it as the generated result or send the webcam reference to Weechat Camera.
+- Swap Live library backgrounds remain the second S3 reference (scene=library); outfit and background are mutually exclusive because S3 accepts two references. Reviewed precomputed masks compose only the free pre-call still, labelled as distinct from animated output; unprepared avatars keep a private reference fallback. Never send this preview or private webcam to Weechat Camera, or alter a running call's frames.

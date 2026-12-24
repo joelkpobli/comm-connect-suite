@@ -71,6 +71,33 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertTrue(app.ready.winfo_manager())    # big screen: avatar ready, not the webcam
                 # Swap Live fills the camera frame by default and the screen keeps the camera's 16:9 shape: no side bars.
                 self.assertTrue(app.live_fill)
+                # Prepared avatar: changing the background updates the BIG preview immediately,
+                # never the call reference, camera sender or points meter. Imports reset the mask.
+                original = app.avatar.copy()
+                mask = np.zeros(original.shape[:2], np.uint8)
+                mask[:, original.shape[1] // 3:2 * original.shape[1] // 3] = 255
+                with patch.object(A.weechat_account, 'cloud_session') as provider, patch.object(app, 'start_meter') as meter:
+                    app.set_avatar(path, original, mask)
+                    app.set_background(np.full((360, 640, 3), (10, 180, 30), np.uint8), 'Bureau')
+                    root.update()
+                    first = app.still.copy()
+                    self.assertIsNotNone(app.view.image)
+                    self.assertIn('Aperçu fixe gratuit', app.scene_preview.cget('text'))
+                    app.set_background(np.full((360, 640, 3), (180, 10, 30), np.uint8), 'Salon')
+                    root.update()
+                    self.assertFalse(np.array_equal(first, app.still))
+                    np.testing.assert_array_equal(app.avatar, original)
+                    self.assertEqual(app.face, path)
+                    app.scene.set('room'); app.show_scene(); root.update()
+                    np.testing.assert_array_equal(app.still, A.weechat_cloud.present(
+                        A.weechat_decor.compose(original, mask, app.mirror), A.weechat_cloud.CAMERA_SIZE,
+                        app.live_orientation, app.live_fill, None))
+                    app.clear_background(); root.update()
+                    np.testing.assert_array_equal(app.still, A.weechat_cloud.present(
+                        original, A.weechat_cloud.CAMERA_SIZE, app.live_orientation, app.live_fill, None))
+                    app.set_avatar(path, original)
+                    self.assertIsNone(app.avatar_mask)
+                    provider.assert_not_called(); meter.assert_not_called()
                 # Décor: one button on the preview, the avatar's own setting by default; its choice is what the call request carries.
                 self.assertEqual(app.scene.get(), 'avatar')
                 self.assertIn("Décor de l'avatar", app.scene_btn.cget('text'))
