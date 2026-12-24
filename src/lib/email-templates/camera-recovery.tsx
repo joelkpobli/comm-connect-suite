@@ -62,6 +62,7 @@ function CameraRecovery({ step, locale, name, unsubscribeUrl }: Props & { step: 
     <Link href={WHATSAPP_CHANNEL_URL} style={styles.choice}>{fr ? 'Rejoindre la chaîne WhatsApp' : 'Join the WhatsApp channel'}</Link>
     <Link href={TELEGRAM_URL} style={styles.choice}>{fr ? 'Rejoindre le canal Telegram' : 'Join the Telegram channel'}</Link>
     <Text style={styles.text}><Link href={DOWNLOAD_URL} style={styles.link}>{fr ? 'Télécharger le logiciel' : 'Download the software'}</Link> · <Link href={DASHBOARD_URL} style={styles.link}>{fr ? 'Mon tableau de bord' : 'My dashboard'}</Link></Text>
+    <Text style={styles.note}>JK Software services LLC</Text>
     {unsubscribeUrl ? <Text style={styles.note}><Link href={unsubscribeUrl} style={styles.link}>{fr ? 'Ne plus recevoir ces relances' : 'Unsubscribe from these reminders'}</Link></Text>
       : <Text style={styles.note}>{fr ? 'APERÇU UNIQUEMENT — Envoi désactivé. Le lien personnel de désinscription sera ajouté avant tout envoi.' : 'PREVIEW ONLY — Sending disabled. A personal unsubscribe link must be added before sending.'}</Text>}
   </EmailFrame>;

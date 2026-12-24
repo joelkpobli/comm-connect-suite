@@ -235,3 +235,45 @@ export const listFounderPayments = createServerFn({ method: 'GET' }).middleware(
     if (error) throw new Error('Payment journal unavailable');
     return { rows: data ?? [], webhookConfigured: Boolean(process.env['SEBPAY_WEBHOOK_SECRET']) };
   });
+
+/** Preparation only: no contact import, marketing consent mutation, or delivery. */
+export const listCameraRecoveryDrafts = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await admin(context);
+    const { recoveryCandidates, canPrepareRecovery, dueRecoverySteps } = await import('./camera-recovery');
+    const { data: checkouts, error } = await db.from('payment_checkouts')
+      .select('user_id, status, created_at').eq('item_id', 'camera-license').order('created_at', { ascending: false }).limit(1000);
+    if (error || (checkouts?.length ?? 0) >= 1000) throw new Error('Complete camera history unavailable');
+    const candidates = recoveryCandidates(checkouts ?? []);
+    // Bound the preparation work per request; never silently omit older recipients.
+    if (candidates.length > 100) throw new Error('Camera preparation requires pagination');
+    const rows: { userId: string; email: string; name: string; locale: 'fr' | 'en'; abandonedAt: string; due: ('1h' | '24h' | '72h')[] }[] = [];
+    const now = Date.now();
+    for (const candidate of candidates) {
+      const [{ data: account, error: accountError }, { data: profile, error: profileError }] = await Promise.all([
+        db.auth.admin.getUserById(candidate.userId),
+        db.from('profiles').select('display_name, ui_locale').eq('id', candidate.userId).maybeSingle(),
+      ]);
+      if (accountError || profileError || !account.user) throw new Error('Camera account unavailable');
+      if (!canPrepareRecovery(account.user, now)) continue;
+      rows.push({ ...candidate, email: account.user.email!, name: profile?.display_name ?? '', locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', due: dueRecoverySteps(candidate.abandonedAt, now) });
+    }
+    return { rows: rows.sort((a, b) => b.abandonedAt.localeCompare(a.abandonedAt)) };
+  });
+
+export const previewCameraRecovery = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ userId: z.string().uuid(), step: z.enum(['1h', '24h', '72h']) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const [{ data: account, error }, { data: profile, error: profileError }] = await Promise.all([
+      db.auth.admin.getUserById(data.userId), db.from('profiles').select('display_name, ui_locale').eq('id', data.userId).maybeSingle(),
+    ]);
+    const { canPrepareRecovery } = await import('./camera-recovery');
+    if (error || profileError || !account.user || !canPrepareRecovery(account.user, Date.now())) throw new Error('Account is not eligible for preparation');
+    const { render } = await import('@react-email/render');
+    const { cameraRecovery1h, cameraRecovery24h, cameraRecovery72h } = await import('../email-templates/camera-recovery');
+    const template = { '1h': cameraRecovery1h, '24h': cameraRecovery24h, '72h': cameraRecovery72h }[data.step];
+    const props = { locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', name: profile?.display_name ?? '' };
+    const { createElement } = await import('react');
+    return { subject: typeof template.subject === 'function' ? template.subject(props) : template.subject, html: await render(createElement(template.component, props)), resendHtml: await render(createElement(template.component, { ...props, unsubscribeUrl: '{{{RESEND_UNSUBSCRIBE_URL}}}' })) };
+  });

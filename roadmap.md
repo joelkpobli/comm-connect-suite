@@ -266,3 +266,14 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Avatar plus fluide et détails d’origine (cheveux, peau) : alléger la préparation des images sur le PC (8 à 10 img/s relevées sur l'enregistrement du propriétaire), adoucissement désactivé par défaut, consigne de fidélité.
 - [x] 30 img/s écarté : la caméra Weechat ignore ce réglage (vérifié dans le code du pilote).
 - [ ] Vérification dans un vrai appel : attend la publication du site, le nouvel installateur Windows et le PC du propriétaire.
+
+## Validation des relances caméra (24 décembre, 18 h 49 UTC)
+- [x] Modèles et deuxième vidéo validés par le propriétaire.
+- [x] Préparation dans Paiements Fondateur : dossiers uniques, exclusion des achats/licences/comptes non confirmés ou suspendus, aperçus personnels FR/EN sans envoi ni transfert.
+- [ ] Envoi manuel et séquence : consentement confirmé ; attend adresse postale professionnelle et suivi durable par étape, puis raccordement des campagnes Resend. Aucun envoi autorisé pendant les tests.
+- [x] Accord promotionnel confirmé par le propriétaire ; domaine mail.weechat.online vérifié dans Joel’s Resend, aucune donnée transférée.
+- [x] HTML pour campagne Resend avec sa balise native de désinscription, copiable depuis l’aperçu ; ne constitue pas un envoi.
+- [x] Nom demandé dans les relances : JK Software services LLC. Le propriétaire ne souhaite pas fournir d’adresse postale ; aucune adresse inventée.
+- [ ] Campagnes Resend : adresse valide requise selon sa politique ; reste bloqué sans cette information, indépendamment de la validation des modèles.
+- [x] 16 tests ciblés réussis ; contrôle navigateur de l’accès anonyme et compilation réussis ; revue indépendante sans défaut majeur.
+- [ ] Vérification visuelle dans un vrai compte fondateur : session de test non disponible pour le Supabase externe.

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FounderPayments } from '@/components/weechat/founder-payments';
 const { list, verify } = vi.hoisted(() => ({ list: vi.fn(), verify: vi.fn() }));
 vi.mock('@/lib/weechat/founder.functions', () => ({ listFounderPayments: list, founderRecheckPayment: verify }));
+vi.mock('@/components/weechat/founder-camera-recovery', () => ({ FounderCameraRecovery: () => null }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it('shows the audio purchase and explains a recheck never adds duplicate credits', async () => {

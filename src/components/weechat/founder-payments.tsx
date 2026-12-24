@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { founderRecheckPayment, listFounderPayments } from '@/lib/weechat/founder.functions';
 import { findItem } from '@/lib/weechat/catalog';
+import { FounderCameraRecovery } from './founder-camera-recovery';
 
 export function FounderPayments() {
   const list = useServerFn(listFounderPayments), verify = useServerFn(founderRecheckPayment);
@@ -14,6 +15,7 @@ export function FounderPayments() {
   const status: Record<string, string> = { open: 'En attente', paid: 'Confirmé et livré', cancelled: 'Annulé / refusé', failed: 'À vérifier' };
   const result: Record<string, string> = { completed: 'Paiement confirmé et livré. Un paiement déjà crédité ne reçoit aucun crédit supplémentaire.', pending: 'SebPay indique que le paiement est encore en attente. Aucun crédit ajouté.', cancelled: 'SebPay indique un paiement annulé ou refusé. Aucun crédit ajouté.', failed: 'Impossible de confirmer : vérifiez la référence dans SebPay, le montant et l’offre. Aucun crédit manuel ajouté.' };
   return <div className="space-y-4">
+    <FounderCameraRecovery />
     <section className="space-y-3 rounded-xl border border-border bg-card p-4">
       <h2 className="font-semibold">Revérifier un paiement SebPay</h2>
       <p className="text-sm text-muted-foreground">Copiez l’identifiant de session depuis le détail du paiement SebPay ou l’adresse de retour (checkout_session_id). Le paiement est vérifié auprès de SebPay ; un même achat ne peut pas être crédité deux fois. Pour un achat antérieur au journal, utilisez cette référence plutôt qu’une recharge manuelle.</p>
