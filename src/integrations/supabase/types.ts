@@ -487,6 +487,56 @@ export type Database = {
         }
         Relationships: []
       }
+      marketing_email_sends: {
+        Row: {
+          campaign: string
+          created_at: string
+          id: string
+          provider_id: string | null
+          status: string
+          step: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign: string
+          created_at?: string
+          id?: string
+          provider_id?: string | null
+          status?: string
+          step: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign?: string
+          created_at?: string
+          id?: string
+          provider_id?: string | null
+          status?: string
+          step?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      marketing_unsubscribes: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       member_feedback: {
         Row: {
           comment: string | null
