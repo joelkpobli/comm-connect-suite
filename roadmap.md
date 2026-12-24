@@ -206,9 +206,10 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Vidéo complète 3 min 35 lue réellement dans le navigateur à sa résolution originale (1906 × 1022) ; présentation sans débordement à 375 / 502 / 768 / 1280 px.
 - [ ] Vérification à l’écran de Recharge et du tableau de bord connecté : attend le compte du propriétaire ; aucun jeton de connexion disponible ici.
 - [ ] Deuxième vidéo (suite) : attend le vrai appel WhatsApp fourni par le propriétaire.
-- [ ] Véritable version 4K : attend un enregistrement source 4K ; la vidéo 1906 × 1022 est conservée intacte en attendant, sans agrandissement artificiel.
+- [ ] Véritable captation 4K : nécessite un enregistrement source 4K ; la version agrandie validée est utilisée en attendant.
 
 ## Amélioration de la démonstration (24 décembre)
 - [x] Version agrandie 3840 × 2160 avec netteté légère, son inchangé et aucune coupe, pour comparaison seulement.
 - [x] Images comparées, décodage complet, durée 3 min 35, audio identique et lecture navigateur vérifiés ; vidéo fournie pour comparaison.
-- [ ] Remplacement sur le site : attend validation de la version améliorée par le propriétaire.
+- [x] Version améliorée validée par le propriétaire et intégrée au lecteur partagé (Recharge, tableau de bord et téléchargement) ; mise en ligne publique à la publication.
+- [x] Nouvelle source lue dans l’aperçu à 375 et 1280 px : 3840 × 2160, durée complète 214,97 s, chargement au clic et aucun débordement.

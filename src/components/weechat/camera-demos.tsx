@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { TELEGRAM_CHANNEL_URL, WHATSAPP_CHANNEL_URL, whatsappLink } from '@/lib/weechat/contact';
 import guidePoster from '@/assets/demos/weechat-guide-complet.jpg.asset.json';
-import guide from '@/assets/demos/weechat-guide-complet.mp4.asset.json';
+import guide from '@/assets/demos/weechat-guide-nettete-4k.mp4.asset.json';
 
 export function CameraDemos({ fr, compact = false }: { fr: boolean; compact?: boolean }) {
   if (compact) return <section className="grid min-w-0 gap-4 rounded-xl border border-primary/30 bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -26,7 +26,7 @@ function DemoPlayer({ fr }: { fr: boolean }) {
         {[fr ? 'Choisir un avatar' : 'Choose an avatar', fr ? 'Configurer les réglages et le décor' : 'Configure settings and background', fr ? 'Démarrer et voir le résultat' : 'Start and see the result'].map((step, index) => <li key={step} className="flex items-center gap-2"><span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{index + 1}</span>{step}</li>)}
       </ol>
       <p className="text-xs text-muted-foreground">{fr ? 'Lancez la vidéo quand vous êtes prêt · Son avec la voix originale du présentateur.' : 'Play when you are ready · Audio features the presenter’s original voice.'}</p>
-      <p className="text-xs text-muted-foreground">{fr ? 'Vidéo en qualité originale · environ 214 Mo. Sur téléphone, privilégiez le Wi-Fi ; la vidéo se charge uniquement à votre demande.' : 'Original-quality video · approximately 214 MB. On mobile, Wi-Fi is recommended; the video loads only when you choose to play.'}</p>
+      <p className="text-xs text-muted-foreground">{fr ? 'Netteté améliorée · image agrandie au format 4K (non native) · environ 41 Mo. La vidéo se charge uniquement à votre demande ; passez en plein écran pour voir les détails.' : 'Enhanced sharpness · upscaled to 4K (not native) · approximately 41 MB. The video loads only when you choose to play; use fullscreen to see the details.'}</p>
     </div>
     <video controls playsInline preload="none" poster={guidePoster.url} src={guide.url} aria-label={fr ? 'Choisir un avatar et découvrir Swap Live' : 'Choose an avatar and discover Swap Live'} onError={() => setFailed(true)} className="aspect-video w-full rounded-lg bg-background object-contain" />
     {failed && <p role="alert" className="text-sm text-destructive">{fr ? 'La vidéo ne peut pas être lue ici. Retrouvez les démonstrations sur nos chaînes ci-dessous.' : 'This video cannot play here. Watch the demonstrations on our channels below.'}</p>}
