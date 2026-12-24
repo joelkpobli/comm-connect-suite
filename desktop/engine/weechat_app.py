@@ -281,7 +281,7 @@ class App:
                           ("studio", "Diffusion\nen boucle"), ("transform", "Transformation\nvidéo"),
                           ("replay", "Rediffusion\nen direct"), ("direct", "Direct caméra\net écran")):
             b = btn(nav, text, lambda k=key: self.select_page(k), bg=PANEL, justify="left", anchor="w")
-            b.config(pady=5)
+            b.config(pady=5, padx=6, wraplength=125)
             b.pack(fill="x", pady=3)
             self.nav_buttons[key] = b
         btn(nav, "Aide", lambda: webbrowser.open(weechat_account.SITE + "/telecharger"), bg=PANEL).pack(side="bottom", fill="x", pady=8)
@@ -328,15 +328,18 @@ class App:
         self.view = tk.Label(screen, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11), bd=0, padx=0, pady=0)
         self.view.pack(fill="both", expand=True)
         self.view.bind("<Double-Button-1>", lambda e: self.open_fullscreen())
-        self.ready = tk.Label(screen, text="✦  Prêt pour la transformation", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=14, pady=7)
-        # Bouton de décor posé sur l'écran, en bas à droite : un clic change le décor du prochain appel.
+        self.preview_controls = tk.Frame(left, bg=PANEL)
+        self.preview_controls.pack(fill="x", padx=12)
+        self.ready = tk.Label(self.preview_controls, text="✦ Avatar prêt", bg="#0b1220", fg=FG, font=(FONT, 10, "bold"), padx=6, pady=2)
+        # Les commandes restent hors de l’image, quel que soit son format.
         self.scene = tk.StringVar(value="avatar")
         self.background_name = None
         self.live_resolution = "720p"
-        self.scene_btn = tk.Button(screen, command=self.toggle_scene, bg="#0b1220", fg=FG, relief="flat", bd=0, cursor="hand2",
+        self.scene_btn = tk.Button(self.preview_controls, command=self.toggle_scene, bg="#0b1220", fg=FG, relief="flat", bd=0, cursor="hand2",
                                    activebackground=ACCENT, activeforeground=BG, font=(FONT, 9, "bold"), padx=10, pady=5)
-        self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
-        self.scene_preview = tk.Label(screen, bg="#0b1220", fg=FG, font=(FONT, 9), compound="top", padx=5, pady=5)
+        self.scene_btn.pack(side="right")
+        self.ready.bind("<Configure>", lambda e: self.ready.config(wraplength=max(100, e.width - 28)))
+        self.scene_preview = tk.Label(left, bg="#0b1220", fg=FG, font=(FONT, 9), compound="left", padx=5, pady=5)
         self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
@@ -346,7 +349,7 @@ class App:
         self.license_btn.pack(anchor="w", padx=12, pady=(2, 4))
         self.camera_hint = lbl(left, "Dans votre application d'appel, choisissez « Weechat Camera ». Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé.",
                                fg=MUTED, wraplength=500, justify="left", size=9)
-        self.camera_hint.pack(fill="x", padx=12, pady=(0, 8))
+        self.camera_hint.pack(fill="x", padx=12, pady=(0, 2))
         self.camera_hint.bind("<Configure>", lambda e: self.camera_hint.config(wraplength=max(120, e.width - 8)))
         self.build_library(left)
 
@@ -428,17 +431,17 @@ class App:
         lbl(live, "Photo nette de vêtement. Décor importé OU tenue importée par appel (pas les deux). Vous gardez les vêtements de l’avatar avec un décor importé. Aucun point en plus.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 8))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
-        lbl(row, "Cadrage :").pack(side="left")
+        lbl(row, "Cadrage :").pack(anchor="w")
         self.live_fit = ttk.Combobox(row, values=FRAMING_LIVE, width=22, state="readonly")
         self.live_fit.set(FRAMING_LIVE[1])
-        self.live_fit.pack(side="left", padx=6)
+        self.live_fit.pack(fill="x")
         self.live_fit.bind("<<ComboboxSelected>>", lambda e: self.change_live_framing())
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
-        lbl(row, "Format :").pack(side="left")
+        lbl(row, "Format :").pack(anchor="w")
         self.live_format = ttk.Combobox(row, values=ORIENTATIONS, width=22, state="readonly")
         self.live_format.set(ORIENTATIONS[0])
-        self.live_format.pack(side="left", padx=6)
+        self.live_format.pack(fill="x")
         self.live_format.bind("<<ComboboxSelected>>", lambda e: self.change_live_format())
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
@@ -449,10 +452,10 @@ class App:
         self.live_use.bind("<<ComboboxSelected>>", lambda e: self.apply_use("live"))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
-        lbl(row, "Mouvements :").pack(side="left")
+        lbl(row, "Mouvements :").pack(anchor="w")
         self.live_motion = ttk.Combobox(row, values=MOTION, width=22, state="readonly")
         self.live_motion.set(MOTION[0])
-        self.live_motion.pack(side="left", padx=6)
+        self.live_motion.pack(fill="x")
         self.live_motion.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_smooth", self.live_motion.current() == 0))
         lbl(live, "Paysage : appel sur ordinateur. Portrait : appel sur téléphone ou live vertical. Plein cadre recadre sans étirer. Le cadrage final dépend aussi de l'application du correspondant.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
@@ -880,10 +883,10 @@ class App:
         self.close_fullscreen()
         self.page = page
         self.fullscreen_btn.pack_forget()
-        self.scene_btn.place_forget()
+        self.scene_btn.pack_forget()
         if page in ("visual", "voice"):
             self.fullscreen_btn.pack(side="right", padx=(0, 8))
-            self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
+            self.scene_btn.pack(side="right")
         self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page in ("replay", "direct") else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
         self.update_camera_hint()
         for frame in (self.live_tab, self.studio_tab, self.transform_tab, self.stream_tab):
@@ -1140,24 +1143,24 @@ class App:
         if not hasattr(self, "scene_preview"):
             return
         if self.page not in ("visual", "voice") or self.busy() or self.scene.get() == "avatar":
-            self.scene_preview.place_forget()
+            self.scene_preview.pack_forget()
             return
         reference = self.mirror if self.scene.get() == "room" else self.background
         if self.avatar_mask is not None and reference is not None:
             self.scene_preview.config(image="", text="Aperçu fixe gratuit\nLe rendu animé peut différer")
             self.scene_preview.image = None
-            self.scene_preview.place(relx=0, rely=0, anchor="nw", x=8, y=8)
+            self.scene_preview.pack(fill="x", padx=12, pady=(0, 4), before=self.status)
             return
         caption = "Votre pièce · aperçu privé" if self.scene.get() == "room" else "Décor choisi · référence"
         if reference is None:
             self.scene_preview.config(image="", text="Activez votre caméra\npour voir votre pièce")
             self.scene_preview.image = None
         else:
-            thumb = weechat_cloud.fill_canvas(reference, (160, 90))
+            thumb = weechat_cloud.fill_canvas(reference, (80, 45))
             photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(thumb, cv2.COLOR_BGR2RGB)), master=self.root)
             self.scene_preview.config(image=photo, text=caption + "\nRésultat avatar après Démarrer")
             self.scene_preview.image = photo
-        self.scene_preview.place(relx=0, rely=0, anchor="nw", x=8, y=8)
+        self.scene_preview.pack(fill="x", padx=12, pady=(0, 4), before=self.status)
 
     def resize_preview(self):
         if not hasattr(self, "preview_holder"):
@@ -2144,9 +2147,9 @@ class App:
         ready = live is None and not self.busy() and self.avatar is not None and self.page in ("visual", "voice")
         if ready != bool(self.ready.winfo_manager()):
             if ready:
-                self.ready.place(relx=0.5, rely=0.8, anchor="center")
+                self.ready.pack(side="left", fill="x", expand=True, before=self.scene_btn)
             else:
-                self.ready.place_forget()
+                self.ready.pack_forget()
         if not self.busy():
             self.previewing = False
             self.root.title("Weechat")

@@ -96,7 +96,8 @@ def open_vcam(width, height, log):
                                       backend="unitycapture", device="Weechat Camera Portrait")
             log(f"Caméra virtuelle active : {cam.device} — choisissez-la dans votre application d’appel.")
             return cam
-        except Exception:
+        except Exception as exc:
+            log(f"Ouverture de Weechat Camera Portrait ({width}×{height}) : {type(exc).__name__}: {exc}")
             log("Weechat Camera Portrait indisponible : mettez Weechat à jour, puis fermez et rouvrez votre navigateur.")
             return None
     for backend in ("unitycapture", "obs", None):

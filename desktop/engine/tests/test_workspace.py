@@ -101,8 +101,8 @@ class WorkspaceTests(unittest.TestCase):
                 # Décor: one button on the preview, the avatar's own setting by default; its choice is what the call request carries.
                 self.assertEqual(app.scene.get(), 'avatar')
                 self.assertIn("Décor de l'avatar", app.scene_btn.cget('text'))
-                self.assertIs(app.scene_btn.master, app.view.master)
-                self.assertEqual(app.scene_btn.winfo_manager(), 'place')
+                self.assertIs(app.scene_btn.master, app.preview_controls)
+                self.assertEqual(app.scene_btn.winfo_manager(), 'pack')
                 # Portrait changes the actual preview shape before any provider call.
                 with patch.object(A.weechat_account, 'cloud_session') as provider:
                     app.live_format.current(1)
@@ -111,6 +111,21 @@ class WorkspaceTests(unittest.TestCase):
                     self.assertEqual(app.live_orientation, 'portrait')
                     self.assertIn('Weechat Camera Portrait', app.camera_hint.cget('text'))
                     self.assertGreater(app.preview_screen.winfo_height(), app.preview_screen.winfo_width())
+                    # Controls must never hide any part of the portrait or landscape image.
+                    for width, height in ((1473, 768), (1280, 820), (920, 620)):
+                        root.geometry(f'{width}x{height}')
+                        app.refresh(); root.update()
+                        image_bottom = app.preview_screen.winfo_rooty() + app.preview_screen.winfo_height()
+                        for widget in (app.ready, app.scene_btn):
+                            self.assertTrue(widget.winfo_viewable())
+                            self.assertGreaterEqual(widget.winfo_rooty(), image_bottom)
+                            self.assertLessEqual(widget.winfo_rootx() + widget.winfo_width(),
+                                                 root.winfo_rootx() + root.winfo_width())
+                        self.assertEqual(app.preview_screen.winfo_children(), [app.view])
+                    if os.environ.get('WEECHAT_SCREENSHOT'):
+                        from PIL import ImageGrab
+                        root.geometry('1473x768'); app.refresh(); root.update()
+                        ImageGrab.grab().save(os.environ['WEECHAT_SCREENSHOT'])
                     app.scene_btn.invoke()
                     app.refresh(); root.update()
                     self.assertTrue(app.scene_preview.winfo_manager())

@@ -40,7 +40,9 @@ class CameraOutputTests(unittest.TestCase):
         with patch.dict(sys.modules, {'pyvirtualcam': virtual}):
             self.assertIsNone(self.swap.open_vcam(720, 1280, messages.append))
         self.assertEqual(virtual.Camera.call_count, 1)
-        self.assertIn('mettez Weechat à jour', messages[0])
+        self.assertIn('RuntimeError: not installed', messages[0])
+        self.assertIn('720×1280', messages[0])
+        self.assertIn('mettez Weechat à jour', messages[1])
 
     def test_landscape_keeps_the_existing_camera(self):
         camera = types.SimpleNamespace(device='Weechat Camera')

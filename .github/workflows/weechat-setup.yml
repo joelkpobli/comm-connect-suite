@@ -44,6 +44,26 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppBuild=${{ github.run_number }} weechat-setup.iss
+      - name: Vérifier l'installation des deux caméras
+        run: |
+          $setup = (Resolve-Path ..\..\dist-installer\Weechat-Setup.exe).Path
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=install-check.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installation failed: $($p.ExitCode)" }
+          foreach ($bits in @(64,32)) {
+            $source = (Get-FileHash "build-assets\vcam\UnityCaptureFilter$bits.dll").Hash
+            $installed = (Get-FileHash "$env:ProgramFiles\Weechat\vcam\UnityCaptureFilter$bits.dll").Hash
+            if ($source -ne $installed) { throw "Wrong camera DLL: $bits" }
+            $view = if ($bits -eq 64) { [Microsoft.Win32.RegistryView]::Registry64 } else { [Microsoft.Win32.RegistryView]::Registry32 }
+            $registry = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $view)
+            $suffixes = if ($bits -eq 64) { @('10','12') } else { @('20','22') }
+            $names = @('Weechat Camera','Weechat Camera Portrait')
+            for ($i=0; $i -lt 2; $i++) {
+              $key = $registry.OpenSubKey("Software\Classes\CLSID\{5C2CD55C-92AD-4999-8666-912BD3E700$($suffixes[$i])}")
+              if (!$key -or $key.GetValue('') -ne $names[$i]) { throw "Camera not registered: $($names[$i])" }
+              $key.Dispose()
+            }
+            $registry.Dispose()
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Weechat-Setup

@@ -254,3 +254,10 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Ajouter le second appareil 9:16, conserver l’identité de la caméra habituelle et sélectionner la sortie suivant le format ; nom adapté affiché dans Swap Live et Diffusion en boucle.
 - [x] Formats et refus horizontal exécutés en C++, patch appliqué à la source officielle, sélection de caméra testée, 33 tests cadrage/son/décor et fenêtre Tk simulée validés ; aucun appel payant.
 - [ ] Compilation/livraison Windows puis essai WhatsApp Web PC → téléphone : attend GitHub et le PC du propriétaire. Reconnaissance WhatsApp Bureau et plein écran distant non garantis.
+
+## Aperçu Windows et installation (24 décembre)
+- [x] Commandes hors du cadre, portrait/paysage vérifiés à 1473×768, 1280×820 et 920×620 sous Tk/Xvfb.
+- [x] Choix pleine largeur, navigation adaptée et vraie erreur de caméra journalisée ; tests de fenêtre et 8 tests caméra passés.
+- [x] Vérifications de fichiers et des deux noms après installation, remplacement au redémarrage et lancement bloqué en cas d’échec ajoutés ; vérification Windows exigée dans GitHub avant release.
+- [ ] Exécution du contrôle d’installation Windows : attend compilation GitHub ; non exécutable sous Linux.
+- [ ] Livraison Windows et affichage réel : attend compilation GitHub et PC du propriétaire.
