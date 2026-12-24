@@ -10,6 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     defaults:
       run:
         shell: pwsh
@@ -45,24 +46,41 @@ jobs:
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppBuild=${{ github.run_number }} weechat-setup.iss
       - name: Vérifier l'installation des deux caméras
+        timeout-minutes: 6
         run: |
           $setup = (Resolve-Path ..\..\dist-installer\Weechat-Setup.exe).Path
-          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=install-check.log' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Installation failed: $($p.ExitCode)" }
-          foreach ($bits in @(64,32)) {
-            $source = (Get-FileHash "build-assets\vcam\UnityCaptureFilter$bits.dll").Hash
-            $installed = (Get-FileHash "$env:ProgramFiles\Weechat\vcam\UnityCaptureFilter$bits.dll").Hash
-            if ($source -ne $installed) { throw "Wrong camera DLL: $bits" }
-            $view = if ($bits -eq 64) { [Microsoft.Win32.RegistryView]::Registry64 } else { [Microsoft.Win32.RegistryView]::Registry32 }
-            $registry = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $view)
-            $suffixes = if ($bits -eq 64) { @('10','12') } else { @('20','22') }
-            $names = @('Weechat Camera','Weechat Camera Portrait')
-            for ($i=0; $i -lt 2; $i++) {
-              $key = $registry.OpenSubKey("Software\Classes\CLSID\{5C2CD55C-92AD-4999-8666-912BD3E700$($suffixes[$i])}")
-              if (!$key -or $key.GetValue('') -ne $names[$i]) { throw "Camera not registered: $($names[$i])" }
-              $key.Dispose()
+          $log = Join-Path $env:RUNNER_TEMP 'install-check.log'
+          $ok = $false
+          try {
+            # Pas de -Wait : il attend aussi Weechat.exe, que l'installateur lance à la fin, donc sans jamais rendre la main.
+            $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$log" -PassThru
+            $null = $p.Handle  # nécessaire pour lire ExitCode ensuite
+            if (-not $p.WaitForExit(240000)) { throw "Installation bloquée depuis plus de 4 minutes (message affiché ou enregistrement figé)" }
+            if ($p.ExitCode -ne 0) { throw "Installation failed: $($p.ExitCode)" }
+            foreach ($bits in @(64,32)) {
+              $source = (Get-FileHash "build-assets\vcam\UnityCaptureFilter$bits.dll").Hash
+              $installed = (Get-FileHash "$env:ProgramFiles\Weechat\vcam\UnityCaptureFilter$bits.dll").Hash
+              if ($source -ne $installed) { throw "Wrong camera DLL: $bits" }
+              $view = if ($bits -eq 64) { [Microsoft.Win32.RegistryView]::Registry64 } else { [Microsoft.Win32.RegistryView]::Registry32 }
+              $registry = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $view)
+              $suffixes = if ($bits -eq 64) { @('10','12') } else { @('20','22') }
+              $names = @('Weechat Camera','Weechat Camera Portrait')
+              for ($i=0; $i -lt 2; $i++) {
+                $key = $registry.OpenSubKey("Software\Classes\CLSID\{5C2CD55C-92AD-4999-8666-912BD3E700$($suffixes[$i])}")
+                if (!$key -or $key.GetValue('') -ne $names[$i]) { throw "Camera not registered: $($names[$i])" }
+                $key.Dispose()
+              }
+              $registry.Dispose()
             }
-            $registry.Dispose()
+            $ok = $true
+          } finally {
+            if (-not $ok) {
+              Write-Host "--- Journal de l'installation ---"
+              if (Test-Path $log) { Get-Content $log -Tail 200 } else { Write-Host 'Aucun journal créé.' }
+              Write-Host '--- Fenêtres ouvertes ---'
+              Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle | Out-String | Write-Host
+            }
+            Get-Process 'Weechat*','regsvr32' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           }
       - uses: actions/upload-artifact@v4
         with:
