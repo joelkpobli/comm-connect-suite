@@ -26,6 +26,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Source: "dist\Weechat\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "build-assets\vcam\UnityCaptureFilter64.dll"; DestDir: "{app}\vcam"; Flags: ignoreversion 64bit
 Source: "build-assets\vcam\UnityCaptureFilter32.dll"; DestDir: "{app}\vcam"; Flags: ignoreversion 32bit
+Source: "build-assets\vcam\UnityCapture-Licence.md"; DestDir: "{app}\vcam"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Weechat Swap Live"; Filename: "{app}\Weechat.exe"

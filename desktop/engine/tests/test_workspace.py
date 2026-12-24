@@ -76,6 +76,42 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertIn("Décor de l'avatar", app.scene_btn.cget('text'))
                 self.assertIs(app.scene_btn.master, app.view.master)
                 self.assertEqual(app.scene_btn.winfo_manager(), 'place')
+                # Portrait changes the actual preview shape before any provider call.
+                with patch.object(A.weechat_account, 'cloud_session') as provider:
+                    app.live_format.current(1)
+                    app.live_format.event_generate('<<ComboboxSelected>>')
+                    root.update()
+                    self.assertEqual(app.live_orientation, 'portrait')
+                    self.assertGreater(app.preview_screen.winfo_height(), app.preview_screen.winfo_width())
+                    app.scene_btn.invoke()
+                    app.refresh(); root.update()
+                    self.assertTrue(app.scene_preview.winfo_manager())
+                    self.assertIsNotNone(app.scene_preview.image)
+                    self.assertIn('aperçu privé', app.scene_preview.cget('text'))
+                    chosen = np.full((360, 640, 3), (0, 200, 0), np.uint8)
+                    app.set_background(chosen, 'Jardin')
+                    root.update()
+                    self.assertIn('référence', app.scene_preview.cget('text'))
+                    self.assertIn('Résultat avatar après Démarrer', app.scene_preview.cget('text'))
+                    app.clear_background(); root.update()
+                    self.assertFalse(app.scene_preview.winfo_manager())
+                    provider.assert_not_called()
+                    app.live_format.current(0)
+                    app.change_live_format()
+                    for kind in ('live', 'video', 'stream'):
+                        control = getattr(app, kind + '_use')
+                        control.current(1)
+                        app.apply_use(kind)
+                        self.assertEqual(getattr(app, kind + '_format').current(), 1)
+                        self.assertEqual(getattr(app, kind + '_fit').current(), 1)
+                        control.current(0)
+                        app.apply_use(kind)
+                        self.assertEqual(getattr(app, kind + '_format').current(), 0)
+                with patch.object(app, 'busy', return_value=True):
+                    app.live_format.current(1)
+                    app.change_live_format()
+                    self.assertEqual(app.live_format.current(), 0)
+                    self.assertEqual(app.live_orientation, 'landscape')
                 sent = []
                 with patch.object(A.weechat_account, 'cloud_session', side_effect=lambda *a, **k: sent.append(k) or {'status': 'refused'}), \
                      patch.object(A.App, 'live', return_value={}):

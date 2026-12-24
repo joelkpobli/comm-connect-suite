@@ -16,7 +16,7 @@ import aiohttp, cv2, numpy as np
 from aiohttp import web
 
 import weechat_swap
-from weechat_cloud import CAMERA_SIZES, NOT_BILLED, present, steady
+from weechat_cloud import CAMERA_SIZES, NOT_BILLED, output_size, present, steady
 
 CONTROL_URL = "wss://api.vidu.com/live/ws/live/connect"
 PAGE_TIMEOUT = 45         # ouverture de la fenêtre + webcam
@@ -119,7 +119,8 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
               camera_name="", smooth=None, resolution="720p"):
     """`camera_name` : nom Windows de la webcam vérifiée dans Weechat, la seule que la fenêtre doit ouvrir.
     Retourne « stopped » (arrêt demandé) ou « ended » (appel terminé par le service après avoir fonctionné)."""
-    camera_size = CAMERA_SIZES[resolution]
+    orientation, background = layout() if layout else ("landscape", None)
+    camera_size = output_size(CAMERA_SIZES[resolution], orientation)
     source_size = None
     stopped = lambda: bool(stop and stop.is_set())
     nonce = secrets.token_urlsafe(18)
@@ -163,7 +164,6 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
             if state["vcam"] is None:
                 state["error"] = "Weechat Camera est introuvable sur ce PC : réinstallez Weechat." + NOT_BILLED
                 return
-        orientation, background = layout() if layout else ("landscape", None)
         bgr = present(bgr, camera_size, orientation, bool(fill and fill()), background)
         now = time.time()
         # Après une coupure, on repart de l'image neuve : stabiliser avec une vieille image ferait traîner l'avatar.
@@ -246,7 +246,7 @@ async def run(live, camera="auto", log=print, stop=None, on_frame=None, on_live=
         if await expect("hello", PAGE_TIMEOUT, "La fenêtre Weechat Live ne s'est pas ouverte.") is None:
             return outcome
         await state["bridge"].send_json({"type": "config", "rtc": live["rtc"], "renderUid": live["renderUid"], "camera": str(camera), "cameraName": camera_name or "",
-                                            "send": SEND_PROFILE, "outputWidth": camera_size[0]})
+                                            "send": SEND_PROFILE, "outputWidth": max(camera_size)})
         opened = await expect("camera_ok", PAGE_TIMEOUT, "La webcam n'a pas démarré dans la fenêtre Weechat Live.")
         if opened is None:
             return outcome

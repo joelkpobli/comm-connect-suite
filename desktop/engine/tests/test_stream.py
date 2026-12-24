@@ -38,6 +38,14 @@ class RulesTests(unittest.TestCase):
     def test_keys_never_reach_the_log(self):
         self.assertEqual(S.scrub("Failed rtmp://a/x/secret-key", ["secret-key"]), "Failed rtmp://a/x/•••")
 
+    def test_full_frame_is_default_and_whole_image_is_explicit(self):
+        for portrait, dimensions in ((False, "1280:720"), (True, "720:1280")):
+            for fill in (True, False):
+                cmd = S.command({"kind": "file", "path": "v.mp4"}, ["rtmp://a/x/k"], "Standard 720p", portrait, fill=fill)
+                graph = cmd[cmd.index("-filter_complex") + 1]
+                self.assertIn(("crop=" if fill else "pad=") + dimensions, graph)
+                self.assertIn("force_original_aspect_ratio=" + ("increase" if fill else "decrease"), graph)
+
     def test_windows_device_list(self):
         text = '[dshow @ 1] "HD Webcam" (video)\n[dshow @ 1]   Alternative name "@device_pnp_x"\n[dshow @ 1] "Micro (Realtek)" (audio)\n'
         self.assertEqual(S.parse_devices(text), (["HD Webcam"], ["Micro (Realtek)"]))
@@ -96,6 +104,46 @@ class LocalBroadcastTests(unittest.TestCase):
             S.broadcast(lambda: S.command(source, [target], "Standard 720p", exe=FF), stop, log=logs.append,
                         secrets=["topsecret"], retries=1, pause=0.1)
         self.assertNotIn("topsecret", str(caught.exception) + " ".join(logs))
+
+    def test_portrait_broadcast_reaches_receiver_without_borders(self):
+        import cv2
+        source_path = os.path.join(self.dir, "solid.mp4")
+        subprocess.run([FF, "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:size=640x360:rate=30", "-t", "1",
+                        "-pix_fmt", "yuv420p", source_path], check=True)
+        receiver, output = self.receiver(19353, "portrait.flv")
+        # This existing local receiver test uses a fixed readiness pause, not a browser wait.
+        time.sleep(1)
+        stop = threading.Event()
+        errors = []
+        def send():
+            try:
+                S.broadcast(lambda: S.command({"kind": "file", "path": source_path, "has_audio": False},
+                                               ["rtmp://127.0.0.1:19353/live/key"], "Standard 720p", portrait=True),
+                            stop, log=lambda _: None)
+            except Exception as exc:
+                if not stop.is_set():
+                    errors.append(exc)
+        worker = threading.Thread(target=send)
+        worker.start()
+        try:
+            receiver.wait(40)
+        finally:
+            stop.set()
+            worker.join(15)
+            if receiver.poll() is None:
+                receiver.kill()
+                receiver.wait()
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(errors, [])
+        cap = cv2.VideoCapture(output)
+        try:
+            ok, frame = cap.read()
+        finally:
+            cap.release()
+        self.assertTrue(ok)
+        self.assertEqual(frame.shape, (1280, 720, 3))
+        for y, x in ((0, 0), (0, 719), (1279, 0), (1279, 719)):
+            self.assertGreater(int(frame[y, x, 2]), 200)
 
 
 if __name__ == "__main__":

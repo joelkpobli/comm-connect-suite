@@ -102,7 +102,7 @@ def parse_devices(text):
     return videos, audios
 
 
-def command(source, targets, quality, portrait=False, exe=None):
+def command(source, targets, quality, portrait=False, exe=None, fill=True):
     """Ligne ffmpeg : une source, un encodage, toutes les destinations, plus un petit retour d'image pour l'aperçu."""
     if not targets:
         raise ValueError("Ajoutez au moins une destination.")
@@ -130,7 +130,9 @@ def command(source, targets, quality, portrait=False, exe=None):
         audio = "1:a"
     else:
         raise ValueError("Source inconnue.")
-    graph = (f"[0:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,"
+    framing = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}" if fill else
+               f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2")
+    graph = (f"[0:v]{framing},setsar=1,"
              f"fps=30,format=yuv420p,split=2[out][p];[p]fps=4,scale=-2:270[prev]")
     tee = "|".join(f"[f=flv:onfail=ignore]{t}" for t in targets)
     cmd += ["-filter_complex", graph,

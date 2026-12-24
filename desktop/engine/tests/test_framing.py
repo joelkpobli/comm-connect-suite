@@ -1,4 +1,4 @@
-"""Cadrage des images envoyées à Weechat Camera : toujours un cadre horizontal standard, jamais déformé."""
+"""True portrait/landscape frames, filled without distortion."""
 from pathlib import Path
 import sys
 import tempfile
@@ -122,26 +122,26 @@ class Apercu(unittest.TestCase):
 
 
 class PortraitPresentation(unittest.TestCase):
-    def test_portrait_is_vertical_content_in_supported_horizontal_camera(self):
+    def test_portrait_is_a_true_vertical_frame_without_distortion(self):
         out = weechat_cloud.present(vertical(), HD, "portrait", fill=False)
-        self.assertEqual(out.shape, (720, 1280, 3))
+        self.assertEqual(out.shape, (1280, 720, 3))
         w, h = disc_box(out)
         self.assertLess(abs(w - h), 4)
         self.assertGreater(out[20, 640, 2], 200)
-        self.assertGreater(out[700, 640, 0], 200)
+        self.assertGreater(out[1260, 360, 0], 200)
 
     def test_background_changes_only_borders_not_subject_or_original_scene(self):
         bg = np.full((720, 1280, 3), (0, 200, 0), np.uint8)
-        out = weechat_cloud.present(vertical(), HD, "portrait", background=bg)
-        self.assertEqual(out[360, 30].tolist(), [0, 200, 0])
-        self.assertGreater(out[30, 640, 2], 200)
-        self.assertGreater(out[700, 640, 0], 200)
+        source = np.full((360, 640, 3), (0, 0, 255), np.uint8)
+        out = weechat_cloud.present(source, HD, "portrait", background=bg)
+        self.assertEqual(out[30, 360].tolist(), [0, 200, 0])
+        self.assertGreater(out[640, 360, 2], 200)
         self.assertEqual(bg[360, 640].tolist(), [0, 200, 0])
 
     def test_landscape_without_new_settings_keeps_existing_output(self):
         np.testing.assert_array_equal(weechat_cloud.present(vertical(), HD), weechat_cloud.compose(vertical(), HD))
 
-    def test_loop_emits_portrait_layout_in_landscape_size(self):
+    def test_loop_emits_true_portrait_size(self):
         sent = []
         with tempfile.TemporaryDirectory() as folder:
             path = str(Path(folder) / 'clip.avi')
@@ -150,9 +150,17 @@ class PortraitPresentation(unittest.TestCase):
             weechat_studio.play(path, types.SimpleNamespace(is_set=lambda: False), on_frame=lambda img, fps: sent.append(img),
                                 loop=False, vcam_on=False, size=HD, orientation='portrait', log=lambda *_: None)
         self.assertEqual(len(sent), 1)
-        self.assertEqual(sent[0].shape, (720, 1280, 3))
+        self.assertEqual(sent[0].shape, (1280, 720, 3))
         w, h = disc_box(sent[0])
         self.assertLess(abs(w - h), 5)
+
+    def test_portrait_fill_has_no_borders_at_both_resolutions(self):
+        source = np.full((540, 960, 3), (45, 90, 180), np.uint8)
+        for size, shape in ((HD, (1280, 720, 3)), ((1920, 1080), (1920, 1080, 3))):
+            out = weechat_cloud.present(source, size, "portrait", fill=True)
+            self.assertEqual(out.shape, shape)
+            self.assertTrue((out == (45, 90, 180)).all())
+            self.assertEqual(weechat_cloud.output_size(size, "portrait"), (shape[1], shape[0]))
 
     def test_webcam_frame_is_filled_without_side_bars(self):
         # Phone held upright as a webcam: the picture arrives inside a wide frame with black bars on both sides.

@@ -83,6 +83,8 @@ CALL_TIPS = ("1. Lumière de face sur votre visage, jamais dans le dos.\n"
              "3. Gestes calmes, comme dans un appel normal.\n"
              "4. Wi-Fi proche ou câble, téléchargements coupés.")
 ORIENTATIONS = ["Paysage · 16:9", "Portrait · 9:16"]
+CALL_USES = ["Appel ordinateur · WhatsApp / Messenger", "Appel téléphone · WhatsApp / Messenger", "Live vertical · TikTok / Facebook", "Live paysage · YouTube / Facebook"]
+STREAM_USES = ["Live paysage · YouTube / Facebook", "Live vertical · TikTok / Facebook"]
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 
 
@@ -317,7 +319,8 @@ class App:
         holder.pack(fill="both", expand=True, padx=12, pady=6)
         holder.pack_propagate(False)
         screen = tk.Frame(holder, bg="black")
-        holder.bind("<Configure>", lambda e: screen.place(relx=0.5, rely=0.5, anchor="center", **dict(zip(("width", "height"), screen_size(e.width, e.height)))))
+        self.preview_holder, self.preview_screen = holder, screen
+        holder.bind("<Configure>", lambda e: self.resize_preview())
         self.view = tk.Label(screen, bg="black", fg=MUTED, text="Choisissez un avatar dans la bibliothèque", font=(FONT, 11), bd=0, padx=0, pady=0)
         self.view.pack(fill="both", expand=True)
         self.view.bind("<Double-Button-1>", lambda e: self.open_fullscreen())
@@ -329,6 +332,7 @@ class App:
         self.scene_btn = tk.Button(screen, command=self.toggle_scene, bg="#0b1220", fg=FG, relief="flat", bd=0, cursor="hand2",
                                    activebackground=ACCENT, activeforeground=BG, font=(FONT, 9, "bold"), padx=10, pady=5)
         self.scene_btn.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
+        self.scene_preview = tk.Label(screen, bg="#0b1220", fg=FG, font=(FONT, 9), compound="top", padx=5, pady=5)
         self.status = lbl(left, "L'avatar s'affiche dès votre choix. Ses mouvements commencent après Démarrer.",
                           fg=WARN, bold=True, wraplength=500, justify="left")
         self.status.pack(fill="x", padx=12, pady=(4, 2))
@@ -424,14 +428,21 @@ class App:
         self.live_fit = ttk.Combobox(row, values=FRAMING_LIVE, width=22, state="readonly")
         self.live_fit.set(FRAMING_LIVE[1])
         self.live_fit.pack(side="left", padx=6)
-        self.live_fit.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_fill", self.live_fit.current() == 1))
+        self.live_fit.bind("<<ComboboxSelected>>", lambda e: self.change_live_framing())
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
         lbl(row, "Format :").pack(side="left")
         self.live_format = ttk.Combobox(row, values=ORIENTATIONS, width=22, state="readonly")
         self.live_format.set(ORIENTATIONS[0])
         self.live_format.pack(side="left", padx=6)
-        self.live_format.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_orientation", "portrait" if self.live_format.current() == 1 else "landscape"))
+        self.live_format.bind("<<ComboboxSelected>>", lambda e: self.change_live_format())
+        row = tk.Frame(live, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=(0, 8))
+        lbl(row, "Utilisation :").pack(anchor="w")
+        self.live_use = ttk.Combobox(row, values=CALL_USES, state="readonly", width=34)
+        self.live_use.current(0)
+        self.live_use.pack(fill="x")
+        self.live_use.bind("<<ComboboxSelected>>", lambda e: self.apply_use("live"))
         row = tk.Frame(live, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(0, 8))
         lbl(row, "Mouvements :").pack(side="left")
@@ -439,7 +450,7 @@ class App:
         self.live_motion.set(MOTION[0])
         self.live_motion.pack(side="left", padx=6)
         self.live_motion.bind("<<ComboboxSelected>>", lambda e: setattr(self, "live_smooth", self.live_motion.current() == 0))
-        lbl(live, "Paysage : correspondant sur ordinateur. Portrait : correspondant sur téléphone, l'avatar est placé au centre pour remplir son écran vertical.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
+        lbl(live, "Paysage : appel sur ordinateur. Portrait : appel sur téléphone ou live vertical. Plein cadre recadre sans étirer. Le cadrage final dépend aussi de l'application du correspondant.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
         self.voice_box = tk.Frame(live, bg=PANEL)
@@ -570,7 +581,17 @@ class App:
         self.video_format.pack(side="right")
         self.video_format.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
         self.video_fit.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
-        lbl(studio_settings, "Portrait : vidéo verticale centrée. Plein cadre : recadrage possible. La durée reste limitée à vos heures Studio.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
+        self.video_size.bind("<<ComboboxSelected>>", lambda e: self.update_video_preview())
+        self.video_fit.current(1)
+        screen.bind("<Configure>", lambda e: self.refresh())
+        row = tk.Frame(studio_settings, bg=PANEL)
+        row.pack(fill="x", padx=10, pady=4)
+        lbl(row, "Utilisation :").pack(anchor="w")
+        self.video_use = ttk.Combobox(row, values=CALL_USES, state="readonly", width=34)
+        self.video_use.current(0)
+        self.video_use.pack(fill="x")
+        self.video_use.bind("<<ComboboxSelected>>", lambda e: self.apply_use("video"))
+        lbl(studio_settings, "Portrait : appel sur téléphone ou live vertical. Paysage : ordinateur. Plein cadre remplit sans étirer, en coupant les côtés si nécessaire. La durée reste limitée à vos heures Studio.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
         self.build_stream(nb)
         self.select_page("visual")
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -608,7 +629,7 @@ class App:
         self.set_devices([], [])
         self.stream_common = tk.Frame(box, bg=PANEL)
         self.stream_common.pack(fill="x", padx=10)
-        for text, values, name in (("Format :", ORIENTATIONS, "stream_format"), ("Netteté :", list(weechat_stream.QUALITY), "stream_quality")):
+        for text, values, name in (("Format :", ORIENTATIONS, "stream_format"), ("Netteté :", list(weechat_stream.QUALITY), "stream_quality"), ("Cadrage :", ["Image entière (bordures)", FRAMING_LIVE[1]], "stream_fit")):
             r = tk.Frame(self.stream_common, bg=PANEL)
             r.pack(fill="x", pady=3)
             lbl(r, text).pack(side="left")
@@ -616,8 +637,15 @@ class App:
             cb.set(values[0])
             cb.pack(side="right")
             setattr(self, name, cb)
+        self.stream_fit.current(1)
+        self.stream_use = ttk.Combobox(self.stream_common, values=STREAM_USES, state="readonly", width=34)
+        self.stream_use.current(0)
+        self.stream_use.pack(fill="x", pady=4)
+        self.stream_use.bind("<<ComboboxSelected>>", lambda e: self.apply_use("stream"))
         self.stream_format.bind("<<ComboboxSelected>>", lambda e: self.update_stream_still())
-        lbl(self.stream_common, "Portrait : pour TikTok et les écrans de téléphone. 1080p demande une connexion rapide.",
+        self.stream_fit.bind("<<ComboboxSelected>>", lambda e: self.update_stream_still())
+        self.stream_quality.bind("<<ComboboxSelected>>", lambda e: self.update_stream_still())
+        lbl(self.stream_common, "Portrait : live vertical TikTok ou mobile. Paysage : émission YouTube/Facebook horizontale. Toutes les destinations reçoivent le même format. 1080p demande une connexion rapide.",
             fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", pady=(2, 8))
         lbl(self.stream_common, "Où diffuser", bold=True).pack(anchor="w")
         self.dest_list = tk.Frame(self.stream_common, bg=PANEL)
@@ -713,6 +741,10 @@ class App:
             self.update_stream_still()
 
     def update_stream_still(self):
+        if self.busy() and hasattr(self, "stream_settings"):
+            for control, selected in zip((self.stream_format, self.stream_fit, self.stream_quality), self.stream_settings):
+                control.current(selected)
+            return
         self.stream_still = None
         if self.stream_video:
             cap = cv2.VideoCapture(self.stream_video)
@@ -721,7 +753,8 @@ class App:
             finally:
                 cap.release()
             if ok:
-                self.stream_still = weechat_cloud.present(image, (960, 540), "portrait" if self.stream_format.current() == 1 else "landscape", False)
+                self.stream_still = weechat_cloud.present(image, (960, 540), "portrait" if self.stream_format.current() == 1 else "landscape", self.stream_fit.current() == 1)
+        self.resize_preview()
 
     def render_pass(self, state=None):
         """Droit de diffusion de l'écran ouvert, tel que le serveur le donne."""
@@ -782,6 +815,8 @@ class App:
         self.streaming = len(targets)
         self.stream_btn.config(text="Arrêter le direct", bg=LOCKED, fg=FG)
         quality, portrait = self.stream_quality.get(), self.stream_format.current() == 1
+        fill = self.stream_fit.current() == 1
+        self.stream_settings = (self.stream_format.current(), self.stream_fit.current(), self.stream_quality.current())
         secrets = [d["key"] for d in chosen]
 
         def guard():
@@ -799,7 +834,7 @@ class App:
                 if source["kind"] == "file":
                     source["has_audio"] = weechat_stream.has_audio(source["path"])
                 self.log(f"Direct lancé vers {len(targets)} destination(s).")
-                weechat_stream.broadcast(lambda: weechat_stream.command(source, targets, quality, portrait), stop,
+                weechat_stream.broadcast(lambda: weechat_stream.command(source, targets, quality, portrait, fill=fill), stop,
                                          log=self.log, on_frame=self.on_frame, secrets=secrets)
             except Exception as exc:
                 self.log(f"Erreur : {weechat_stream.scrub(str(exc), secrets)}")
@@ -1086,6 +1121,80 @@ class App:
         self.scene_btn.config(text="▣  " + ("Décor : " + (self.background_name or "Choisi")[:24] if self.scene.get() == "library" else text))
         if hasattr(self, "scene_lbl"):
             self.scene_lbl.config(text="Décor derrière l’avatar : " + (self.background_name or text) if self.scene.get() == "library" else "Décor derrière l’avatar : " + text)
+        self.update_scene_preview()
+
+    def update_scene_preview(self):
+        """Immediate, private reference view, never a fake generated avatar or a paid call."""
+        if not hasattr(self, "scene_preview"):
+            return
+        if self.page not in ("visual", "voice") or self.busy() or self.scene.get() == "avatar":
+            self.scene_preview.place_forget()
+            return
+        reference = self.mirror if self.scene.get() == "room" else self.background
+        caption = "Votre pièce · aperçu privé" if self.scene.get() == "room" else "Décor choisi · référence"
+        if reference is None:
+            self.scene_preview.config(image="", text="Activez votre caméra\npour voir votre pièce")
+            self.scene_preview.image = None
+        else:
+            thumb = weechat_cloud.fill_canvas(reference, (160, 90))
+            photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(thumb, cv2.COLOR_BGR2RGB)), master=self.root)
+            self.scene_preview.config(image=photo, text=caption + "\nRésultat avatar après Démarrer")
+            self.scene_preview.image = photo
+        self.scene_preview.place(relx=0, rely=0, anchor="nw", x=8, y=8)
+
+    def resize_preview(self):
+        if not hasattr(self, "preview_holder"):
+            return
+        if self.page in ("visual", "voice"):
+            orientation = self.live_orientation
+        elif self.page == "studio":
+            orientation = "portrait" if self.video_format.current() == 1 else "landscape"
+        elif self.page in ("replay", "direct"):
+            orientation = "portrait" if self.stream_format.current() == 1 else "landscape"
+        else:
+            orientation = "landscape"
+        width, height = self.preview_holder.winfo_width(), self.preview_holder.winfo_height()
+        if orientation == "portrait":
+            h = max(2, min(height, int(width * 16 / 9)))
+            size = (max(2, int(h * 9 / 16)), h)
+        else:
+            size = screen_size(width, height)
+        self.preview_screen.place(relx=0.5, rely=0.5, anchor="center", width=size[0], height=size[1])
+
+    def change_live_format(self):
+        if self.busy():
+            self.live_format.current(1 if self.live_orientation == "portrait" else 0)
+            return
+        self.live_orientation = "portrait" if self.live_format.current() == 1 else "landscape"
+        self.resize_preview()
+        self.refresh()
+
+    def apply_use(self, kind):
+        control = getattr(self, kind + "_use")
+        if self.busy():
+            control.current(getattr(self, kind + "_use_index", 0))
+            messagebox.showinfo("Weechat", "Arrêtez la session avant de changer d’utilisation.")
+            return
+        index = control.current()
+        setattr(self, kind + "_use_index", index)
+        portrait = index == 1 if kind == "stream" else index in (1, 2)
+        getattr(self, kind + "_format").current(1 if portrait else 0)
+        getattr(self, kind + "_fit").current(1)
+        if kind == "live":
+            self.live_fill = True
+            self.change_live_format()
+        elif kind == "video":
+            self.update_video_preview()
+        else:
+            self.update_stream_still()
+        self.status.config(text="Format adapté à l’utilisation choisie. Plein cadre : recadrage sans étirement. Vérifiez l’image reçue dans votre application.")
+
+    def change_live_framing(self):
+        if self.busy():
+            self.live_fit.current(1 if self.live_fill else 0)
+            return
+        self.live_fill = self.live_fit.current() == 1
+        self.refresh()
 
     def toggle_scene(self):
         if self.busy():
@@ -1154,6 +1263,10 @@ class App:
             self.transform_cost.config(text=f"Estimation : {math.ceil(duration) * 5} points · {duration:.1f} s. Durée vérifiée par le serveur.")
 
     def update_video_preview(self):
+        if self.busy() and hasattr(self, "video_settings"):
+            for control, selected in zip((self.video_format, self.video_fit, self.video_size), self.video_settings):
+                control.current(selected)
+            return
         self.preview_video = None
         if self.page == "studio" and self.video:
             cap = cv2.VideoCapture(self.video)
@@ -1163,6 +1276,7 @@ class App:
                 cap.release()
             if ok:
                 self.preview_video = weechat_cloud.present(image, (960, 540), "portrait" if self.video_format.current() == 1 else "landscape", self.video_fit.current() == 1)
+        self.resize_preview()
 
 
     # ---------- Compte Weechat ----------
@@ -1691,6 +1805,8 @@ class App:
         self.studio_btn.config(text="Arrêter la diffusion")
         self.btn.config(state="disabled")
         size, fill = weechat_studio.SIZES[self.video_size.get()], self.video_fit.current() == 1
+        orientation = "portrait" if self.video_format.current() == 1 else "landscape"
+        self.video_settings = (self.video_format.current(), self.video_fit.current(), self.video_size.current())
 
         def job():
             try:
@@ -1698,7 +1814,7 @@ class App:
                 weechat_studio.play(self.video, stop, log=self.log, on_frame=self.on_frame,
                                     audio_out=None if out == "Couper le son" else weechat_audio.targets(out, self.listen.get()),
                                     size=size, fill=fill,
-                                    orientation="portrait" if self.video_format.current() == 1 else "landscape")
+                                    orientation=orientation)
             except Exception as exc:
                 self.log(f"Erreur : {exc}")
             finally:
@@ -1724,6 +1840,7 @@ class App:
         self.preview_btn.config(text="Arrêter l'aperçu")
         size, fill = weechat_studio.SIZES[self.video_size.get()], self.video_fit.current() == 1
         orientation = "portrait" if self.video_format.current() == 1 else "landscape"
+        self.video_settings = (self.video_format.current(), self.video_fit.current(), self.video_size.current())
 
         def job():
             try:
@@ -1956,6 +2073,8 @@ class App:
             self.frame = None  # appel terminé : l'écran revient à l'avatar choisi, pas à une image figée
         live, small = self.frame, self.mirror
         self.show_camera(small)
+        self.update_scene_preview()
+        self.resize_preview()
         img = live[0] if live is not None else self.preview_video if self.page == "studio" else self.stream_still if self.page == "replay" else self.avatar if self.page in ("visual", "voice") else None
         if live is None and img is self.avatar and img is not None:
             key = (id(img), self.live_orientation, self.live_fill, id(self.background))
@@ -1989,7 +2108,7 @@ class App:
         ready = live is None and not self.busy() and self.avatar is not None and self.page in ("visual", "voice")
         if ready != bool(self.ready.winfo_manager()):
             if ready:
-                self.ready.place(relx=0.5, rely=0.9, anchor="center")
+                self.ready.place(relx=0.5, rely=0.8, anchor="center")
             else:
                 self.ready.place_forget()
         if not self.busy():

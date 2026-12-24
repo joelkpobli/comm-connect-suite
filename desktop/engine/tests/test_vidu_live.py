@@ -46,7 +46,7 @@ LIVE = {"liveId": "42", "connId": "wc-test", "clientSecret": "secret", "renderUi
         "rtc": {"appId": "a", "channelId": "c", "userId": "u", "token": "t", "expiresAt": 0}}
 
 
-async def local(send_frames, not_ready=1, resolution="720p"):
+async def local(send_frames, not_ready=1, resolution="720p", orientation="landscape"):
     """Fausse fenêtre + faux service. Retourne (résultat ou erreur, on_live appelé ?, images, signaux reçus par le service)."""
     seen, lived, logs, mine = [], [], [], []
 
@@ -82,7 +82,9 @@ async def local(send_frames, not_ready=1, resolution="720p"):
                 m = json.loads(msg.data)
                 if m["type"] == "config":
                     assert m["renderUid"] == "render" and m["rtc"]["token"] == "t"
-                    assert m["outputWidth"] == (1920 if resolution == "1080p" else 1280)
+                    # Preserve source pixels before portrait cropping; do not first shrink the horizontal image to 720 wide.
+                    expected = 1920 if resolution == "1080p" else 1280
+                    assert m["outputWidth"] == expected
                     await ws.send_json({"type": "camera_ok", "label": "test"})
                 elif m["type"] == "join":
                     await ws.send_bytes(b"\x01" + jpeg)   # vraie webcam : retour privé
@@ -111,7 +113,8 @@ async def local(send_frames, not_ready=1, resolution="720p"):
     swap.vcam = None
     try:
         out = await weechat_vidu.run(LIVE, log=logs.append, stop=stop, on_live=lambda: lived.append(len(swap.vcam.frames)),
-                                     on_local=lambda img: mine.append((img.shape, swap.vcam is None, len(lived))), resolution=resolution)
+                                     on_local=lambda img: mine.append((img.shape, swap.vcam is None, len(lived))), resolution=resolution,
+                                     layout=lambda: (orientation, None), fill=lambda: True)
     except RuntimeError as exc:
         out = exc
     await asyncio.sleep(0.2)
@@ -142,6 +145,12 @@ async def offline():
     assert out == "stopped" and lived == [1] and frames[0] == (1080, 1920, 3), (out, lived, frames[:1])
     assert any("ne crée pas de détails" in line for line in local.logs), local.logs
     print("OK  Full HD : sortie 1920×1080, première image requise avant débit, flux plus petit signalé")
+
+    for resolution, shape in (("720p", (1280, 720, 3)), ("1080p", (1920, 1080, 3))):
+        out, lived, frames, seen, mine = await local(send_frames=True, not_ready=0, resolution=resolution, orientation="portrait")
+        assert out == "stopped" and lived == [1] and frames and set(frames) == {shape}, (out, lived, frames[:1])
+        assert seen[-1] == 5 and mine[0][1:], "private webcam must not start billing"
+    print("OK  Portrait : flux vertical HD/Full HD, un seul démarrage de compteur, arrêt inchangé")
 
     weechat_vidu.FIRST_FRAME_TIMEOUT = 1.5
     out, lived, frames, seen, mine = await local(send_frames=False, not_ready=0)

@@ -225,3 +225,10 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Contrôle en lecture seule avant ouverture ; comptes sous 120 crédits ignorés, solde inconnu bloquant, appel en cours inchangé.
 - [x] 35 tests ciblés passés après correction du format officiel Token ; soldes réels 3 / 1 000 / 1 000, API 2 sélectionnée avec le contrôle réel sans ouverture d’appel payant. Suite complète précédente : 468 tests passés.
 - [ ] Appel réel après publication : attend le propriétaire sur Windows.
+
+## Formats et aperçu Windows (24 décembre)
+- [x] Profils d’utilisation, sorties portrait/paysage cohérentes pour Swap Live et boucle, préparation du pilote avec formats verticaux annoncés, cadrage plein cadre pour les directs.
+- [x] Aperçu immédiat des références de décor avant appel, sans génération ni débit ; choix verrouillés pendant l'appel. Le résultat avatar + nouveau décor n'est pas simulé.
+- [x] Tests de cadrage, flux vertical réellement reçu en local et fenêtre Windows simulée à deux tailles d'écran.
+- [ ] Livraison du pilote et validation WhatsApp/Messenger/TikTok/YouTube/Facebook sur PC réel : attend compilation GitHub et PC du propriétaire.
+- [ ] Prévisualisation complète de l'avatar dans un nouveau décor sans appel : pas de chaîne locale de segmentation validée, ni de génération gratuite confirmée chez le fournisseur. Ne pas annoncer la référence comme résultat.

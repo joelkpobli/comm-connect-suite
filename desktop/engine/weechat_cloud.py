@@ -8,6 +8,12 @@ CAMERA_SIZE = CAMERA_SIZES["720p"]
 NOT_BILLED = " Aucun point n'a été débité."
 
 
+def output_size(size, orientation="landscape"):
+    """One true output aspect ratio, shared by preview, playback and virtual camera."""
+    w, h = size
+    return (min(w, h), max(w, h)) if orientation == "portrait" else (max(w, h), min(w, h))
+
+
 def encode_avatar(path):
     # Windows : lire les octets avec Python/NumPy, pas le chemin avec OpenCV.
     try:
@@ -90,9 +96,10 @@ def compose(bgr, size, fill=False):
 
 
 def present(bgr, size, orientation="landscape", fill=False, background=None):
-    """Portrait content INSIDE the supported landscape camera; optional border art, not segmentation."""
+    """True portrait/landscape output. Optional border art is never person segmentation."""
+    size = output_size(size, orientation)
     W, H = size
-    content = (max(2, round(H * 9 / 16)), H) if orientation == "portrait" else size
+    content = size
     inner = compose(bgr, content, fill)
     if content == size and background is None:
         return inner
@@ -101,10 +108,7 @@ def present(bgr, size, orientation="landscape", fill=False, background=None):
     else:
         canvas = fit_canvas(bgr, size).copy()
     # A selected image changes only the unoccupied borders, never the person or scene.
-    if orientation == "portrait":
-        x = (W - content[0]) // 2
-        canvas[:, x:x + content[0]] = inner
-    elif not fill and background is not None:
+    if not fill and background is not None:
         h, w = bgr.shape[:2]
         k = min(W / w, H / h)
         fw, fh = min(W, max(1, round(w * k))), min(H, max(1, round(h * k)))

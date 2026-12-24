@@ -8,10 +8,9 @@ import time
 import cv2
 
 import weechat_swap
-from weechat_cloud import present
+from weechat_cloud import output_size, present
 
-# Le pilote de Weechat Camera ne propose que des formats horizontaux aux applications et étire
-# toute autre forme : une vidéo verticale est donc placée dans un cadre 16:9, jamais envoyée telle quelle.
+# The installer builds a driver advertising portrait and landscape formats.
 SIZES = {"Standard 720p": (1280, 720), "Haute définition 1080p": (1920, 1080)}
 OUT_W, OUT_H = SIZES["Standard 720p"]
 
@@ -31,8 +30,8 @@ def video_size(path):
 def advice(w, h):
     """Conseil affiché après le choix d'une vidéo, selon sa forme et sa taille."""
     if h > w:
-        return (f"Vidéo verticale {w}×{h} : « Image entière (bords flous) » la centre dans le cadre horizontal de Weechat Camera, "
-                "« Plein cadre (sans bords) » coupe le haut et le bas.")
+        return (f"Vidéo verticale {w}×{h} : choisissez Portrait pour un appel sur téléphone. "
+                "« Plein cadre (sans bords) » remplit l'image en recadrant si nécessaire.")
     if h < 720:
         return (f"Vidéo horizontale {w}×{h} : résolution faible, l'image sera peu nette. "
                 "Utilisez une vidéo d'au moins 1280×720.")
@@ -41,6 +40,7 @@ def advice(w, h):
 
 def play(path, stop_event, log=print, on_frame=None, loop=True, vcam_on=True, audio_out=None,
          size=(OUT_W, OUT_H), fill=False, orientation="landscape", background=None):
+    size = output_size(size, orientation)
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise RuntimeError("Impossible d'ouvrir cette vidéo (format MP4/MOV/AVI/MKV attendu).")
