@@ -200,6 +200,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - Aucun rattrapage de paiement réel lancé sans référence ; paiements réglés et réglages existants laissés inchangés.
 
 ## Démonstrations avant activation caméra (24 décembre)
+- [x] Retirer l’ancien extrait 45 s rejeté ; présenter le guide avec sa durée et ses trois étapes avant lecture.
 - [x] Monter les deux séquences validées : extrait 45 s et guide 80 s, voix originale, sans attente ni fenêtre technique.
 - [x] Intégrer les démonstrations sur Recharge, tableau de bord et téléchargement ; distinguer licence, 60 jours réseaux et 72 h boucle.
 - [x] Lecture réelle vérifiée à 375 / 768 / 1280 px ; 35 tests achat et bonus réussis.
