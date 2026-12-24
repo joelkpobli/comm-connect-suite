@@ -276,3 +276,9 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Accord promotionnel confirmé par le propriétaire ; domaine mail.weechat.online vérifié dans Joel’s Resend, aucune donnée transférée.
 - [x] 16 tests ciblés réussis ; contrôle navigateur de l’accès anonyme et compilation réussis ; revue indépendante sans défaut majeur.
 - [ ] Vérification visuelle dans un vrai compte fondateur : session de test non disponible pour le Supabase externe.
+
+## Offre de fin d’année (24 décembre)
+- [x] Préparer le message FR/EN, bonus ajouté manuellement après activation payante avant le 31 décembre ; liens essentiels et désinscription.
+- [x] Ajouter aperçu, test vers soi-même et envoi manuel unique aux inscrits éligibles depuis Paiements Fondateur.
+- [x] Vérifier règles, modèles et parcours d’envoi en tests automatisés, modèles FR/EN à 390 et 1280 px et accès anonyme ; aucun point attribué automatiquement.
+- [ ] Envoi réel aux inscrits : accord de tous confirmé ; attend la publication, puis le clic du propriétaire. Session fondateur réelle inaccessible aux contrôles, aucun e-mail envoyé pendant les tests.

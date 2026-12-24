@@ -354,3 +354,78 @@ export const sendCameraRecovery = createServerFn({ method: 'POST' }).middleware(
     }, () => sendViaResend({ ...mail, to: user.email!, unsubscribe }, `${RECOVERY_CAMPAIGN}:${user.id}:${data.step}`));
     return outcome.kind === 'refused' ? { result: 'refused', status: outcome.status, detail: outcome.detail } : { result: outcome.kind };
   });
+
+/** Bounded pages of registered members; never silently truncate a campaign. */
+export const listYearEndRecipients = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ page: z.number().int().min(1).max(10000) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { YEAR_END_CAMPAIGN, YEAR_END_STEP, canReceiveYearEnd, yearEndActive } = await import('./year-end-offer');
+    const accounts = await db.auth.admin.listUsers({ page: data.page, perPage: 100 });
+    if (accounts.error) throw new Error('Complete member list unavailable');
+    const users = accounts.data.users, ids = users.map(u => u.id);
+    const { getRequest } = await import('@tanstack/react-start/server');
+    const { isPublishedHost } = await import('./camera-recovery');
+    const canSend = isPublishedHost(new URL(getRequest().url).hostname) && yearEndActive(Date.now());
+    if (!ids.length) return { rows: [], hasNext: false, canSend };
+    const [sends, optOuts] = await Promise.all([
+      db.from('marketing_email_sends').select('user_id').eq('campaign', YEAR_END_CAMPAIGN).eq('step', YEAR_END_STEP).in('user_id', ids).limit(101),
+      db.from('marketing_unsubscribes').select('user_id').in('user_id', ids).limit(101),
+    ]);
+    if (sends.error || optOuts.error) throw new Error('Marketing history unavailable');
+    const now = Date.now();
+    return { rows: users.filter(u => canReceiveYearEnd(u, (optOuts.data ?? []).some(o => o.user_id === u.id), (sends.data ?? []).some(s => s.user_id === u.id), now)).map(u => ({ userId: u.id, email: u.email! })), hasNext: users.length === 100, canSend };
+  });
+
+export const previewYearEndOffer = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ locale: z.enum(['fr', 'en']) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await admin(context);
+    const { renderYearEnd } = await import('./year-end-offer.server');
+    return renderYearEnd({ locale: data.locale, name: '' });
+  });
+
+export const sendYearEndTest = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ locale: z.enum(['fr', 'en']) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { user, name } = await recoveryRecipient(db, context.userId);
+    if (!user.email) throw new Error('Your account has no email');
+    const { renderYearEnd } = await import('./year-end-offer.server');
+    const { sendViaResend } = await import('./camera-recovery.server');
+    const { unsubscribeUrl } = await import('./marketing-unsubscribe.server');
+    const unsubscribe = await unsubscribeUrl(user.id);
+    const mail = await renderYearEnd({ locale: data.locale, name, unsubscribeUrl: unsubscribe });
+    const outcome = await sendViaResend({ ...mail, subject: `[Test] ${mail.subject}`, to: user.email, unsubscribe }, `year-end-test:${user.id}:${Date.now()}`);
+    return { ok: outcome.kind === 'sent', detail: outcome.kind === 'sent' ? `Test envoyé à ${user.email}.` : 'Test non confirmé par Resend. Vérifiez le suivi avant de réessayer.' };
+  });
+
+/** Sends this offer once, with a fresh eligibility check; never grants the manual bonus. */
+export const sendYearEndOffer = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => z.object({ userId: z.string().uuid(), consent: z.literal(true) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ result: 'sent' | 'duplicate' | 'refused' | 'unknown' | 'preview' | 'skipped'; status?: number }> => {
+    const db = await admin(context);
+    const { YEAR_END_CAMPAIGN, YEAR_END_STEP, canReceiveYearEnd } = await import('./year-end-offer');
+    const { getRequest } = await import('@tanstack/react-start/server');
+    const { isPublishedHost } = await import('./camera-recovery');
+    if (!isPublishedHost(new URL(getRequest().url).hostname)) return { result: 'preview' };
+    const { user, locale, name } = await recoveryRecipient(db, data.userId);
+    const [send, optOut] = await Promise.all([
+      db.from('marketing_email_sends').select('user_id').eq('campaign', YEAR_END_CAMPAIGN).eq('step', YEAR_END_STEP).eq('user_id', user.id).maybeSingle(),
+      db.from('marketing_unsubscribes').select('user_id').eq('user_id', user.id).maybeSingle(),
+    ]);
+    if (send.error || optOut.error) throw new Error('Cannot verify marketing history');
+    if (!canReceiveYearEnd(user, Boolean(optOut.data), Boolean(send.data), Date.now())) return { result: 'skipped' };
+    const { renderYearEnd } = await import('./year-end-offer.server');
+    const { sendViaResend, deliverRecovery } = await import('./camera-recovery.server');
+    const { unsubscribeUrl } = await import('./marketing-unsubscribe.server');
+    const unsubscribe = await unsubscribeUrl(user.id);
+    const mail = await renderYearEnd({ locale, name, unsubscribeUrl: unsubscribe });
+    const key = { user_id: user.id, campaign: YEAR_END_CAMPAIGN, step: YEAR_END_STEP };
+    const outcome = await deliverRecovery({
+      reserve: async () => { const { error } = await db.from('marketing_email_sends').insert(key); if (error && error.code !== '23505') throw new Error('Cannot reserve send'); return !error; },
+      confirm: async providerId => { const { error } = await db.from('marketing_email_sends').update({ status: 'sent', provider_id: providerId, updated_at: new Date().toISOString() }).match(key); if (error) throw new Error('Send confirmation could not be recorded; do not resend'); },
+      release: async () => { const { error } = await db.from('marketing_email_sends').delete().match(key); if (error) throw new Error('Cannot release refused send'); },
+    }, () => sendViaResend({ ...mail, to: user.email!, unsubscribe }, `${YEAR_END_CAMPAIGN}:${user.id}:${YEAR_END_STEP}`));
+    return outcome.kind === 'refused' ? { result: 'refused', status: outcome.status } : { result: outcome.kind };
+  });
