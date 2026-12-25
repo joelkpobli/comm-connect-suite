@@ -6,7 +6,7 @@ import { creditBalance, viduKeys } from './vidu-accounts.server';
 export type CharacterSwapProvider = 'vidu' | 'replicate';
 // New transformations go to this provider; set 'replicate' to go back. Running jobs keep their own.
 export const CHARACTER_SWAP_PROVIDER: CharacterSwapProvider = 'vidu';
-// Vidu offline editing lists 1 credit per second of video; Replicate bills by resolution (720 costs about what 5 points/s earns).
+// Vidu offline editing lists 1 credit per second of video; Replicate bills by resolution (720p costs more than 3 points/s earns: re-price before switching to it).
 export const CHARACTER_SWAP_VIDU_RESOLUTION = '720p';
 export const CHARACTER_SWAP_RESOLUTION: '480' | '720' = '480';
 export type CharacterSwapInput = { video: Uint8Array; characterImage: string; seconds: number; scenery?: CharacterSwapScenery };
