@@ -40,6 +40,11 @@ class WorkspaceTests(unittest.TestCase):
                         root.update()
                         self.assertEqual(app.mode.get(), 'voice' if page == 'voice' else 'visual')
                         self.assertEqual(bool(app.voice_box.winfo_viewable()), page == 'voice')
+                        # Languages and voice stay in sight above the avatar, on the translation screen only.
+                        self.assertEqual(bool(app.voice_bar.winfo_viewable()), page == 'voice')
+                        if page == 'voice':
+                            for box in (app.speak, app.hear, app.voice):
+                                self.assertTrue(box.winfo_viewable())
                         action = app.btn if page in ('voice', 'visual') else app.studio_btn if page == 'studio' else app.stream_btn if page in ('replay', 'direct') else app.transform_btn
                         self.assertTrue(action.winfo_viewable())
                         self.assertLessEqual(action.winfo_rooty() + action.winfo_height(), root.winfo_rooty() + height)
@@ -60,6 +65,15 @@ class WorkspaceTests(unittest.TestCase):
                             self.assertTrue(app.preview_btn.winfo_viewable())
                             self.assertLessEqual(app.preview_btn.winfo_rooty() + app.preview_btn.winfo_height(), root.winfo_rooty() + height)
                             self.assertLessEqual(app.studio_balance_lbl.winfo_rooty() + app.studio_balance_lbl.winfo_height(), root.winfo_rooty() + height)
+                app.select_page('visual'); root.update()
+                # Rarely changed picture settings are folded; avatar scroll arrows are always there.
+                self.assertFalse(app.advanced.winfo_manager())
+                app.advanced_btn.invoke(); root.update()
+                self.assertTrue(app.advanced.winfo_manager())
+                app.advanced_btn.invoke(); root.update()
+                self.assertTrue(app.gallery_up.winfo_viewable())
+                self.assertTrue(app.gallery_down.winfo_viewable())
+                self.assertEqual(A.TRANSFORM_POINTS_PER_SECOND, 3)
                 app.select_page('visual')
                 app.mirror = A.weechat_cloud.read_image(path)
                 app.refresh(); root.update()

@@ -1,10 +1,11 @@
 ## Refonte du 25 décembre 2026
-- [ ] Nouveaux tarifs (points 4 FCFA, audio, Pass Studio Caméra, transformation 3 pts/s) sur le site, les paiements et Whop
-- [ ] Cadeaux : 10 min Swap Live à l’activation caméra, 1 min audio d’essai
-- [ ] Message Vocal (changer ma voix, texte vers voix)
-- [ ] Site : accueil épuré, menu, tableau de bord, Studio Caméra, retrait Restyle et transformation web
-- [ ] Logiciel Windows : écran Voix & Traduction, avatars, Studio Caméra, nouvelles durées
-- [ ] Vérifications et compilation Windows
+- [x] Nouveaux tarifs sur le site, les paiements et Whop (11 nouveaux plans carte)
+- [x] Cadeaux : 10 min Swap Live à l’activation caméra, 1 min audio d’essai
+- [x] Message Vocal (essai réel du service réussi)
+- [x] Site : accueil, menu, tableau de bord, Studio Caméra, retrait Restyle et transformation web
+- [x] Logiciel Windows : écran Voix & Traduction, avatars, Studio Caméra, nouvelles durées (tests sur écran simulé)
+- [ ] Publier le site puis vérifier avec un compte connecté : Message Vocal, tableau de bord, achats
+- [ ] Vérifier la compilation Windows et essayer sur le PC
 
 - [x] SEO/GEO base
 - [x] Google Tag Manager GTM-NKS4JNBM

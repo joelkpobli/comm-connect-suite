@@ -33,7 +33,7 @@
 - Live usage is prepaid in short blocks by the authenticated chargeUsageBlock server function: Swap Live debits points, live translation debits the separate audio-time ledger (post_audio_operation); rates are server-fixed and references unique per block.
 - Gate every sentence-based translation provider action on the caller's current prepaid audio ledger block; this prevents bypass through individual provider endpoints.
 - Reject positive founder audio adjustments to the caller's own account; preserve support adjustments for other users and self-withdrawals.
-- Restyle Live uses LocalMediaSession and browser-local canvas filters without billing; keep AI restyling unavailable until a validated provider exists, and share virtual-camera controls across live video modules to keep lifecycle behavior consistent.
+- Web creation is limited to Message Vocal and talking photo; full video transformation and live tools live in the Windows app — one place per tool, so prices and limits don't diverge.
 - Weechat-Setup.exe is built by .github/workflows/weechat-setup.yml on a free Windows runner (PyInstaller + Inno Setup, models and Unity Capture virtual camera bundled); end users never install Python or OBS.
 
 - Keep feature-status as the browser-safe source of current capability boundaries; the standalone Python engine remains unlinked to accounts and billing until a validated desktop entitlement protocol exists, so UI must not imply metered access.
@@ -42,7 +42,7 @@
 - Async AI tasks (character transformation and talking photo) share ai-tasks.functions and server-fixed prices in ai-pricing: post_credit_operation debits points and refunds on failure, with owner-signed job tickets; talking photos require explicit media consent and use Vidu only. There is no AI-token wallet, pack or bonus; legacy token tables stay untouched as history. Adapters fail closed before debit.
 - Landing/design work follows the UI/UX Pro Max guide stored in docs/design/ui-ux-pro-max; keeps design decisions consistent.
 - Founder space (/fondateur) uses founder.functions where every handler checks has_role admin via the caller's session before loading the admin client; maintenance_modules is publicly readable and gates AI tasks server-side, and provider_usage_events auto-pauses a module after repeated provider billing refusals so users are refunded, never stuck.
-- Appearance library (avatars + backgrounds) lives in src/lib/weechat/appearance-library with real-photo JSON catalogues (CDN pointers + licence metadata); it is free, prefs persist in localStorage and personal imports stay originals in IndexedDB on the device, never uploaded.
+- Appearance library (avatars + backgrounds) lives in src/lib/weechat/appearance-library with real-photo JSON catalogues (CDN pointers + licence metadata); the web page is a free gallery without compositing, and personal imports stay originals in IndexedDB on the device, never uploaded.
 - Whop card checkout sends pre-created plan IDs from whop-variants as variant_id with mode=payment, as verified against the live checkout_configurations API; diagnostics allow only safe error categories, not provider bodies or customer metadata.
 - The Windows app reaches the full character transformation only through /api/public/desktop-ai, which verifies the caller's Supabase token and reuses ai-tasks.server so duration, price and refunds are computed server-side exactly like the web Studio.
 - Studio broadcasting uses a dedicated seconds ledger, with one-time camera and purchase-specific bonus references; gate new offers and bonus copy on the deployed RPC so hours cannot fund GPU work or be sold before fulfillment exists.
@@ -62,3 +62,4 @@
 - Imported voices are owner-scoped in user_voices via desktop-voice-clone; audio uploads go directly to the provider, and a database lease serializes imports/deletions so the shared provider quota cannot evict the wrong voice concurrently.
 - Gate async AI creation in both the Studio and getAdapter through ai-availability; unverified commercial models must fail before wallet debit.
 - Card price change = new Whop plan in whop-variants (the plan sets the charge).
+- Message Vocal (voice-message.server) debits the audio ledger with a server-made reference before calling the provider and refunds on failure; free allowances live in gifts.server with per-account ledger references — so nothing is free twice and nothing fails after being charged.
