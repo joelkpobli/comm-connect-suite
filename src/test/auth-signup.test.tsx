@@ -71,4 +71,12 @@ describe('Signup session handling', () => {
     expect(signUp).toHaveBeenCalledTimes(1);
     expect(screen.getByText('autre@gmail.com')).toBeInTheDocument();
   });
+  it('refuses an address without its ending', async () => {
+    render(<DemoProvider><AuthPage mode="signup" /></DemoProvider>);
+    const email = screen.getByLabelText('Adresse e-mail');
+    fireEvent.change(email, { target: { value: 'jean@entreprise' } });
+    fireEvent.submit(email.closest('form')!);
+    await screen.findByText(/Adresse e-mail incomplète/);
+    expect(signUp).not.toHaveBeenCalled();
+  });
 });

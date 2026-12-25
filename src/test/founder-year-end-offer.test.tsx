@@ -33,3 +33,11 @@ it('arrête les envois si Resend ne confirme pas le premier', async () => {
   expect(await screen.findByText(/Terminé : 0 envoyé/)).toBeVisible();
   expect(send).toHaveBeenCalledTimes(1);
 });
+it('ignore une adresse invalide, la nomme et continue avec les suivants', async () => {
+  list.mockResolvedValue({ canSend: true, hasNext: false, rows: [{ userId: 'a', email: 'name@gmail' }, { userId: 'b', email: 'member@example.org' }] });
+  send.mockResolvedValueOnce({ result: 'invalid' }).mockResolvedValue({ result: 'sent' }); show();
+  fireEvent.click(await screen.findByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer l’offre aux inscrits éligibles' }));
+  expect(await screen.findByText(/Terminé : 1 envoyé.*ignorée\(s\) : name@gmail\./, {}, { timeout: 3000 })).toBeVisible();
+  expect(send).toHaveBeenCalledTimes(2);
+});

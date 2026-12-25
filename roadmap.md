@@ -282,3 +282,10 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Ajouter aperçu, test vers soi-même et envoi manuel unique aux inscrits éligibles depuis Paiements Fondateur.
 - [x] Vérifier règles, modèles et parcours d’envoi en tests automatisés, modèles FR/EN à 390 et 1280 px et accès anonyme ; aucun point attribué automatiquement.
 - [ ] Envoi réel aux inscrits : accord de tous confirmé ; attend la publication, puis le clic du propriétaire. Session fondateur réelle inaccessible aux contrôles, aucun e-mail envoyé pendant les tests.
+
+## Adresses invalides et nouvelles créations (25 décembre)
+- [x] Envoi (offre et relances) : une adresse incomplète ou refusée par Resend est ignorée et nommée, sans arrêter l'envoi ; inscription par e-mail refusant une adresse sans fin ; tests passés.
+- [ ] Publier puis reprendre l'envoi de l'offre : attend le propriétaire ; limite Resend de 100 par jour si le compte est gratuit.
+- [x] Faisabilité photo parlante / objet tenu / voix : documentation Vidu lue ; un essai réel de photo parlante (5 s, 720p, 55 crédits).
+- [ ] Photo parlante sur le site : attend l'avis du propriétaire sur l'essai et son prix.
+- [ ] Ensuite : photo avec objet, puis audio à partir d'un texte et voix clonée (essais réels à faire).

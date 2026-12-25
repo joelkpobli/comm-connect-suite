@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Brand, Notice } from './shared';
 import { useDemo } from './provider';
 import { authCopy } from '@/lib/weechat/auth-copy';
-import { suggestEmailCorrection } from '@/lib/weechat/email-suggestion';
+import { isCompleteEmail, suggestEmailCorrection } from '@/lib/weechat/email-suggestion';
 
 type Mode = 'login' | 'signup' | 'reset' | 'update';
 
@@ -65,6 +65,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
       const suggestion = suggestEmailCorrection(email);
       if (suggestion) { setEmailSuggestion(suggestion); return; }
     }
+    if (mode === 'signup' && !isCompleteEmail(email)) { setNotice(tr('Adresse e-mail incomplète : vérifiez la fin, par exemple « .com ».')); return; }
     if ((mode === 'signup' || mode === 'update') && password !== data.get('confirm')) { setNotice(tr('Les mots de passe ne correspondent pas.')); return; }
     setBusy(true);
     try {

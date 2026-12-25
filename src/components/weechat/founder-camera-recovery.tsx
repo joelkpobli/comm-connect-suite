@@ -24,11 +24,13 @@ export function FounderCameraRecovery() {
     const batch = due;
     setSending(true);
     let sent = 0, skipped = 0, failed = 0, stop = '';
+    const invalid: string[] = [];
     for (const [index, row] of batch.entries()) {
       setProgress(`Envoi ${index + 1} sur ${batch.length}…`);
       try {
         const outcome = await send({ data: { userId: row.userId, step: row.next!, consent: true } });
         if (outcome.result === 'sent') sent += 1;
+        else if (outcome.result === 'invalid') invalid.push(row.email);
         else if (outcome.result === 'skipped' || outcome.result === 'duplicate') skipped += 1;
         else failed += 1;
         if (outcome.result === 'preview') stop = ' Envoyez depuis le site publié www.weechat.online.';
@@ -39,7 +41,8 @@ export function FounderCameraRecovery() {
       // Resend accepts only a few requests per second.
       await new Promise(resolve => setTimeout(resolve, 600));
     }
-    setProgress(`Terminé : ${sent} envoyé(s), ${skipped} écarté(s) après vérification, ${failed} non confirmé(s).${stop}`);
+    const rejected = invalid.length ? ` Adresse(s) invalide(s), ignorée(s) : ${invalid.join(', ')}.` : '';
+    setProgress(`Terminé : ${sent} envoyé(s), ${skipped} écarté(s) après vérification, ${failed} non confirmé(s).${rejected}${stop}`);
     setConsent(false);
     setSending(false);
     void query.refetch();

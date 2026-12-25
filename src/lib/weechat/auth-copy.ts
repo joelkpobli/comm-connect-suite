@@ -14,6 +14,7 @@ const english: Record<string, string> = {
   "Mot de passe refusé : choisissez-en un plus robuste (8 caractères minimum).": "Password rejected: choose a stronger password (at least 8 characters).",
   "Une erreur est survenue. Réessayez.": "Something went wrong. Please try again.",
   "Les mots de passe ne correspondent pas.": "Passwords do not match.",
+  "Adresse e-mail incomplète : vérifiez la fin, par exemple « .com ».": "Incomplete email address: check the ending, for example “.com”.",
   "Compte créé. Ouvrez le lien envoyé par e-mail pour confirmer votre adresse, puis connectez-vous.": "Account created. Open the email link to confirm your address, then sign in.",
   "Si un compte existe pour cet e-mail, un lien de réinitialisation vient d’être envoyé.": "If an account exists for this email, a password reset link has been sent.",
   "Lien expiré ou invalide. Demandez un nouveau lien.": "Expired or invalid link. Request a new one.",

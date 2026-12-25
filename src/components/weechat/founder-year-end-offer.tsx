@@ -17,6 +17,7 @@ export function FounderYearEndOffer() {
     mutationFn: async () => {
       if (!consent || !query.data?.canSend) throw new Error('Send not approved');
       let sent = 0, skipped = 0, failed = 0, stop = '';
+      const invalid: string[] = [];
       for (let page = 1; page <= 10000; page++) {
         const batch = await list({ data: { page } });
         if (!batch.canSend) { stop = ' Envoi arrêté : offre terminée ou site non publié.'; break; }
@@ -24,6 +25,7 @@ export function FounderYearEndOffer() {
           setProgress(`En cours : ${sent} envoyé(s), ${skipped} écarté(s)… Gardez cette page ouverte.`);
           const outcome = await send({ data: { userId: row.userId, consent: true } });
           if (outcome.result === 'sent') sent++;
+          else if (outcome.result === 'invalid') invalid.push(row.email);
           else if (outcome.result === 'skipped' || outcome.result === 'duplicate') skipped++;
           else { failed++; stop = outcome.status === 429 ? ' Limite Resend atteinte : reprenez plus tard.' : ' Envoi arrêté : vérifiez le suivi Resend avant de reprendre.'; break; }
           await new Promise(resolve => setTimeout(resolve, 600));
@@ -31,7 +33,8 @@ export function FounderYearEndOffer() {
         if (stop || !batch.hasNext) break;
         if (page === 10000) throw new Error('Campaign pagination limit reached');
       }
-      return `Terminé : ${sent} envoyé(s), ${skipped} écarté(s), ${failed} non confirmé(s).${stop}`;
+      const rejected = invalid.length ? ` Adresse(s) invalide(s), ignorée(s) : ${invalid.join(', ')}.` : '';
+      return `Terminé : ${sent} envoyé(s), ${skipped} écarté(s), ${failed} non confirmé(s).${rejected}${stop}`;
     },
     onSuccess: result => { setProgress(result); setConsent(false); },
     onError: () => setProgress('Envoi interrompu. Vérifiez Resend puis reprenez : les envois déjà réservés ne seront pas répétés.'),
