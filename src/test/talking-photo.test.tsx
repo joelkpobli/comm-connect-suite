@@ -5,9 +5,12 @@ import { talkingPhotoSchema } from '@/lib/weechat/talking-photo';
 import { aiTaskCost } from '@/lib/weechat/ai-pricing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const { start } = vi.hoisted(() => ({ start: vi.fn(async () => ({ ok: false, error: 'insufficient' })) }));
+const { start, status } = vi.hoisted(() => ({
+  start: vi.fn<() => Promise<unknown>>(async () => ({ ok: false, error: 'insufficient' })),
+  status: vi.fn<() => Promise<unknown>>(async () => ({ state: 'pending' })),
+}));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
-vi.mock('@/lib/weechat/ai-tasks.functions', () => ({ startTalkingPhotoTask: start, getAiTaskStatus: vi.fn() }));
+vi.mock('@/lib/weechat/ai-tasks.functions', () => ({ startTalkingPhotoTask: start, getAiTaskStatus: status }));
 vi.mock('@/lib/weechat/credits-query', () => ({ creditsQuery: { queryKey: ['credits'], queryFn: async () => ({ totals: { balance: 500 } }) } }));
 
 vi.mock('@/components/weechat/provider', () => ({ useDemo: () => ({ locale: 'fr' }) }));
@@ -51,4 +54,19 @@ it('charges exactly 250 points for 10 seconds and rejects unsupported duration o
   expect(talkingPhotoSchema.safeParse({ ...input, seconds: 17 }).success).toBe(false);
   expect(talkingPhotoSchema.safeParse({ ...input, script: '  ' }).success).toBe(false);
   expect(talkingPhotoSchema.safeParse({ ...input, image: 'https://example.com/photo.png' }).success).toBe(false);
+});
+
+it('shows a clear moderation refusal message when the video service rejects the content and refunds points', async () => {
+  start.mockResolvedValueOnce({ ok: true, taskId: 't1', providerJobId: 'ticket-1', cost: 250 });
+  status.mockResolvedValueOnce({ state: 'failed', reason: 'AuditSubmitIllegal', refunded: true });
+  mount();
+  fireEvent.change(screen.getByLabelText('Photo du personnage'), { target: { files: [new File(['photo'], 'photo.png', { type: 'image/png' })] } });
+  const preview = await screen.findByAltText('Aperçu de la photo choisie');
+  expect(preview.parentElement?.className).not.toContain('aspect-video');
+  fireEvent.change(screen.getByLabelText('Texte à prononcer'), { target: { value: 'Bonjour Weechat.' } });
+  fireEvent.change(screen.getByLabelText('Durée de la vidéo (secondes)'), { target: { value: '10' } });
+  await screen.findByText(/Solde : 500 points/);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Créer la photo parlante · 250 points' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Contenu refusé par le filtre du service vidéo');
 });

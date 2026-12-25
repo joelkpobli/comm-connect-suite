@@ -44,7 +44,8 @@ export function TalkingPhoto() {
   const cost = aiTaskCost('talking_photo', seconds);
   const balance = points.data?.totals.balance;
   const failure = creation.data && !creation.data.ok ? creation.data.error : null;
-  const message = failure === 'insufficient' ? c.insufficient : failure === 'provider_not_configured' || failure === 'maintenance' ? c.unavailable : failure ? c.failure : creation.isError || status.isError ? c.uncertain : status.data?.state === 'failed' ? ('refunded' in status.data && status.data.refunded ? c.refunded : c.uncertain) : null;
+  const rejected = status.data?.state === 'failed' && 'reason' in status.data && typeof status.data.reason === 'string' && /audit|illegal|moderation/i.test(status.data.reason);
+  const message = failure === 'insufficient' ? c.insufficient : failure === 'content_rejected' ? c.rejected : failure === 'provider_not_configured' || failure === 'maintenance' ? c.unavailable : failure ? c.failure : creation.isError || status.isError ? c.uncertain : status.data?.state === 'failed' ? ('refunded' in status.data && status.data.refunded ? (rejected ? c.rejected : c.refunded) : c.uncertain) : null;
 
   function pick(file: File | undefined) {
     const id = ++selection.current;
@@ -68,9 +69,15 @@ export function TalkingPhoto() {
         <label className="grid gap-2 text-sm font-medium">{c.photo}
           <Input type="file" accept="image/jpeg,image/png,image/webp" disabled={running} onChange={e => pick(e.target.files?.[0])} />
         </label>
-        <div className="grid aspect-video max-h-56 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-secondary">
-          {photo ? <img src={photo} alt={c.preview} className="h-full max-h-56 w-full object-contain" /> : <ImageIcon aria-hidden="true" className="text-muted-foreground" />}
-        </div>
+        {photo ? (
+          <div className="mx-auto w-fit max-w-full overflow-hidden rounded-xl border border-border bg-secondary">
+            <img src={photo} alt={c.preview} className="block h-auto max-h-[28rem] w-auto max-w-full" />
+          </div>
+        ) : (
+          <div className="grid aspect-video max-h-56 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-secondary">
+            <ImageIcon aria-hidden="true" className="text-muted-foreground" />
+          </div>
+        )}
         {error && <p role="alert" className="text-sm text-destructive">{c.error}</p>}
         <label className="grid gap-2 text-sm font-medium">{c.script}<Textarea value={script} disabled={running} maxLength={2000} onChange={e => setScript(e.target.value)} placeholder={c.placeholder} rows={4} /></label>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -85,7 +92,7 @@ export function TalkingPhoto() {
         <Button className="h-auto min-h-9 whitespace-normal text-center" disabled={running || creation.isError || !photo || !script.trim() || !consent || balance === undefined || balance < cost} onClick={() => { if (photo && consent) creation.mutate({ data: { image: photo, script: script.trim(), seconds, language, voice, consent: true } }); }}>{running ? c.busy : `${c.create} · ${cost} points`}</Button>
         {running && <p role="status" className="text-sm text-muted-foreground">{c.busy}</p>}
         {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
-        {status.data?.state === 'completed' && 'resultUrls' in status.data && status.data.resultUrls?.map(url => <div key={url} className="grid gap-2"><video src={url} controls playsInline preload="none" className="aspect-video w-full rounded-xl" /><Button asChild variant="outline"><a href={url} target="_blank" rel="noreferrer">{c.download}</a></Button></div>)}
+        {status.data?.state === 'completed' && 'resultUrls' in status.data && status.data.resultUrls?.map(url => <div key={url} className="grid gap-2"><video src={url} controls playsInline preload="none" className="mx-auto block max-h-[32rem] w-auto max-w-full rounded-xl bg-secondary" /><Button asChild variant="outline"><a href={url} target="_blank" rel="noreferrer">{c.download}</a></Button></div>)}
       </div>
     </div>
   </section>;

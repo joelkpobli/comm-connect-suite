@@ -44,8 +44,8 @@ export function SwapPhotoPage() {
   const start = useServerFn(startCharacterSwapTask), status = useServerFn(getAiTaskStatus);
 
   const errors: Record<string, string> = fr
-    ? { insufficient: 'Points insuffisants. Rechargez un pack.', provider_billing: 'Service momentanément indisponible. Vos points ont été remboursés.', provider_failed: 'La création a échoué. Vos points ont été remboursés.', provider_not_configured: 'Service indisponible.', maintenance: 'Maintenance technique en cours. Aucun point n’est débité.', failed: 'Une erreur est survenue.', timeout: 'Le traitement prend trop de temps. Réessayez plus tard.', video_too_long: `Vidéo trop longue : ${CHARACTER_SWAP_MAX_SECONDS} s et 25 Mo maximum.`, video_unreadable: 'Vidéo illisible. Utilisez un fichier MP4.' }
-    : { insufficient: 'Not enough points. Top up a pack.', provider_billing: 'Service temporarily unavailable. Your points were refunded.', provider_failed: 'Creation failed. Your points were refunded.', provider_not_configured: 'Service unavailable.', maintenance: 'Under maintenance. No points were charged.', failed: 'Something went wrong.', timeout: 'Processing is taking too long. Try again later.', video_too_long: `Video too long: ${CHARACTER_SWAP_MAX_SECONDS} s and 25 MB max.`, video_unreadable: 'Unreadable video. Use an MP4 file.' };
+    ? { insufficient: 'Points insuffisants. Rechargez un pack.', provider_billing: 'Service momentanément indisponible. Vos points ont été remboursés.', content_rejected: 'Contenu refusé par le filtre du service vidéo (photo ou vidéo non acceptée). Vos points ont été remboursés.', provider_failed: 'La création a échoué. Vos points ont été remboursés.', provider_not_configured: 'Service indisponible.', maintenance: 'Maintenance technique en cours. Aucun point n’est débité.', failed: 'Une erreur est survenue.', timeout: 'Le traitement prend trop de temps. Réessayez plus tard.', video_too_long: `Vidéo trop longue : ${CHARACTER_SWAP_MAX_SECONDS} s et 25 Mo maximum.`, video_unreadable: 'Vidéo illisible. Utilisez un fichier MP4.' }
+    : { insufficient: 'Not enough points. Top up a pack.', provider_billing: 'Service temporarily unavailable. Your points were refunded.', content_rejected: 'Content rejected by the video service filter (photo or video not accepted). Your points were refunded.', provider_failed: 'Creation failed. Your points were refunded.', provider_not_configured: 'Service unavailable.', maintenance: 'Under maintenance. No points were charged.', failed: 'Something went wrong.', timeout: 'Processing is taking too long. Try again later.', video_too_long: `Video too long: ${CHARACTER_SWAP_MAX_SECONDS} s and 25 MB max.`, video_unreadable: 'Unreadable video. Use an MP4 file.' };
 
   async function go(input: { video: string; characterImage: string; scenery: CharacterSwapScenery }) {
     setBusy(true); setError(null); setResults(null);
@@ -59,7 +59,8 @@ export function SwapPhotoPage() {
         if (s.state === 'completed') { setResults(('resultUrls' in s && s.resultUrls) || []); return; }
         if (s.state === 'failed') {
           qc.invalidateQueries({ queryKey: creditsQuery.queryKey });
-          setError('refunded' in s && s.refunded ? errors['provider_failed'] ?? '' : fr ? 'Le fournisseur n’a pas terminé la création. Contactez le support avant de réessayer.' : 'The provider could not complete the creation. Contact support before retrying.'); return;
+          const rejected = 'reason' in s && typeof s.reason === 'string' && /audit|illegal|moderation/i.test(s.reason);
+          setError('refunded' in s && s.refunded ? (rejected ? errors['content_rejected'] : errors['provider_failed']) ?? '' : fr ? 'Le fournisseur n’a pas terminé la création. Contactez le support avant de réessayer.' : 'The provider could not complete the creation. Contact support before retrying.'); return;
         }
       }
       setError(errors['timeout'] ?? 'Timeout');

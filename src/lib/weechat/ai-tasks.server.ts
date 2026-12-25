@@ -40,11 +40,13 @@ export async function run(kind: AiTaskKind, userId: string, units: number, submi
     await usage.recordProviderEvent(adapter.name, kind, 'ok', 'ai_generation');
     return { ok: true, taskId, providerJobId: await makeJobTicket(kind, userId, `${job.providerJobId}~${taskId}~${cost}`), cost };
   } catch (e) {
+    const errMsg = e instanceof Error ? e.message : String(e);
     const billing = e instanceof Error && e.message === 'provider_billing';
-    console.error(`ai task ${kind} submit failed`, e instanceof Error ? e.message : e);
-    await usage.recordProviderEvent(adapter.name, kind, billing ? 'billing' : 'failed', 'ai_generation', e instanceof Error ? e.message : String(e));
+    const rejected = /audit|illegal|moderation/i.test(errMsg);
+    console.error(`ai task ${kind} submit failed`, errMsg);
+    await usage.recordProviderEvent(adapter.name, kind, billing ? 'billing' : 'failed', 'ai_generation', errMsg);
     await postOperation(kind, userId, taskId, cost, true);
-    return { ok: false, error: billing ? 'provider_billing' : 'provider_failed' };
+    return { ok: false, error: billing ? 'provider_billing' : rejected ? 'content_rejected' : 'provider_failed' };
   }
 }
 

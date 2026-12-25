@@ -9,7 +9,7 @@ const core = () => import('./ai-tasks.server');
 
 export type AiTaskResult =
   | { ok: true; taskId: string; providerJobId: string; cost: number }
-  | { ok: false; error: 'provider_not_configured' | 'insufficient' | 'provider_failed' | 'provider_billing' | 'maintenance' | 'failed' };
+  | { ok: false; error: 'provider_not_configured' | 'insufficient' | 'provider_failed' | 'provider_billing' | 'content_rejected' | 'maintenance' | 'failed' };
 
 const media = z.string().max(8_000_000).refine((v) => /^https:\/\//.test(v) || /^data:image\/(png|jpeg|webp);base64,/.test(v), 'invalid_image');
 const characterSchema = z.object({ video: z.string().max(Math.ceil(CHARACTER_SWAP_MAX_BYTES * 1.37) + 100).regex(/^data:video\/(mp4|quicktime);base64,/, 'invalid_video'), characterImage: media, scenery: z.enum(['video', 'photo']).default('video') });
