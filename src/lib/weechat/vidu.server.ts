@@ -67,7 +67,7 @@ export async function createLive(key: string, image: string, connId: string, sce
       body: JSON.stringify({
         model: 'vidu-s3',
         prompt: scenePrompt(scene, Boolean(outfit)),
-        images: background ? [image, background] : outfit ? [image, outfit] : [image], enhance: true, resolution, moderation: 'strict',
+        images: background ? [image, background] : outfit ? [image, outfit] : [image], enhance: true, resolution, moderation: 'lenient',
       }), signal: AbortSignal.timeout(30000),
     });
     const body: unknown = await r.json().catch(() => null);

@@ -1,0 +1,135 @@
+[
+ {
+  "id": "o-pull-beige",
+  "cat": "pulls",
+  "name": "Pull beige",
+  "url": "/__l5e/assets-v1/dc6556f5-b612-4b95-8c2a-372a9c1e3e30/pull-beige.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-hoodie-noir",
+  "cat": "pulls",
+  "name": "Sweat noir",
+  "url": "/__l5e/assets-v1/eccdb468-6e77-410b-9d10-d994398ad48e/hoodie-noir.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-col-roule-bordeaux",
+  "cat": "pulls",
+  "name": "Col roulé",
+  "url": "/__l5e/assets-v1/f42a5010-f04a-4113-9ba2-1fc44841067d/col-roule-bordeaux.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-maillot-orange",
+  "cat": "maillots",
+  "name": "Maillot orange",
+  "url": "/__l5e/assets-v1/1efdc2f2-004c-4ddf-a3bc-a7b266cf9667/maillot-orange.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-maillot-vert",
+  "cat": "maillots",
+  "name": "Maillot vert",
+  "url": "/__l5e/assets-v1/7ae351ce-f8ec-4484-9bfb-0ccf4ef2f945/maillot-vert.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-maillot-blanc",
+  "cat": "maillots",
+  "name": "Maillot blanc",
+  "url": "/__l5e/assets-v1/b3815bb1-0e83-4421-b852-774645ad7ad4/maillot-blanc.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-maillot-bleu",
+  "cat": "maillots",
+  "name": "Maillot bleu",
+  "url": "/__l5e/assets-v1/6c2fab89-3bcb-4245-affb-60bc0dfd28c3/maillot-bleu.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-boubou-blanc",
+  "cat": "africains",
+  "name": "Grand boubou",
+  "url": "/__l5e/assets-v1/d9932ee7-43bc-4812-80cd-0f06679abece/boubou-blanc.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-robe-pagne",
+  "cat": "africains",
+  "name": "Robe pagne",
+  "url": "/__l5e/assets-v1/2835f293-a1e2-42ea-9d5a-1cafbbf86693/robe-pagne.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-chemise-wax",
+  "cat": "africains",
+  "name": "Chemise wax",
+  "url": "/__l5e/assets-v1/41fb309a-e9cf-4242-91bd-9f6fd135aa12/chemise-wax.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-bazin-bleu",
+  "cat": "africains",
+  "name": "Bazin bleu",
+  "url": "/__l5e/assets-v1/0ed562f8-6986-4f43-91b3-f887aceeb96c/bazin-bleu.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-robe-kente",
+  "cat": "africains",
+  "name": "Robe kente",
+  "url": "/__l5e/assets-v1/cef141ab-9ac4-4125-b685-46ed3330cd5f/robe-kente.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-veste-cuir",
+  "cat": "vestes",
+  "name": "Cuir noir",
+  "url": "/__l5e/assets-v1/c39249ba-a514-4309-b1b0-bd9002a78a8b/veste-cuir.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-blazer-beige",
+  "cat": "vestes",
+  "name": "Blazer beige",
+  "url": "/__l5e/assets-v1/21a3a065-e1eb-4387-a408-469626aa8109/blazer-beige.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-veste-teddy",
+  "cat": "vestes",
+  "name": "Teddy vert",
+  "url": "/__l5e/assets-v1/cf4cf7ea-bd99-4fa2-9dea-4582a49bdc10/veste-teddy.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-costume-nuit",
+  "cat": "chic",
+  "name": "Costume",
+  "url": "/__l5e/assets-v1/88708706-a2fa-4d85-956d-f4e67f91d972/costume-nuit.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-robe-soiree",
+  "cat": "chic",
+  "name": "Robe de soirée",
+  "url": "/__l5e/assets-v1/128e0df4-c7be-4487-9bbc-dd1c8417b5e1/robe-soiree.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-chemise-lin",
+  "cat": "chic",
+  "name": "Lin blanc",
+  "url": "/__l5e/assets-v1/edde5424-b830-428e-a95c-4be14fb47ad6/chemise-lin.webp",
+  "credit": "Image créée pour Weechat"
+ },
+ {
+  "id": "o-tenue-royale",
+  "cat": "chic",
+  "name": "Tenue royale",
+  "url": "/__l5e/assets-v1/b5fff147-150f-4638-84e0-0e3cd5781ff4/tenue-royale.webp",
+  "credit": "Image créée pour Weechat"
+ }
+]

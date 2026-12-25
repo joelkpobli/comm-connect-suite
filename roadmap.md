@@ -1,3 +1,12 @@
+## Demandes du 25 décembre (soir)
+- [ ] Filtre du fournisseur vidéo en mode souple (vidéo, photo parlante, Swap Live)
+- [ ] Catalogue de tenues classé (pulls, maillots, africains, vestes, chic) + imports ajoutés à la liste
+- [ ] Onglet « Mes avatars »
+- [ ] Logiciel plus aéré (imports larges, couleurs par écran), captures ChapCam comme modèle
+- [ ] E-mail : maintenance terminée, relancer le logiciel (nouvel envoi)
+- [ ] Maintenance globale encore active : attend la réponse du propriétaire
+- [ ] Resend à reconnecter dans le nouvel espace avant tout envoi
+
 ## Refonte du 25 décembre 2026
 - [x] Nouveaux tarifs sur le site, les paiements et Whop (11 nouveaux plans carte)
 - [x] Cadeaux : 10 min Swap Live à l’activation caméra, 1 min audio d’essai

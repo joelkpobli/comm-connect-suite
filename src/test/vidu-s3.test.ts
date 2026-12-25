@@ -21,7 +21,7 @@ describe('Vidu S3 session creation', () => {
     expect(options.method).toBe('POST');
     expect(options.headers).toEqual({ Authorization: 'test-key', 'Content-Type': 'application/json' });
     const sent = JSON.parse(String(options.body)) as { prompt: string };
-    expect(sent).toEqual({ model: 'vidu-s3', images: [image], enhance: true, resolution: '720p', moderation: 'strict', prompt: expect.any(String) });
+    expect(sent).toEqual({ model: 'vidu-s3', images: [image], enhance: true, resolution: '720p', moderation: 'lenient', prompt: expect.any(String) });
     // No choice sent (older Windows builds): the avatar keeps its own setting, not the caller's room.
     expect(sent.prompt).toContain('Replace the entire person');
     expect(sent.prompt).toContain('Replace the live video background with the setting shown behind the character in the reference image');
