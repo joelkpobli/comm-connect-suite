@@ -175,7 +175,7 @@ export function HomePage() {
       <span className="lp-eyebrow">{c.priceEyebrow}</span><h2>{c.priceTitle}</h2><p className="lp-lead">{c.priceText}</p>
       <div className="recharge-toolbar">
         <div className="offer-categories" role="group" aria-label={locale === 'fr' ? 'Service' : 'Service'}>
-          {([['swap', fr ? 'Points' : 'Points'], ['audio', 'Audio'], ...(studioEnabled ? [['studio', fr ? 'Studio Caméra' : 'Camera Studio']] : []), ['camera', 'Weechat Camera']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
+          {([['swap', fr ? 'Points' : 'Points'], ['audio', 'Audio'], ['studio', fr ? 'Studio Caméra' : 'Camera Studio'], ['camera', 'Weechat Camera']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
         </div>
         <div className="offer-currencies" role="group" aria-label={locale === 'fr' ? 'Devise' : 'Currency'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
       </div>

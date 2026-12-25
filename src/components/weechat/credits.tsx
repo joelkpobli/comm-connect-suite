@@ -79,7 +79,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
     </>}
     <div className="recharge-toolbar">
       <div className="offer-categories" role="group" aria-label={en ? 'Service' : 'Service'}>
-        {(['swap', 'audio', ...(studio?.enabled ? ['studio'] as const : []), 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? (en ? 'Points' : 'Points') : k === 'audio' ? 'Audio' : k === 'studio' ? (en ? 'Camera Studio' : 'Studio Caméra') : 'Weechat Camera'}</Button>)}
+        {(['swap', 'audio', 'studio', 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? (en ? 'Points' : 'Points') : k === 'audio' ? 'Audio' : k === 'studio' ? (en ? 'Camera Studio' : 'Studio Caméra') : 'Weechat Camera'}</Button>)}
       </div>
       <div className="offer-currencies" role="group" aria-label={en ? 'Currency' : 'Devise'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
     </div>
