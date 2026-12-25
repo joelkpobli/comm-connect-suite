@@ -35,7 +35,7 @@ const platformLogos: { name: string; svg: React.ReactNode }[] = [
   { name: 'Discord', svg: <svg viewBox="0 0 24 24" width="18" height="18" fill="#5865F2"><path d="M19.3 5.4A16 16 0 0 0 15.4 4l-.5 1a14 14 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.4C2.2 9.3 1.5 13.1 1.8 16.8A16 16 0 0 0 6.7 20l1-1.7a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.7a16 16 0 0 0 4.9-3.2c.4-4.2-.7-7.9-2.9-11.4ZM8.7 14.6c-1 0-1.7-.9-1.7-2s.7-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Zm6.6 0c-1 0-1.7-.9-1.7-2s.7-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Z"/></svg> },
 ];
 
-const featureRoutes = ['/swap-live', '/traduction', '/studio-camera', '/message-vocal'] as const;
+const featureRoutes = ['/swap-live', '/traduction', '/weechat-streaming', '/message-vocal'] as const;
 const featureIds = ['swap', 'translation', 'studio', 'messages'] as const;
 // Section of the guides page that explains each feature step by step.
 const featureGuides = ['swap', 'translation', 'guide-diffusion', 'messages'] as const;
@@ -175,7 +175,7 @@ export function HomePage() {
       <span className="lp-eyebrow">{c.priceEyebrow}</span><h2>{c.priceTitle}</h2><p className="lp-lead">{c.priceText}</p>
       <div className="recharge-toolbar">
         <div className="offer-categories" role="group" aria-label={locale === 'fr' ? 'Service' : 'Service'}>
-          {([['swap', fr ? 'Points' : 'Points'], ['audio', 'Audio'], ['studio', fr ? 'Studio Caméra' : 'Camera Studio'], ['camera', 'Weechat Camera']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
+          {([['swap', fr ? 'Points' : 'Points'], ['audio', 'Audio'], ['studio', 'Weechat Streaming'], ['camera', 'Weechat Camera']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
         </div>
         <div className="offer-currencies" role="group" aria-label={locale === 'fr' ? 'Devise' : 'Currency'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
       </div>
@@ -187,7 +187,7 @@ export function HomePage() {
       </article></div> : <OfferSelector key={mode} plans={plans} currency={cur} locale={locale} />}
       {mode === 'swap' && <PlanCompare locale={locale} cur={cur} studioEnabled={studioEnabled === true} />}
       {mode === 'swap' && <small className="lp-conso">{c.consumptionNote}</small>}
-      {mode === 'studio' && <small className="lp-conso"><Link to="/studio-camera">{fr ? 'Voir les trois fonctions du Studio Caméra' : 'See the three Camera Studio features'}</Link></small>}
+      {mode === 'studio' && <small className="lp-conso"><Link to="/weechat-streaming">{fr ? 'Voir Weechat Streaming et les guides des plateformes' : 'See Weechat Streaming and the platform guides'}</Link></small>}
       <small className="lp-disclaimer">{c.priceDisclaimer}</small>
     </section>
 

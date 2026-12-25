@@ -3,7 +3,7 @@ import type { Database } from '@/integrations/supabase/types';
 import type { Plan } from './landing-copy';
 export const CAMERA_STUDIO_BONUS_SECONDS = 72 * 3600;
 export const studioBonusHours: Record<string, number> = { decouverte: 6, starter: 24, standard: 72, premium: 168, ultimate: 720 };
-/** « Pass Studio Caméra » : looping video, live replay and camera live together, for one period. */
+/** « Pass Weechat Streaming » : lives on social pages and the loop broadcast in calls, for one period. */
 export const studioPacks = [
   { id: 'studio-week', name: { fr: '7 jours', en: '7 days' }, hours: 168, days: 7, amountXOF: 1500, amountUSD: 2.5, eur: '2,30' },
   { id: 'studio-month', name: { fr: '30 jours', en: '30 days' }, hours: 720, days: 30, amountXOF: 3900, amountUSD: 6.5, eur: '5,95' },
@@ -34,11 +34,11 @@ export function withStudioBonuses(plans: Plan[], enabled: boolean): Plan[] {
   });
 }
 export const studioPlans: Plan[] = studioPacks.map(p => ({
-  id: p.id, name: `Pass Studio Caméra · ${p.name.fr}`, ...(p.id === 'studio-month' ? { popular: true } : {}),
+  id: p.id, name: `Pass Weechat Streaming · ${p.name.fr}`, ...(p.id === 'studio-month' ? { popular: true } : {}),
   price: { XOF: p.amountXOF.toLocaleString('fr-FR').replace(/\s/g, ' '), EUR: p.eur, USD: String(p.amountUSD).replace('.', ',') },
   validity: p.days,
   lines: {
-    fr: ['Vidéo en boucle dans Weechat Camera', 'Rediffusion en direct', 'Direct caméra et écran', 'Sans points · Weechat Camera requise', `Valable ${p.days} jours, sans renouvellement automatique`],
-    en: ['Looping video in Weechat Camera', 'Live replay', 'Camera and screen live', 'No points · Weechat Camera required', `Valid ${p.days} days, no automatic renewal`],
+    fr: ['Lives : caméra, écran ou vidéo enregistrée', 'Diffusion en boucle dans vos appels', 'Guides pas à pas par plateforme', 'Sans points (avatar en direct en plus) · Weechat Camera requise', `Valable ${p.days} jours, sans renouvellement automatique`],
+    en: ['Lives: camera, screen or recorded video', 'Loop broadcast in your calls', 'Step-by-step platform guides', 'No points (live avatar extra) · Weechat Camera required', `Valid ${p.days} days, no automatic renewal`],
   },
 }));

@@ -66,7 +66,7 @@ async function sendReceipt(item: CatalogueItem, userId: string, ref: string, pro
     const email = data.user?.email;
     if (!email) return;
     const lines: string[] = [];
-    if (item.streamKind) lines.push(`Pass Studio Caméra : vidéo en boucle, rediffusion et direct pendant ${item.streamDays} jours`);
+    if (item.streamKind) lines.push(`Pass Weechat Streaming : lives et diffusion en boucle pendant ${item.streamDays} jours`);
     else if ((item.studioSeconds ?? 0) > 0) lines.push(`${(item.studioSeconds ?? 0) / 3600} heures de vidéo en boucle`);
     if (item.points > 0) lines.push(`${item.points.toLocaleString('fr-FR')} points`);
     if (item.audioSeconds > 0) lines.push(`${Math.round(item.audioSeconds / 60)} minutes de traduction`);

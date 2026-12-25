@@ -56,10 +56,10 @@ describe('Camera licence checkout entry', () => {
     expect(screen.getByRole('button', { name: 'Activer la caméra Weechat' })).toBeEnabled();
   });
 
-  it('opens the Studio Caméra pass from the dashboard link and requires the camera licence', async () => {
+  it('opens the Weechat Streaming pass from the dashboard link and requires the camera licence', async () => {
     state.hash = 'studio';
     render(<CreditsPage embedded />);
-    expect(await screen.findByRole('button', { name: /Pass Studio Caméra · 30 jours/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Pass Weechat Streaming · 30 jours/ })).toBeTruthy();
     const locked = screen.getByRole('button', { name: 'Activez d’abord votre licence caméra' }) as HTMLButtonElement;
     expect(locked.disabled).toBe(true);
     expect(state.checkout).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe('Camera licence checkout entry', () => {
     state.hash = 'studio'; state.licence = true;
     state.checkout.mockResolvedValue({ ok: false });
     render(<CreditsPage embedded />);
-    fireEvent.click(await screen.findByRole('button', { name: /Pass Studio Caméra · 1 an/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pass Weechat Streaming · 1 an/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuer vers le paiement' }));
     await waitFor(() => expect(state.checkout).toHaveBeenCalledWith({ data: { itemId: 'studio-year', method: 'mobile' } }));
   });

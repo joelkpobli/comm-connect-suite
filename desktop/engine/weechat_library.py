@@ -86,6 +86,7 @@ def bundle(destination, download=False):
     shutil.copytree(Path(__file__).parent / "decor-assets", dest / "decor-assets", dirs_exist_ok=True)
     (dest / "library").mkdir(parents=True, exist_ok=True)
     (dest / "library/catalogue.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    shutil.copyfile(root / "src/lib/weechat/stream-platforms.json", dest / "library/stream-platforms.json")
     for entries in data.values():
         for entry in entries:
             if entry.get("local"):

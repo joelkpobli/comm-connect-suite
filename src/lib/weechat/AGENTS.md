@@ -1,5 +1,6 @@
 # src/lib/weechat
-- The Studio Caméra pass is one catalogue item defined in studio-hours (studioPacks) granting both loop seconds and live broadcasting days (grant_stream_pass, reference stream:<payment ref>), never points or wallet validity; checkout requires the camera licence, so one definition feeds the site, both checkouts and the Windows rights.
+- Weechat Streaming platforms and their step-by-step guides live in stream-platforms.json (read by the site and bundled into the Windows app), so both give the same instructions.
+- The Weechat Streaming pass is one catalogue item defined in studio-hours (studioPacks) granting both loop seconds and live broadcasting days (grant_stream_pass, reference stream:<payment ref>), never points or wallet validity; checkout requires the camera licence, so one definition feeds the site, both checkouts and the Windows rights.
 - Affiliate rules live in affiliate (rates, discount, exclusions) and affiliate.server: grantItem records the commission before crediting, unique per referred buyer and per payment reference, and a referral price is accepted only when the server-written checkout metadata carries the promo mark; this keeps "first pack only" and the advertised figures true on every payment path.
 
 - Assistant knowledge reads shared catalogue, rates, affiliate rules and guides; DeepSeek calls stay server-side through the owner’s connector, with durable daily quotas and founder-only ticket access, so replies cannot spend without bounds or expose private tickets.

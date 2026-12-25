@@ -1,15 +1,5 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
-import { StudioCameraFeature } from '@/components/weechat/studio-camera';
-import { isStudioFeature, studioFeatureCopy } from '@/lib/weechat/studio-camera';
-import { pageHead } from '@/lib/weechat/metadata';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/studio-camera/$fonction')({
-  beforeLoad: ({ params }) => { if (!isStudioFeature(params.fonction)) throw notFound(); },
-  head: ({ params }) => { const c = isStudioFeature(params.fonction) ? studioFeatureCopy.fr[params.fonction] : null; return pageHead(c ? `${c.name} | Studio Caméra Weechat` : 'Studio Caméra Weechat', c?.about ?? 'Studio Caméra Weechat.'); },
-  component: FeaturePage,
+  beforeLoad: () => { throw redirect({ to: '/weechat-streaming', statusCode: 301 }); },
 });
-
-function FeaturePage() {
-  const { fonction } = Route.useParams();
-  return isStudioFeature(fonction) ? <StudioCameraFeature id={fonction} /> : null;
-}

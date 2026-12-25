@@ -47,7 +47,7 @@ describe('Grille tarifaire en points (présentation)', () => {
   });
 
   it('présente les 4 familles de fonctions et 9 questions FAQ', () => {
-    expect(landingCopy('fr').tabs).toEqual(['Swap Live', 'Traduction en direct', 'Studio Caméra', 'Message Vocal et photo parlante']);
+    expect(landingCopy('fr').tabs).toEqual(['Swap Live', 'Traduction en direct', 'Weechat Streaming', 'Message Vocal et photo parlante']);
     expect(landingCopy('fr').faq).toHaveLength(9);
     expect(landingCopy('en').faq).toHaveLength(9);
   });

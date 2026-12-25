@@ -35,7 +35,7 @@ class WorkspaceTests(unittest.TestCase):
                 app.set_avatar(path, A.weechat_cloud.read_image(path))
                 for width, height in ((1280, 820), (920, 620)):
                     root.geometry(f'{width}x{height}')
-                    for page in ('visual', 'voice', 'studio', 'transform', 'replay', 'direct'):
+                    for page in ('visual', 'voice', 'studio', 'transform', 'stream'):
                         app.select_page(page)
                         root.update()
                         self.assertEqual(app.mode.get(), 'voice' if page == 'voice' else 'visual')
@@ -45,19 +45,19 @@ class WorkspaceTests(unittest.TestCase):
                         if page == 'voice':
                             for box in (app.speak, app.hear, app.voice):
                                 self.assertTrue(box.winfo_viewable())
-                        action = app.btn if page in ('voice', 'visual') else app.studio_btn if page == 'studio' else app.stream_btn if page in ('replay', 'direct') else app.transform_btn
+                        action = app.btn if page in ('voice', 'visual') else app.studio_btn if page == 'studio' else app.apply_btn if page == 'stream' else app.transform_btn
                         self.assertTrue(action.winfo_viewable())
                         self.assertLessEqual(action.winfo_rooty() + action.winfo_height(), root.winfo_rooty() + height)
                         self.assertGreater(app.view.master.master.winfo_width(), 200)   # room given to the 16:9 screen
                         self.assertGreater(app.view.winfo_width(), 150)
                         # The real webcam has its own frame beside the avatar on live screens only.
                         self.assertEqual(bool(app.cam_box.winfo_viewable()), page in ('visual', 'voice'))
-                        if page in ('replay', 'direct'):
-                            # Each live broadcast shows only its own source, and its status stays on screen.
-                            self.assertEqual(bool(app.replay_box.winfo_manager()), page == 'replay')
-                            self.assertEqual(bool(app.direct_box.winfo_manager()), page == 'direct')
-                            self.assertTrue(app.pass_lbl.winfo_viewable())
-                            self.assertLessEqual(app.pass_lbl.winfo_rooty() + app.pass_lbl.winfo_height(), root.winfo_rooty() + height)
+                        if page == 'stream':
+                            # Weechat Streaming: source choice on the big screen, platforms, go-live and scene always on screen.
+                            for widget in (app.chooser, app.platforms_btn, app.stream_btn, app.apply_btn, app.pass_lbl, app.stream_mic, app.stream_format):
+                                self.assertTrue(widget.winfo_viewable())
+                                self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(), root.winfo_rooty() + height)
+                                self.assertLessEqual(widget.winfo_rootx() + widget.winfo_width(), root.winfo_rootx() + width)
                         for b in app.nav_buttons.values():
                             self.assertLessEqual(b.winfo_rooty() + b.winfo_height(), root.winfo_rooty() + height)
                         if page == 'studio':
@@ -156,7 +156,7 @@ class WorkspaceTests(unittest.TestCase):
                     app.live_format.current(0)
                     app.change_live_format()
                     self.assertNotIn('Camera Portrait', app.camera_hint.cget('text'))
-                    for kind in ('live', 'video', 'stream'):
+                    for kind in ('live', 'video'):
                         control = getattr(app, kind + '_use')
                         control.current(1)
                         app.apply_use(kind)
@@ -300,16 +300,50 @@ class WorkspaceTests(unittest.TestCase):
                 with patch.object(A.webbrowser, 'open') as opened, patch.object(A.messagebox, 'showinfo'):
                     app.license_btn.invoke()
                 opened.assert_not_called()
-                # Live broadcast: refused without a destination, without the licence and once the period is over;
-                # it starts only when the server says this broadcast is still active.
-                app.select_page('replay')
-                app.stream_video, app.destinations = path, []
+                # Weechat Streaming: Tenues and Effets are announced, never clickable; the outfit import itself works.
+                app.select_page('stream'); root.update()
+                def texts(widget):
+                    found = []
+                    for child in widget.winfo_children():
+                        if child.winfo_class() in ('Button', 'Label'):
+                            found.append((child.cget('text'), str(child.cget('state'))))
+                        found += texts(child)
+                    return found
+                app.show_tab('effects'); root.update()
+                self.assertIn(('Glace\nBientôt', 'disabled'), texts(app.grid_area))
+                app.show_tab('outfits'); root.update()
+                self.assertIn(('Importer une tenue…', 'normal'), texts(app.grid_area))
+                self.assertIn(('Costume\nBientôt', 'disabled'), texts(app.grid_area))
+                app.show_tab('avatars'); root.update()
+                # Every platform has its own steps; saving one keeps the key on this PC and hidden on screen.
+                self.assertGreaterEqual(len(A.weechat_stream.GUIDES), 17)
+                app.open_platforms(); root.update()
+                app.open_platforms('TikTok'); root.update()
+                self.assertEqual(app.dest_url.get(), '')
+                app.open_platforms('YouTube'); root.update()
+                self.assertEqual(app.dest_url.get(), 'rtmp://a.rtmp.youtube.com/live2')
+                app.dest_key.insert(0, 'abcd-1234')
+                stored = []
+                app.destinations = []
+                with patch.object(A.weechat_stream, '_DIR', tempfile.mkdtemp()) as folder, \
+                     patch.object(A.weechat_stream, '_FILE', os.path.join(tempfile.mkdtemp(), 'd.json')):
+                    app.add_destination('YouTube'); root.update()
+                    for widget in app.dest_list.winfo_children():
+                        for child in widget.winfo_children():
+                            stored.append(str(child.cget('text')))
+                    app.dest_list.winfo_children()[0].winfo_children()[0].invoke()   # untick: must still save
+                    self.assertEqual(A.weechat_stream.load()[0]['on'], False)
+                    app.dest_list.winfo_children()[0].winfo_children()[0].invoke()
+                self.assertNotIn('abcd-1234', ' '.join(stored))
+                app.platform_window.destroy(); root.update()
+                # Live: refused without a source, a destination, the licence or once the period is over.
+                app.destinations, saved_destinations = [], app.destinations
+                app.source = None
                 with patch.object(A.messagebox, 'showwarning') as warned, patch.object(A.weechat_stream, 'broadcast') as sent:
                     app.toggle_stream()
                 warned.assert_called_once(); sent.assert_not_called()
-                app.destinations = [{'name': 'YouTube', 'url': 'rtmp://a.rtmp.youtube.com/live2', 'key': 'abcd-1234', 'on': True}]
-                app.render_destinations(); root.update()
-                self.assertNotIn('abcd-1234', ' '.join(str(w.cget('text')) for r in app.dest_list.winfo_children() for w in r.winfo_children()))
+                app.destinations = saved_destinations
+                app.stream_video, app.source = path, 'video'
                 over = {'replay': False, 'live': True, 'replay_until': None, 'live_until': '2027-02-12T00:00:00+00:00'}
                 with patch.object(app, 'allowed', return_value=True), patch.object(A.weechat_account, 'fresh', side_effect=lambda s: s), \
                      patch.object(A.weechat_account, 'stream_pass', return_value=over), \
@@ -317,33 +351,59 @@ class WorkspaceTests(unittest.TestCase):
                     app.toggle_stream()
                     sent.assert_not_called()
                     self.assertIn('terminée', app.pass_lbl.cget('text'))
-                    app.select_page('direct'); root.update()
+                    app.source = 'screen'; app.render_pass(); root.update()
                     self.assertIn('12/02/2027', app.pass_lbl.cget('text'))
-                    app.select_page('replay')
+                    app.source = 'video'
                 with patch.object(app, 'allowed', return_value=False), patch.object(A.weechat_account, 'stream_pass') as asked, \
                      patch.object(A.weechat_stream, 'broadcast') as sent:
                     app.toggle_stream()
                     asked.assert_not_called(); sent.assert_not_called()
                 active = dict(over, replay=True, replay_until='2027-02-12T00:00:00+00:00')
                 sent_to = {}
+                def finish():
+                    def done():
+                        if app.streaming:
+                            root.after(10, done)
+                        else:
+                            root.quit()
+                    root.after(0, done)
+                    root.after(5000, root.quit)
+                    root.mainloop()
                 with patch.object(app, 'allowed', return_value=True), patch.object(A.weechat_account, 'fresh', side_effect=lambda s: s), \
                      patch.object(A.weechat_account, 'stream_pass', return_value=active), \
                      patch.object(A.weechat_stream, 'has_audio', return_value=True), patch.object(A.weechat_stream, 'ffmpeg', return_value='ffmpeg'), \
                      patch.object(A.weechat_stream, 'broadcast', side_effect=lambda make, stop, **k: sent_to.update(cmd=make(), **k)), \
                      patch.object(app, 'start_meter') as meter:
                     app.toggle_stream()
-                    def sent_done():
-                        if app.worker.is_alive():
-                            root.after(10, sent_done)
-                        else:
-                            root.quit()
-                    root.after(0, sent_done)
-                    root.after(5000, root.quit)
-                    root.mainloop()
-                    self.assertFalse(app.worker.is_alive())
+                    finish()
                     meter.assert_not_called()                       # no points, no Studio hours
-                self.assertIn('rtmp://a.rtmp.youtube.com/live2/abcd-1234', sent_to['cmd'][sent_to['cmd'].index('tee') + 1])
-                self.assertEqual(sent_to['secrets'], ['abcd-1234'])
+                    self.assertIn('rtmp://a.rtmp.youtube.com/live2/abcd-1234', sent_to['cmd'][sent_to['cmd'].index('tee') + 1])
+                    self.assertEqual(sent_to['secrets'], ['abcd-1234'])
+                    self.assertIsNone(sent_to['feed'])
+                    # Avatar live: the running avatar is relayed; stopping the live keeps the call, stopping the call ends the live.
+                    call = app.stop = A.threading.Event()
+                    app.worker = types.SimpleNamespace(is_alive=lambda: True)
+                    app.source = 'avatar'
+                    app.on_frame(np.full((720, 1280, 3), 90, np.uint8), 25)
+                    relayed = {}
+                    def relay(make, stop, **k):
+                        relayed.update(cmd=make(), picture=k['feed'][0](), size=k['feed'][1])
+                        stop.wait(10)
+                    with patch.object(A.weechat_stream, 'broadcast', side_effect=relay):
+                        for stopper in (app.toggle_stream, call.set):
+                            app.toggle_stream(); root.update()
+                            self.assertEqual(app.stream_btn.cget('text'), 'Arrêter le live')
+                            stopper()
+                            finish()
+                            app.live_thread.join(5)
+                            self.assertFalse(app.relaying())
+                            if stopper == app.toggle_stream:
+                                self.assertFalse(call.is_set())
+                    self.assertIn('rawvideo', relayed['cmd'])
+                    self.assertEqual(relayed['size'], (1280, 720))
+                    self.assertEqual(relayed['picture'].shape, (720, 1280, 3))
+                    meter.assert_not_called()                       # the avatar's own meter is the only debit
+                app.worker, app.source, app.frame = None, None, None
                 root.update()
                 app.session = None
                 # The sound preview plays on this PC only: no virtual camera, no licence check, no debit.

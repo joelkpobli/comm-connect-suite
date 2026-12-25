@@ -25,6 +25,7 @@ import { Route as ReinitialisationRouteImport } from './routes/reinitialisation'
 import { Route as StudioCreationRouteImport } from './routes/studio-creation'
 import { Route as TelechargerRouteImport } from './routes/telecharger'
 import { Route as UsagesInterditsRouteImport } from './routes/usages-interdits'
+import { Route as WeechatStreamingRouteImport } from './routes/weechat-streaming'
 import { Route as AuthenticatedAvatarsRouteImport } from './routes/_authenticated/avatars'
 import { Route as AuthenticatedCreditsRouteImport } from './routes/_authenticated/credits'
 import { Route as AuthenticatedFondateurRouteImport } from './routes/_authenticated/fondateur'
@@ -131,6 +132,11 @@ const TelechargerRoute = TelechargerRouteImport.update({
 const UsagesInterditsRoute = UsagesInterditsRouteImport.update({
   id: '/usages-interdits',
   path: '/usages-interdits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WeechatStreamingRoute = WeechatStreamingRouteImport.update({
+  id: '/weechat-streaming',
+  path: '/weechat-streaming',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAvatarsRoute = AuthenticatedAvatarsRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/studio-creation': typeof StudioCreationRoute
   '/telecharger': typeof TelechargerRoute
   '/usages-interdits': typeof UsagesInterditsRoute
+  '/weechat-streaming': typeof WeechatStreamingRoute
   '/avatars': typeof AuthenticatedAvatarsRoute
   '/credits': typeof AuthenticatedCreditsRoute
   '/fondateur': typeof AuthenticatedFondateurRoute
@@ -342,6 +349,7 @@ export interface FileRoutesByTo {
   '/studio-creation': typeof StudioCreationRoute
   '/telecharger': typeof TelechargerRoute
   '/usages-interdits': typeof UsagesInterditsRoute
+  '/weechat-streaming': typeof WeechatStreamingRoute
   '/avatars': typeof AuthenticatedAvatarsRoute
   '/credits': typeof AuthenticatedCreditsRoute
   '/fondateur': typeof AuthenticatedFondateurRoute
@@ -389,6 +397,7 @@ export interface FileRoutesById {
   '/studio-creation': typeof StudioCreationRoute
   '/telecharger': typeof TelechargerRoute
   '/usages-interdits': typeof UsagesInterditsRoute
+  '/weechat-streaming': typeof WeechatStreamingRoute
   '/_authenticated/avatars': typeof AuthenticatedAvatarsRoute
   '/_authenticated/credits': typeof AuthenticatedCreditsRoute
   '/_authenticated/fondateur': typeof AuthenticatedFondateurRoute
@@ -436,6 +445,7 @@ export interface FileRouteTypes {
     | '/studio-creation'
     | '/telecharger'
     | '/usages-interdits'
+    | '/weechat-streaming'
     | '/avatars'
     | '/credits'
     | '/fondateur'
@@ -481,6 +491,7 @@ export interface FileRouteTypes {
     | '/studio-creation'
     | '/telecharger'
     | '/usages-interdits'
+    | '/weechat-streaming'
     | '/avatars'
     | '/credits'
     | '/fondateur'
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/studio-creation'
     | '/telecharger'
     | '/usages-interdits'
+    | '/weechat-streaming'
     | '/_authenticated/avatars'
     | '/_authenticated/credits'
     | '/_authenticated/fondateur'
@@ -574,6 +586,7 @@ export interface RootRouteChildren {
   StudioCreationRoute: typeof StudioCreationRoute
   TelechargerRoute: typeof TelechargerRoute
   UsagesInterditsRoute: typeof UsagesInterditsRoute
+  WeechatStreamingRoute: typeof WeechatStreamingRoute
   StudioCameraFonctionRoute: typeof StudioCameraFonctionRoute
   StudioCameraIndexRoute: typeof StudioCameraIndexRoute
   ApiPublicCloudEndpointRoute: typeof ApiPublicCloudEndpointRoute
@@ -702,6 +715,13 @@ declare module '@tanstack/react-router' {
       path: '/usages-interdits'
       fullPath: '/usages-interdits'
       preLoaderRoute: typeof UsagesInterditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/weechat-streaming': {
+      id: '/weechat-streaming'
+      path: '/weechat-streaming'
+      fullPath: '/weechat-streaming'
+      preLoaderRoute: typeof WeechatStreamingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/avatars': {
@@ -958,6 +978,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudioCreationRoute: StudioCreationRoute,
   TelechargerRoute: TelechargerRoute,
   UsagesInterditsRoute: UsagesInterditsRoute,
+  WeechatStreamingRoute: WeechatStreamingRoute,
   StudioCameraFonctionRoute: StudioCameraFonctionRoute,
   StudioCameraIndexRoute: StudioCameraIndexRoute,
   ApiPublicCloudEndpointRoute: ApiPublicCloudEndpointRoute,

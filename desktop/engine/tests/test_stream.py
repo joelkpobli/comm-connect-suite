@@ -105,6 +105,36 @@ class LocalBroadcastTests(unittest.TestCase):
                         secrets=["topsecret"], retries=1, pause=0.1)
         self.assertNotIn("topsecret", str(caught.exception) + " ".join(logs))
 
+    def test_avatar_pictures_given_by_weechat_reach_the_platform(self):
+        import cv2
+        import numpy as np
+        receiver, output = self.receiver(19354, "avatar.flv")
+        time.sleep(1)
+        stop = threading.Event()
+        frame = np.full((480, 640, 3), (0, 0, 255), dtype=np.uint8)   # rouge, autre taille que le direct
+        target = S.endpoint("rtmp://127.0.0.1:19354/live", "key")
+        worker = threading.Thread(target=lambda: S.broadcast(
+            lambda: S.command({"kind": "frames", "audio": None}, [target], "Standard 720p", exe=FF), stop,
+            log=lambda _: None, feed=(lambda: frame, S.frame_size("Standard 720p"))))
+        worker.start()
+        try:
+            receiver.wait(40)
+        finally:
+            stop.set()
+            worker.join(15)
+            if receiver.poll() is None:
+                receiver.kill(); receiver.wait()
+        self.assertFalse(worker.is_alive())
+        self.assertIn("codec_name=aac", self.duration(output))
+        cap = cv2.VideoCapture(output)
+        try:
+            ok, picture = cap.read()
+        finally:
+            cap.release()
+        self.assertTrue(ok)
+        self.assertEqual(picture.shape, (720, 1280, 3))
+        self.assertGreater(int(picture[360, 640, 2]), 200)
+
     def test_portrait_broadcast_reaches_receiver_without_borders(self):
         import cv2
         source_path = os.path.join(self.dir, "solid.mp4")

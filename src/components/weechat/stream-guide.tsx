@@ -19,53 +19,53 @@ export function StreamGuide({ fr }: { fr: boolean }) {
   }, []);
   const t = <T,>(f: T, e: T): T => fr ? f : e;
   const account: Step = { bar: t('Weechat · Compte', 'Weechat · Account'), title: t('Connectez-vous et activez Weechat Camera', 'Sign in and activate Weechat Camera'),
-    text: t('Ouvrez Weechat sur votre PC et connectez-vous. Weechat Camera doit être activée : elle offre 2 mois des deux diffusions en direct.', 'Open Weechat on your PC and sign in. Weechat Camera must be activated: it offers 2 months of both live broadcasts.'),
+    text: t('Ouvrez Weechat sur votre PC et connectez-vous. Weechat Camera doit être activée : elle offre 2 mois de lives avec Weechat Streaming.', 'Open Weechat on your PC and sign in. Weechat Camera must be activated: it offers 2 months of lives with Weechat Streaming.'),
     tip: t('Ensuite : pass de 7 jours, 30 jours ou 1 an.', 'Afterwards: 7-day, 30-day or 1-year pass.'),
     screen: <><Opt on>{t('Compte connecté', 'Signed in')}</Opt><Opt on>{t('Weechat Camera activée', 'Weechat Camera activated')}</Opt><p className="cg-small">{t('Diffusion illimitée jusqu’au…', 'Unlimited broadcasting until…')}</p></> };
   const key: Step = { bar: t('Votre plateforme · Direct', 'Your platform · Live'), title: t('Copiez l’adresse et la clé de diffusion', 'Copy the stream address and key'),
     text: t('Sur YouTube, Facebook, TikTok ou Twitch, ouvrez les réglages du direct. Copiez « l’adresse de diffusion » (elle commence par rtmp://) et la « clé de diffusion ».', 'On YouTube, Facebook, TikTok or Twitch, open the live settings. Copy the “stream address” (it starts with rtmp://) and the “stream key”.'),
     tip: t('La clé est personnelle : ne la montrez à personne.', 'The key is personal: never show it to anyone.'),
     screen: <><p className="cg-small">{t('Adresse de diffusion', 'Stream address')}</p><div className="sg-field">rtmp://…</div><p className="cg-small">{t('Clé de diffusion', 'Stream key')}</p><div className="sg-field"><Row icon={<KeyRound size={14} />}>••••••••••••</Row></div></> };
-  const where: Step = { bar: t('Weechat · Où diffuser', 'Weechat · Where to broadcast'), title: t('Ajoutez vos destinations', 'Add your destinations'),
-    text: t('Sous « Ajouter une destination », choisissez la plateforme, collez l’adresse et la clé, puis cliquez « Ajouter ». Recommencez pour chaque réseau et cochez ceux à utiliser.', 'Under “Add a destination”, choose the platform, paste the address and key, then click “Add”. Repeat for each network and tick the ones to use.'),
-    tip: t('L’adresse est déjà remplie pour YouTube, Facebook et Twitch.', 'The address is pre-filled for YouTube, Facebook and Twitch.'),
-    screen: <><Opt on>YouTube · {t('clé', 'key')} …4f2a</Opt><Opt on>Facebook · {t('clé', 'key')} …9c1d</Opt><Opt>TikTok</Opt></> };
+  const where: Step = { bar: t('Weechat · Plateformes', 'Weechat · Platforms'), title: t('Ajoutez vos destinations', 'Add your destinations'),
+    text: t('Cliquez « Plateformes », puis « Configurer » à côté du réseau voulu. Suivez les étapes, collez la clé (et l’adresse si elle est demandée), puis « Enregistrer ». Cochez les destinations à utiliser.', 'Click “Plateformes” (platforms), then “Configurer” next to the network. Follow the steps, paste the key (and the address if asked), then “Enregistrer” (save). Tick the destinations to use.'),
+    tip: t('L’adresse est déjà remplie pour plusieurs plateformes, dont YouTube, Facebook et Twitch.', 'The address is already filled in for several platforms, including YouTube, Facebook and Twitch.'),
+    screen: <><Opt on>YouTube · {t('clé', 'key')} …4f2a</Opt><Opt on>Facebook · {t('clé', 'key')} …9c1d</Opt><Opt>TikTok · Configurer</Opt></> };
   const format = (extra: string): Step => ({ bar: t('Weechat · Format', 'Weechat · Format'), title: t('Choisissez le format et la netteté', 'Choose the format and sharpness'),
     text: t(`Format « Paysage · 16:9 » pour YouTube et Facebook, « Portrait · 9:16 » pour TikTok et les téléphones. Netteté : 720p, ou 1080p avec une connexion rapide.${extra}`, `“Landscape · 16:9” for YouTube and Facebook, “Portrait · 9:16” for TikTok and phones. Sharpness: 720p, or 1080p on a fast connection.${extra}`),
     tip: t('En cas de coupures, revenez à 720p.', 'If the stream stutters, go back to 720p.'),
     screen: <><Opt on>{t('Paysage · 16:9', 'Landscape · 16:9')}</Opt><Opt>{t('Portrait · 9:16', 'Portrait · 9:16')}</Opt><Opt on>Standard 720p</Opt></> });
-  const start = (text: string, tip: string): Step => ({ bar: t('Weechat · Direct', 'Weechat · Live'), title: t('Cliquez « Démarrer le direct »', 'Click “Start the live”'), text, tip,
-    screen: <><div className="cg-start"><Play size={15} />{t('Démarrer le direct', 'Start the live')}</div><p className="cg-small mt-3">{t('● EN DIRECT sur 2 réseaux', '● LIVE on 2 networks')}</p></> });
+  const start = (text: string, tip: string): Step => ({ bar: t('Weechat · Weechat Streaming', 'Weechat · Weechat Streaming'), title: t('Cliquez « Lancer le live »', 'Click “Lancer le live” (go live)'), text, tip,
+    screen: <><div className="cg-start"><Play size={15} />Lancer le live</div><p className="cg-small mt-3">{t('● EN DIRECT sur 2 destinations', '● LIVE on 2 destinations')}</p></> });
 
   const guides: Record<Guide, { name: string; about: ReactNode; needs: string[]; steps: Step[] }> = {
-    replay: { name: t('Rediffusion en direct', 'Live replay'),
+    replay: { name: t('Live avec une vidéo', 'Recorded video live'),
       about: t(<><strong>À utiliser quand</strong> vous avez déjà une vidéo prête (culte, émission, formation, présentation) et que vous voulez qu’elle passe sur vos pages comme un direct, même si vous n’êtes pas devant le PC.</>, <><strong>Use it when</strong> you already have a finished video (service, show, course, presentation) and want it to air on your pages as a live broadcast, even when you are away from the PC.</>),
       needs: fr ? ['Une vidéo dont vous avez les droits', 'Un PC allumé et connecté à Internet pendant toute la diffusion', 'L’adresse et la clé de diffusion de chaque plateforme'] : ['A video you own the rights to', 'A PC switched on and online for the whole broadcast', 'The stream address and key of each platform'],
       steps: [account,
-        { bar: t('Weechat · Rediffusion en direct', 'Weechat · Live replay'), title: t('Choisissez la vidéo à rediffuser', 'Choose the video to replay'),
-          text: t('Dans le menu de gauche, ouvrez « Rediffusion en direct », puis cliquez « Choisir la vidéo à rediffuser » et sélectionnez votre fichier.', 'In the left menu, open “Live replay”, then click “Choose the video to replay” and select your file.'),
+        { bar: t('Weechat · Weechat Streaming', 'Weechat · Weechat Streaming'), title: t('Importez la vidéo', 'Import the video'),
+          text: t('Dans le menu de gauche, ouvrez « Weechat Streaming », puis cliquez « Importer une vidéo » et sélectionnez votre fichier.', 'In the left menu, open “Weechat Streaming”, then click “Importer une vidéo” (import a video) and select your file.'),
           tip: t('L’aperçu montre la première image de la vidéo.', 'The preview shows the first frame of the video.'),
           screen: <><Opt on><Row icon={<Film size={15} />}>{t('emission.mp4', 'show.mp4')}</Row></Opt><Opt><Row icon={<Repeat size={15} />}>{t('Recommence à la fin', 'Restarts at the end')}</Row></Opt></> },
         format(''), key, where,
-        start(t('La vidéo part sur toutes les destinations cochées et recommence toute seule à la fin. Vos spectateurs voient la mention « en direct » de la plateforme. Pour terminer, cliquez « Arrêter le direct ».', 'The video goes to every ticked destination and restarts by itself at the end. Your viewers see the platform’s “live” label. To finish, click “Stop the live”.'),
+        start(t('La vidéo part sur toutes les destinations cochées et recommence toute seule à la fin. Vos spectateurs voient la mention « en direct » de la plateforme. Pour terminer, cliquez « Arrêter le live ».', 'The video goes to every ticked destination and restarts by itself at the end. Your viewers see the platform’s “live” label. To finish, click “Arrêter le live” (stop).'),
           t('Laissez Weechat ouvert et le PC allumé.', 'Keep Weechat open and the PC on.'))] },
-    direct: { name: t('Direct caméra et écran', 'Camera & screen live'),
+    direct: { name: t('Live caméra, écran ou avatar', 'Camera, screen or avatar live'),
       about: t(<><strong>À utiliser quand</strong> l’événement se passe maintenant : vous filmez avec votre caméra, ou vous montrez l’écran de votre PC, et vous parlez dans votre micro.</>, <><strong>Use it when</strong> the event is happening now: you film with your camera, or show your PC screen, and speak into your microphone.</>),
-      needs: fr ? ['Une caméra branchée au PC, ou simplement l’écran du PC', 'Un micro (facultatif)', 'L’adresse et la clé de diffusion de chaque plateforme'] : ['A camera plugged into the PC, or simply the PC screen', 'A microphone (optional)', 'The stream address and key of each platform'],
+      needs: fr ? ['Une caméra branchée au PC, ou simplement l’écran du PC', 'Un micro (facultatif)', 'L’adresse et la clé de diffusion de chaque plateforme', 'Pour un live avec avatar : des points (2 par seconde)'] : ['A camera plugged into the PC, or simply the PC screen', 'A microphone (optional)', 'The stream address and key of each platform', 'For a live with an avatar: points (2 per second)'],
       steps: [account,
-        { bar: t('Weechat · Direct caméra et écran', 'Weechat · Camera & screen live'), title: t('Choisissez l’image et le micro', 'Choose the picture and microphone'),
-          text: t('Dans le menu de gauche, ouvrez « Direct caméra et écran ». Dans « Image », prenez votre caméra ou « Écran du PC ». Dans « Micro », prenez votre micro ou « Sans micro ».', 'In the left menu, open “Camera & screen live”. Under “Picture”, pick your camera or “PC screen”. Under “Microphone”, pick your microphone or “No microphone”.'),
-          tip: t('Caméra absente ? Cliquez « Actualiser caméras et micros ».', 'Camera missing? Click “Refresh cameras and microphones”.'),
-          screen: <><Opt on><Row icon={<Camera size={15} />}>HP HD Camera</Row></Opt><Opt>{t('Écran du PC', 'PC screen')}</Opt><Opt on><Row icon={<Mic size={15} />}>{t('Micro du casque', 'Headset microphone')}</Row></Opt></> },
+        { bar: t('Weechat · Weechat Streaming', 'Weechat · Weechat Streaming'), title: t('Choisissez la source et le micro', 'Choose the source and microphone'),
+          text: t('Dans « Weechat Streaming », cliquez « Activer la caméra » ou « Partager l’écran du PC », puis choisissez votre micro. Pour un avatar : activez la caméra, choisissez l’avatar à gauche, « Appliquer la scène », puis lancez le live quand l’avatar apparaît.', 'In “Weechat Streaming”, click “Activer la caméra” (camera) or “Partager l’écran du PC” (screen), then pick your microphone. For an avatar: turn the camera on, pick the avatar on the left, “Appliquer la scène” (apply scene), then go live once the avatar appears.'),
+          tip: t('Plusieurs webcams ? Choisissez-la sous « Choisir la webcam ».', 'Several webcams? Pick one under “Choisir la webcam”.'),
+          screen: <><Opt on><Row icon={<Camera size={15} />}>{t('Activer la caméra', 'Camera')}</Row></Opt><Opt>{t('Partager l’écran du PC', 'Share the PC screen')}</Opt><Opt on><Row icon={<Mic size={15} />}>{t('Micro du casque', 'Headset microphone')}</Row></Opt></> },
         format(''), key, where,
-        start(t('Ce que filme la caméra, ou ce qui s’affiche sur l’écran, part en temps réel sur toutes les destinations cochées. Pour terminer, cliquez « Arrêter le direct ».', 'What the camera films, or what the screen shows, goes out in real time to every ticked destination. To finish, click “Stop the live”.'),
+        start(t('Ce que filme la caméra, ou ce qui s’affiche sur l’écran, part en temps réel sur toutes les destinations cochées. Pour terminer, cliquez « Arrêter le live ».', 'What the camera films, or what the screen shows, goes out in real time to every ticked destination. To finish, click “Arrêter le live” (stop).'),
           t('Faites un court essai avant un événement important.', 'Run a short test before an important event.'))] },
     loop: { name: t('Diffusion en boucle (appels)', 'Loop broadcast (calls)'),
       about: t(<><strong>À utiliser quand</strong> vous voulez montrer une vidéo prête à la place de votre webcam dans un appel WhatsApp, Zoom ou Teams. Cette fonction n’envoie rien sur les réseaux : elle passe par « Weechat Camera ».</>, <><strong>Use it when</strong> you want to show a finished video instead of your webcam in a WhatsApp, Zoom or Teams call. Nothing is sent to social networks: it goes through “Weechat Camera”.</>),
-      needs: fr ? ['Weechat Camera activée', 'Des heures Studio ou des points sur votre compte', 'Une vidéo MP4, de préférence horizontale 16:9', 'VB-Cable pour envoyer le son de la vidéo dans l’appel'] : ['Weechat Camera activated', 'Studio hours or points on your account', 'An MP4 video, preferably horizontal 16:9', 'VB-Cable to send the video’s sound into the call'],
+      needs: fr ? ['Weechat Camera activée', 'Du temps de boucle (72 h à l’activation, puis Pass Weechat Streaming)', 'Une vidéo MP4, de préférence horizontale 16:9', 'VB-Cable pour envoyer le son de la vidéo dans l’appel'] : ['Weechat Camera activated', 'Loop time (72 h on activation, then a Weechat Streaming pass)', 'An MP4 video, preferably horizontal 16:9', 'VB-Cable to send the video’s sound into the call'],
       steps: [
         { bar: t('Weechat · Diffusion en boucle', 'Weechat · Loop broadcast'), title: t('Choisissez votre vidéo', 'Choose your video'),
-          text: t('Dans le menu de gauche, ouvrez « Diffusion en boucle », cliquez « Choisir une vidéo », puis réglez le cadrage et la netteté.', 'In the left menu, open “Loop broadcast”, click “Choose a video”, then set framing and sharpness.'),
+          text: t('Dans le menu de gauche, ouvrez « Diffusion en boucle (appels) », cliquez « Choisir une vidéo », puis réglez le cadrage et la netteté.', 'In the left menu, open “Loop broadcast”, click “Choose a video”, then set framing and sharpness.'),
           tip: t('Image floue en appel ? Essayez l’autre netteté.', 'Blurry in calls? Try the other sharpness.'),
           screen: <><Opt on><Row icon={<Film size={15} />}>presentation.mp4</Row></Opt><Opt>{t('Cadrage', 'Framing')}</Opt><Opt>Standard 720p</Opt></> },
         { bar: t('Weechat · Son de la vidéo', 'Weechat · Video sound'), title: t('Réglez le son', 'Set the sound'),
@@ -107,6 +107,6 @@ export function StreamGuide({ fr }: { fr: boolean }) {
       <p className="cg-text">{s.text}</p>
       <p className="cg-tip"><MousePointerClick size={14} className="shrink-0" />{s.tip}</p>
     </li>)}</ol>
-    {guide !== 'loop' && <p className="cg-text">{t('Période de diffusion terminée ? Les pass Rediffusion, Direct caméra et Duo se trouvent sur la page Recharge. ', 'Broadcasting period over? The Replay, Camera Live and Duo passes are on the Top-up page. ')}<Link to="/credits" hash="diffusion" className="text-primary underline">{t('Voir les pass', 'See the passes')}</Link></p>}
+    {guide !== 'loop' && <p className="cg-text">{t('Période de diffusion terminée ? Le Pass Weechat Streaming se trouve sur la page Recharge. ', 'Broadcasting period over? The Weechat Streaming pass is on the Top-up page. ')}<Link to="/credits" hash="studio" className="text-primary underline">{t('Voir les pass', 'See the passes')}</Link></p>}
   </section>;
 }

@@ -13,10 +13,10 @@ beforeEach(() => {
   getUser.mockResolvedValue({ data: { user: { app_metadata: { camera_license: true } } }, error: null });
 });
 
-// Owner, 25 Dec 2026: one Studio Caméra pass (loop, replay and camera live) for 7 days, 30 days or 1 year.
+// Owner, 25 Dec 2026: one Weechat Streaming pass (loop, replay and camera live) for 7 days, 30 days or 1 year.
 const grid = [['studio-week', 7, 168, 1500], ['studio-month', 30, 720, 3900], ['studio-year', 365, 8760, 24900]] as const;
 
-describe('Pass Studio Caméra', () => {
+describe('Pass Weechat Streaming', () => {
   it.each(grid)('%s ouvre les trois fonctions pendant %i jours', async (id, days, hours, xof) => {
     const item = findItem(id); if (!item) throw new Error('Missing item');
     expect(item).toMatchObject({ amountXOF: xof, streamKind: 'total', streamDays: days, studioSeconds: hours * 3600, points: 0, audioSeconds: 0 });

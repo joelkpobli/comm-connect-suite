@@ -11,18 +11,24 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 _DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "Weechat")
 _FILE = os.path.join(_DIR, "diffusion.json")
 
+
+
+def load_guides():
+    """Plateformes et guides pas à pas : la même liste que le site (embarquée par l'installateur)."""
+    here = Path(__file__).resolve()
+    packed = Path(getattr(sys, "_MEIPASS", here.parent)) / "library/stream-platforms.json"
+    path = packed if packed.exists() else here.parents[2] / "src/lib/weechat/stream-platforms.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+GUIDES = {p["name"]: p for p in load_guides()}
 # Adresse préremplie seulement quand elle est fixe ; les autres plateformes la donnent avec la clé.
-PLATFORMS = {
-    "YouTube": "rtmp://a.rtmp.youtube.com/live2",
-    "Facebook": "rtmps://live-api-s.facebook.com:443/rtmp",
-    "Twitch": "rtmp://live.twitch.tv/app",
-    "TikTok": "", "Instagram": "", "Kick": "", "LinkedIn": "", "X (Twitter)": "", "Vimeo": "", "Trovo": "",
-    "Autre plateforme": "",
-}
+PLATFORMS = {name: p["server"] for name, p in GUIDES.items()}
 # largeur, hauteur, débit vidéo en kbit/s
 QUALITY = {"Standard 720p": (1280, 720, 2500), "Haute définition 1080p": (1920, 1080, 4500)}
 SCREEN = "Écran du PC"
@@ -109,6 +115,7 @@ def command(source, targets, quality, portrait=False, exe=None, fill=True):
     w, h, kbps = QUALITY[quality]
     if portrait:
         w, h = h, w
+    relay = source["kind"] == "frames"   # images de l'avatar fournies par Weechat lui-même
     cmd = [exe or ffmpeg(), "-hide_banner", "-loglevel", "warning", "-stats", "-stats_period", "2"]
     kind = source["kind"]
     silence = ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
@@ -124,6 +131,11 @@ def command(source, targets, quality, portrait=False, exe=None, fill=True):
         audio = "0:a" if mic else "1:a"
         if not mic:
             cmd += silence
+    elif kind == "frames":
+        cmd += ["-thread_queue_size", "64", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}",
+                "-framerate", "30", "-i", "pipe:0"]
+        cmd += ["-thread_queue_size", "512", "-f", "dshow", "-i", f"audio={mic}"] if mic else silence
+        audio = "1:a"
     elif kind == "screen":
         cmd += ["-f", "gdigrab", "-framerate", "30", "-draw_mouse", "1", "-i", "desktop"]
         cmd += ["-f", "dshow", "-i", f"audio={mic}"] if mic else silence
@@ -132,15 +144,18 @@ def command(source, targets, quality, portrait=False, exe=None, fill=True):
         raise ValueError("Source inconnue.")
     framing = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}" if fill else
                f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2")
-    graph = (f"[0:v]{framing},setsar=1,"
-             f"fps=30,format=yuv420p,split=2[out][p];[p]fps=4,scale=-2:270[prev]")
+    graph = f"[0:v]{framing},setsar=1,fps=30,format=yuv420p"
+    graph += "[out]" if relay else ",split=2[out][p];[p]fps=4,scale=-2:270[prev]"
     tee = "|".join(f"[f=flv:onfail=ignore]{t}" for t in targets)
     cmd += ["-filter_complex", graph,
             "-map", "[out]", "-map", audio, "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
             "-b:v", f"{kbps}k", "-maxrate", f"{kbps}k", "-bufsize", f"{kbps * 2}k", "-g", "60", "-keyint_min", "60",
             "-sc_threshold", "0", "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
-            "-flags", "+global_header", "-f", "tee", tee,
-            "-map", "[prev]", "-c:v", "mjpeg", "-q:v", "6", "-f", "image2pipe", "pipe:1"]
+            "-flags", "+global_header", "-f", "tee", tee]
+    if relay:   # l'avatar est déjà à l'écran : pas de retour d'image
+        cmd[-3:-3] = ["-shortest"]
+    else:
+        cmd += ["-map", "[prev]", "-c:v", "mjpeg", "-q:v", "6", "-f", "image2pipe", "pipe:1"]
     return cmd
 
 
@@ -175,8 +190,43 @@ def _frames(pipe, on_frame, started):
             buf = b""
 
 
-def run(cmd, stop, log=print, on_frame=None, secrets=()):
-    """Un passage de ffmpeg ; renvoie (durée en secondes, dernière erreur lisible)."""
+def frame_size(quality, portrait=False):
+    w, h, _ = QUALITY[quality]
+    return (h, w) if portrait else (w, h)
+
+
+def _feed(pipe, get_frame, size, stop, proc):
+    """Écrit l'image la plus récente à cadence fixe de 30 images/s ; fermer le tube termine le direct."""
+    import cv2
+    import weechat_cloud
+    picture, seen, began, sent = None, None, time.time(), 0
+    try:
+        while not stop.is_set() and proc.poll() is None:
+            if time.time() - began < sent / 30:
+                stop.wait(0.008)
+                continue
+            frame = get_frame()
+            if frame is not None and frame is not seen:
+                seen = frame
+                picture = cv2.cvtColor(weechat_cloud.cover(frame, size), cv2.COLOR_BGR2YUV_I420).tobytes()
+            if picture is None:
+                stop.wait(0.05)
+                began = time.time()
+                continue
+            pipe.write(picture)
+            sent += 1
+    except (OSError, ValueError):
+        pass
+    finally:
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
+def run(cmd, stop, log=print, on_frame=None, secrets=(), feed=None):
+    """Un passage de ffmpeg ; renvoie (durée en secondes, dernière erreur lisible).
+    `feed` = (fonction qui donne l'image, taille) quand Weechat fournit lui-même les images."""
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             creationflags=_NO_WINDOW)
     began, started, errors = time.time(), threading.Event(), []
@@ -190,12 +240,19 @@ def run(cmd, stop, log=print, on_frame=None, secrets=()):
                     del errors[:-6]
     threading.Thread(target=read_errors, daemon=True).start()
     threading.Thread(target=_frames, args=(proc.stdout, on_frame, started), daemon=True).start()
+    writer = None
+    if feed:
+        writer = threading.Thread(target=_feed, args=(proc.stdin, feed[0], feed[1], stop, proc), daemon=True)
+        writer.start()
     while proc.poll() is None and not stop.is_set():
         stop.wait(0.3)
+    if writer:
+        writer.join(3)   # le tube fermé, ffmpeg termine proprement
     if proc.poll() is None:
         try:
-            proc.stdin.write(b"q")
-            proc.stdin.flush()
+            if not writer:
+                proc.stdin.write(b"q")
+                proc.stdin.flush()
             proc.wait(5)
         except Exception:
             proc.kill()
@@ -203,11 +260,11 @@ def run(cmd, stop, log=print, on_frame=None, secrets=()):
     return time.time() - began, (errors[-1] if errors else "")
 
 
-def broadcast(make_cmd, stop, log=print, on_frame=None, secrets=(), retries=5, pause=5):
+def broadcast(make_cmd, stop, log=print, on_frame=None, secrets=(), retries=5, pause=5, feed=None):
     """Diffuse jusqu'à l'arrêt ; une coupure de connexion relance la diffusion, sans jamais boucler sans fin."""
     failures = 0
     while not stop.is_set():
-        lasted, error = run(make_cmd(), stop, log, on_frame, secrets)
+        lasted, error = run(make_cmd(), stop, log, on_frame, secrets, feed)
         if stop.is_set():
             return
         failures = 1 if lasted > 60 else failures + 1

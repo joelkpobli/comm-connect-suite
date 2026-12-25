@@ -34,7 +34,7 @@ export function DashboardPage() {
     { icon: Video, title: 'Swap Live', desc: fr ? 'Votre avatar dans vos appels et lives.' : 'Your avatar in calls and lives.', to: '/swap-live' as const },
     { icon: Languages, title: fr ? 'Traduction en direct' : 'Live translation', desc: fr ? 'Parlez votre langue, l’autre entend la sienne.' : 'Speak your language, they hear theirs.', to: '/traduction' as const },
     { icon: Mic, title: fr ? 'Message Vocal' : 'Voice message', desc: fr ? 'Une autre voix pour vos audios, 15 s.' : 'Another voice for your audios, 15 s.', to: '/message-vocal' as const, isNew: true },
-    { icon: Clapperboard, title: fr ? 'Studio Caméra' : 'Camera Studio', desc: fr ? 'Boucle, rediffusion et direct.' : 'Loop, replay and live.', to: '/studio-camera' as const, isNew: true },
+    { icon: Clapperboard, title: 'Weechat Streaming', desc: fr ? 'Vos lives et vos vidéos en boucle.' : 'Your lives and looping videos.', to: '/weechat-streaming' as const, isNew: true },
     { icon: Image, title: fr ? 'Photo parlante' : 'Talking photo', desc: fr ? 'Une photo dit votre texte.' : 'A photo says your words.', to: '/swap-photo' as const },
     { icon: Users, title: fr ? 'Avatars et décors' : 'Avatars and backgrounds', desc: fr ? 'La bibliothèque utilisée dans le logiciel.' : 'The library used in the app.', to: '/avatars' as const },
   ];
@@ -56,8 +56,8 @@ export function DashboardPage() {
           : <><p className="text-2xl font-bold text-foreground">{fr ? 'Non activée' : 'Not active'}</p><Button asChild className="mt-auto h-auto whitespace-normal text-center"><Link to="/credits" hash="camera">{fr ? 'Activer la caméra Weechat' : 'Activate Weechat Camera'}</Link></Button></>}
       </article>
       {(pass?.ready || loop) && <article className="min-w-0 flex flex-col gap-2 rounded-lg border border-border bg-card p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clapperboard size={18} className="text-primary" />{fr ? 'Studio Caméra' : 'Camera Studio'}</div>
-        {loop && <p className="text-sm"><span className="block font-semibold text-foreground">{fr ? 'Vidéo en boucle' : 'Looping video'}</span><span className="text-muted-foreground">{loop}</span></p>}
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clapperboard size={18} className="text-primary" />Weechat Streaming</div>
+        {loop && <p className="text-sm"><span className="block font-semibold text-foreground">{fr ? 'Diffusion en boucle' : 'Loop broadcast'}</span><span className="text-muted-foreground">{loop}</span></p>}
         {pass?.ready && streamStatus(pass, locale).map(s => <p key={s.key} className="text-sm"><span className="block font-semibold text-foreground">{s.name}</span><span className={s.active ? 'text-primary' : 'text-muted-foreground'}>{s.text}</span></p>)}
         <Link to="/credits" hash="studio" className="mt-auto inline-flex items-center gap-1 text-sm text-primary">{fr ? 'Voir le pass' : 'View the pass'}<ArrowRight size={15} /></Link>
       </article>}

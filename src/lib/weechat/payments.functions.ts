@@ -11,7 +11,7 @@ export const startCheckout = createServerFn({ method: 'POST' }).middleware([requ
     const origin = new URL(getRequest().url).origin;
     try {
       if (data.itemId.startsWith('studio-')) {
-        // The Studio Caméra pass needs the camera licence, and is only sold while all its rights can be delivered.
+        // The Weechat Streaming pass needs the camera licence, and is only sold while all its rights can be delivered.
         const { studioReady } = await import('./studio-hours');
         if (!(await studioReady(context.supabase))) return { ok: false as const };
         const { data: account } = await context.supabase.auth.getUser();

@@ -2,7 +2,7 @@ name: Build Weechat-Setup.exe
 on:
   workflow_dispatch:
   push:
-    paths: ["desktop/engine/**", ".github/workflows/weechat-setup.yml", "src/lib/weechat/library-*.json", "src/lib/weechat/persona-catalog.ts", "src/assets/backgrounds/**"]
+    paths: ["desktop/engine/**", ".github/workflows/weechat-setup.yml", "src/lib/weechat/library-*.json", "src/lib/weechat/stream-platforms.json", "src/lib/weechat/persona-catalog.ts", "src/assets/backgrounds/**"]
 
 permissions:
   contents: write

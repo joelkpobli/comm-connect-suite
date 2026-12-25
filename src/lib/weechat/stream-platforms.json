@@ -1,0 +1,444 @@
+[
+ {
+  "id": "youtube",
+  "name": "YouTube",
+  "server": "rtmp://a.rtmp.youtube.com/live2",
+  "site": "https://studio.youtube.com",
+  "needs": {
+   "fr": "La première activation du direct peut prendre jusqu’à 24 heures.",
+   "en": "Enabling live streaming for the first time can take up to 24 hours."
+  },
+  "steps": {
+   "fr": [
+    "Sur un ordinateur, ouvrez studio.youtube.com avec votre chaîne.",
+    "En haut à droite : « Créer » → « Passer au direct ».",
+    "Onglet « Diffusion » (Stream) → rubrique « Clé de diffusion » → « Copier ».",
+    "Collez la clé dans Weechat (l’adresse est déjà remplie) → « Enregistrer ».",
+    "Dans Weechat : cochez YouTube → « Lancer le live »."
+   ],
+   "en": [
+    "On a computer, open studio.youtube.com with your channel.",
+    "Top right: “Create” → “Go live”.",
+    "“Stream” tab → “Stream key” section → “Copy”.",
+    "Paste the key into Weechat (the address is already filled in) → “Save”.",
+    "In Weechat: tick YouTube → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "tiktok",
+  "name": "TikTok",
+  "server": "",
+  "site": "https://livecenter.tiktok.com/producer",
+  "needs": {
+   "fr": "TikTok ne donne une clé qu’à certains comptes (18 ans, environ 1 000 abonnés pour passer en direct, selon le pays). Sans clé, utilisez TikTok LIVE Studio avec « Weechat Camera ».",
+   "en": "TikTok only gives a key to some accounts (18+, about 1,000 followers to go live, varies by country). Without a key, use TikTok LIVE Studio with “Weechat Camera”."
+  },
+  "steps": {
+   "fr": [
+    "Sur un ordinateur, ouvrez livecenter.tiktok.com/producer avec votre compte.",
+    "Bouton « Go LIVE » → choisissez un titre et une catégorie → « Save & Go LIVE » (vous n’êtes pas encore en direct).",
+    "En bas de la page : « Server URL » → copiez ; « Stream Key » → copiez.",
+    "Collez les deux dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez TikTok → « Lancer le live ». TikTok donne une nouvelle clé à chaque direct."
+   ],
+   "en": [
+    "On a computer, open livecenter.tiktok.com/producer with your account.",
+    "“Go LIVE” button → add a title and category → “Save & Go LIVE” (you are not on air yet).",
+    "At the bottom of the page: copy “Server URL”, then “Stream Key”.",
+    "Paste both into Weechat → “Save”.",
+    "In Weechat: tick TikTok → “Go live”. TikTok gives a new key for every live."
+   ]
+  }
+ },
+ {
+  "id": "facebook",
+  "name": "Facebook",
+  "server": "rtmps://live-api-s.facebook.com:443/rtmp",
+  "site": "https://www.facebook.com/live/producer",
+  "needs": {
+   "fr": "Compte d’au moins 60 jours et Page ou profil professionnel avec 100 abonnés ou plus.",
+   "en": "Account at least 60 days old and a Page or professional profile with 100+ followers."
+  },
+  "steps": {
+   "fr": [
+    "Sur un ordinateur, ouvrez facebook.com/live/producer (choisissez votre profil ou votre Page).",
+    "« Passer en direct » → source vidéo → « Logiciel de diffusion » (Streaming software).",
+    "Réglages avancés → activez « Clé de diffusion persistante » pour la garder.",
+    "Copiez « Clé de diffusion » → collez-la dans Weechat (l’adresse est déjà remplie) → « Enregistrer ».",
+    "Dans Weechat : cochez Facebook → « Lancer le live ». Puis cliquez « Passer en direct » sur Facebook quand l’image apparaît."
+   ],
+   "en": [
+    "On a computer, open facebook.com/live/producer (choose your profile or Page).",
+    "“Go live” → video source → “Streaming software”.",
+    "Advanced settings → turn on “Persistent stream key” to keep it.",
+    "Copy “Stream key” → paste it into Weechat (the address is already filled in) → “Save”.",
+    "In Weechat: tick Facebook → “Go live”. Then click “Go live” on Facebook once the picture appears."
+   ]
+  }
+ },
+ {
+  "id": "instagram",
+  "name": "Instagram",
+  "server": "rtmps://live-upload.instagram.com:443/rtmp",
+  "site": "https://www.instagram.com",
+  "needs": {
+   "fr": "Compte public avec 1 000 abonnés ou plus. La clé change à chaque direct ; choisissez le format Portrait.",
+   "en": "Public account with 1,000+ followers. The key changes for every live; choose the Portrait format."
+  },
+  "steps": {
+   "fr": [
+    "Sur un ordinateur, ouvrez instagram.com avec un compte professionnel public.",
+    "Menu « Créer » (+) → « Vidéo en direct ».",
+    "Ajoutez un titre, choisissez le public → « Suivant ».",
+    "Copiez « URL du flux » et « Clé du flux » → collez-les dans Weechat → « Enregistrer ». Gardez la page ouverte.",
+    "Dans Weechat : cochez Instagram → « Lancer le live ». Puis cliquez « Passer en direct » sur Instagram."
+   ],
+   "en": [
+    "On a computer, open instagram.com with a public professional account.",
+    "“Create” menu (+) → “Live video”.",
+    "Add a title, choose the audience → “Next”.",
+    "Copy “Stream URL” and “Stream key” → paste them into Weechat → “Save”. Keep the page open.",
+    "In Weechat: tick Instagram → “Go live”. Then click “Go live” on Instagram."
+   ]
+  }
+ },
+ {
+  "id": "twitch",
+  "name": "Twitch",
+  "server": "rtmp://live.twitch.tv/app",
+  "site": "https://dashboard.twitch.tv",
+  "needs": {
+   "fr": "Twitch peut demander la double authentification.",
+   "en": "Twitch may require two-factor authentication."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez dashboard.twitch.tv et connectez-vous.",
+    "Menu « Paramètres » → « Stream ».",
+    "« Clé de stream principale » → « Copier ».",
+    "Collez la clé dans Weechat (l’adresse est déjà remplie) → « Enregistrer ».",
+    "Dans Weechat : cochez Twitch → « Lancer le live »."
+   ],
+   "en": [
+    "Open dashboard.twitch.tv and sign in.",
+    "“Settings” menu → “Stream”.",
+    "“Primary stream key” → “Copy”.",
+    "Paste the key into Weechat (the address is already filled in) → “Save”.",
+    "In Weechat: tick Twitch → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "kick",
+  "name": "Kick",
+  "server": "rtmps://fa723fc1b171.global-contribute.live-video.net:443/app",
+  "site": "https://kick.com/dashboard/settings/stream",
+  "needs": {
+   "fr": "Recopiez la clé après chaque réinitialisation sur Kick.",
+   "en": "Copy the key again after any reset on Kick."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez kick.com et connectez-vous.",
+    "Menu du compte → « Creator Dashboard » (tableau créateur).",
+    "« Channel » → « Stream URL and Key ».",
+    "Copiez l’adresse et la clé → collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Kick → « Lancer le live »."
+   ],
+   "en": [
+    "Open kick.com and sign in.",
+    "Account menu → “Creator Dashboard”.",
+    "“Channel” → “Stream URL and Key”.",
+    "Copy the address and key → paste them into Weechat → “Save”.",
+    "In Weechat: tick Kick → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "linkedin",
+  "name": "LinkedIn",
+  "server": "",
+  "site": "https://www.linkedin.com/events",
+  "needs": {
+   "fr": "Accès LinkedIn Live requis (critères d’éligibilité de LinkedIn). Les directs doivent être programmés.",
+   "en": "LinkedIn Live access required (LinkedIn eligibility criteria). Lives must be scheduled."
+  },
+  "steps": {
+   "fr": [
+    "Créez un événement « LinkedIn Live » (profil ou Page), avec une heure prévue.",
+    "Ouvrez l’événement → « Media Studio » (ou « Configurer »).",
+    "Choisissez la région → « Obtenir l’URL ».",
+    "Copiez « URL du flux » et « Clé de diffusion » → collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez LinkedIn → « Lancer le live ». Puis « Passer en direct » sur LinkedIn."
+   ],
+   "en": [
+    "Create a “LinkedIn Live” event (profile or Page) with a scheduled time.",
+    "Open the event → “Media Studio” (or “Set up”).",
+    "Pick the region → “Get URL”.",
+    "Copy “Stream URL” and “Stream key” → paste them into Weechat → “Save”.",
+    "In Weechat: tick LinkedIn → “Go live”. Then “Go live” on LinkedIn."
+   ]
+  }
+ },
+ {
+  "id": "x",
+  "name": "X (Twitter)",
+  "server": "",
+  "site": "https://x.com/i/live-studio",
+  "needs": {
+   "fr": "Un abonnement X Premium est nécessaire pour diffuser depuis un logiciel ; compte public.",
+   "en": "An X Premium subscription is needed to stream from software; public account."
+  },
+  "steps": {
+   "fr": [
+    "Sur un ordinateur, ouvrez x.com/i/live-studio (Creator Studio → Live Studio).",
+    "« New Livestream » → titre → créez une « Source » (choisissez la région la plus proche).",
+    "Copiez « RTMP URL » et « Stream Key » de la source.",
+    "Collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez X → « Lancer le live ». Puis « Go Live » dans Live Studio."
+   ],
+   "en": [
+    "On a computer, open x.com/i/live-studio (Creator Studio → Live Studio).",
+    "“New Livestream” → title → create a “Source” (pick the closest region).",
+    "Copy the source’s “RTMP URL” and “Stream Key”.",
+    "Paste them into Weechat → “Save”.",
+    "In Weechat: tick X → “Go live”. Then “Go Live” in Live Studio."
+   ]
+  }
+ },
+ {
+  "id": "telegram",
+  "name": "Telegram",
+  "server": "",
+  "site": "https://web.telegram.org",
+  "needs": {
+   "fr": "Il faut être propriétaire ou administrateur de la chaîne ou du groupe.",
+   "en": "You must own or administer the channel or group."
+  },
+  "steps": {
+   "fr": [
+    "Dans Telegram (ordinateur ou téléphone), ouvrez votre chaîne ou groupe dont vous êtes administrateur.",
+    "Bouton « Live Stream » (chaîne) ou « Chat vidéo » (groupe).",
+    "« Diffuser avec… » (Stream with / Start with) → « URL du serveur » et « Clé de diffusion » s’affichent.",
+    "Copiez les deux → collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Telegram → « Lancer le live ». Puis « Démarrer la diffusion » dans Telegram."
+   ],
+   "en": [
+    "In Telegram (computer or phone), open a channel or group where you are admin.",
+    "“Live Stream” button (channel) or “Video chat” (group).",
+    "“Stream with…” / “Start with…” → “Server URL” and “Stream key” appear.",
+    "Copy both → paste them into Weechat → “Save”.",
+    "In Weechat: tick Telegram → “Go live”. Then “Start streaming” in Telegram."
+   ]
+  }
+ },
+ {
+  "id": "rumble",
+  "name": "Rumble",
+  "server": "",
+  "site": "https://rumble.com/live",
+  "needs": {
+   "fr": "Compte vérifié par téléphone. Une clé fixe existe aussi (« Static Stream Key »).",
+   "en": "Phone-verified account. A permanent key also exists (“Static Stream Key”)."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez rumble.com/live et connectez-vous.",
+    "Icône caméra « + » → « Go Live ».",
+    "Remplissez le titre → « Submit » → « Get the streamer configuration ».",
+    "Copiez « Stream URL » et « Stream Key » → collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Rumble → « Lancer le live »."
+   ],
+   "en": [
+    "Open rumble.com/live and sign in.",
+    "Camera “+” icon → “Go Live”.",
+    "Fill in the title → “Submit” → “Get the streamer configuration”.",
+    "Copy “Stream URL” and “Stream Key” → paste them into Weechat → “Save”.",
+    "In Weechat: tick Rumble → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "trovo",
+  "name": "Trovo",
+  "server": "rtmp://livepush.trovo.live/live",
+  "site": "https://studio.trovo.live",
+  "needs": {
+   "fr": "Respectez les règles de Trovo pour votre catégorie.",
+   "en": "Follow Trovo’s rules for your category."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez Trovo et connectez-vous.",
+    "Menu du compte → « Creator Hub » (Trovo Studio).",
+    "« Stream » → « Stream Settings ».",
+    "Copiez la clé (et l’adresse si elle diffère) → collez-la dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Trovo → « Lancer le live »."
+   ],
+   "en": [
+    "Open Trovo and sign in.",
+    "Account menu → “Creator Hub” (Trovo Studio).",
+    "“Stream” → “Stream Settings”.",
+    "Copy the key (and the address if different) → paste into Weechat → “Save”.",
+    "In Weechat: tick Trovo → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "dlive",
+  "name": "DLive",
+  "server": "rtmp://stream.dlive.tv/live",
+  "site": "https://dlive.tv",
+  "needs": {
+   "fr": "Remplissez le titre et la catégorie sur DLive avant de démarrer.",
+   "en": "Fill in the title and category on DLive before starting."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez dlive.tv et connectez-vous.",
+    "Cliquez l’icône caméra près de votre photo (« Go live / Dashboard »).",
+    "« Stream settings » → « Stream Key ».",
+    "Copiez la clé → collez-la dans Weechat (adresse déjà remplie) → « Enregistrer ».",
+    "Dans Weechat : cochez DLive → « Lancer le live »."
+   ],
+   "en": [
+    "Open dlive.tv and sign in.",
+    "Click the camera icon next to your picture (“Go live / Dashboard”).",
+    "“Stream settings” → “Stream Key”.",
+    "Copy the key → paste into Weechat (address already filled in) → “Save”.",
+    "In Weechat: tick DLive → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "picarto",
+  "name": "Picarto",
+  "server": "",
+  "site": "https://picarto.tv",
+  "needs": {
+   "fr": "Picarto recommande un débit modéré : gardez la netteté 720p.",
+   "en": "Picarto recommends a moderate bitrate: keep 720p."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez picarto.tv et connectez-vous.",
+    "Bouton « Go Live » → « Livestream Setup ».",
+    "Choisissez le serveur le plus proche → copiez son « RTMP Server URL ».",
+    "Copiez la « Stream Key » → collez adresse et clé dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Picarto → « Lancer le live »."
+   ],
+   "en": [
+    "Open picarto.tv and sign in.",
+    "“Go Live” button → “Livestream Setup”.",
+    "Pick the closest server → copy its “RTMP Server URL”.",
+    "Copy the “Stream Key” → paste address and key into Weechat → “Save”.",
+    "In Weechat: tick Picarto → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "vimeo",
+  "name": "Vimeo",
+  "server": "",
+  "site": "https://vimeo.com/manage/events",
+  "needs": {
+   "fr": "Le direct demande une offre Vimeo payante.",
+   "en": "Live events need a paid Vimeo plan."
+  },
+  "steps": {
+   "fr": [
+    "Sur Vimeo, créez un événement en direct → « Utiliser un encodeur externe ».",
+    "Ouvrez le panneau « Stream » de l’événement.",
+    "Copiez « RTMPS URL » et « Stream key ».",
+    "Collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Vimeo → « Lancer le live ». Puis « Go Live » sur Vimeo."
+   ],
+   "en": [
+    "On Vimeo, create a live event → “Use an external encoder”.",
+    "Open the event’s “Stream” panel.",
+    "Copy “RTMPS URL” and “Stream key”.",
+    "Paste them into Weechat → “Save”.",
+    "In Weechat: tick Vimeo → “Go live”. Then “Go Live” on Vimeo."
+   ]
+  }
+ },
+ {
+  "id": "dailymotion",
+  "name": "Dailymotion",
+  "server": "",
+  "site": "https://www.dailymotion.com/partner",
+  "needs": {
+   "fr": "Le direct est une option payante à activer par Dailymotion sur votre compte.",
+   "en": "Live streaming is a paid feature Dailymotion must enable on your account."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez Dailymotion Studio → « Media » → « Live streams ».",
+    "« New live stream » → titre, catégorie, langue → « Next ».",
+    "Copiez « Stream URL » et « Stream Key ».",
+    "Collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez Dailymotion → « Lancer le live »."
+   ],
+   "en": [
+    "Open Dailymotion Studio → “Media” → “Live streams”.",
+    "“New live stream” → title, category, language → “Next”.",
+    "Copy “Stream URL” and “Stream Key”.",
+    "Paste them into Weechat → “Save”.",
+    "In Weechat: tick Dailymotion → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "okru",
+  "name": "OK.ru",
+  "server": "",
+  "site": "https://ok.ru",
+  "needs": {
+   "fr": "Interface principalement en russe.",
+   "en": "Interface mostly in Russian."
+  },
+  "steps": {
+   "fr": [
+    "Ouvrez ok.ru, allez sur votre page ou votre groupe.",
+    "Créer une publication → « Plus » → « Трансляция » (Diffusion).",
+    "Choisissez la diffusion depuis une application externe.",
+    "Copiez « URL сервера » (serveur) et « Ключ трансляции » (clé) → collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez OK.ru → « Lancer le live »."
+   ],
+   "en": [
+    "Open ok.ru and go to your page or group.",
+    "Create a post → “More” → “Трансляция” (Broadcast).",
+    "Choose streaming from an external application.",
+    "Copy “URL сервера” (server) and “Ключ трансляции” (key) → paste into Weechat → “Save”.",
+    "In Weechat: tick OK.ru → “Go live”."
+   ]
+  }
+ },
+ {
+  "id": "custom",
+  "name": "Autre plateforme",
+  "server": "",
+  "site": "",
+  "needs": {
+   "fr": "Toute plateforme qui donne une adresse RTMP et une clé fonctionne.",
+   "en": "Any platform that gives an RTMP address and a key works."
+  },
+  "steps": {
+   "fr": [
+    "Sur la plateforme, ouvrez les réglages de diffusion en direct.",
+    "Cherchez « RTMP », « Encodeur » ou « Logiciel de diffusion ».",
+    "Copiez l’adresse du serveur (rtmp:// ou rtmps://) et la clé de diffusion.",
+    "Collez-les dans Weechat → « Enregistrer ».",
+    "Dans Weechat : cochez la destination → « Lancer le live »."
+   ],
+   "en": [
+    "On the platform, open the live streaming settings.",
+    "Look for “RTMP”, “Encoder” or “Streaming software”.",
+    "Copy the server address (rtmp:// or rtmps://) and the stream key.",
+    "Paste them into Weechat → “Save”.",
+    "In Weechat: tick the destination → “Go live”."
+   ]
+  }
+ }
+]

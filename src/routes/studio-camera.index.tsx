@@ -1,8 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { StudioCameraHub } from '@/components/weechat/studio-camera';
-import { pageHead } from '@/lib/weechat/metadata';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+// Ancien nom de Weechat Streaming : les liens déjà partagés restent valables.
 export const Route = createFileRoute('/studio-camera/')({
-  head: () => pageHead('Studio Caméra Weechat : boucle, rediffusion et direct', 'Vidéo en boucle, rediffusion en direct et direct caméra depuis votre PC Windows, avec un seul pass Studio Caméra.'),
-  component: StudioCameraHub,
+  beforeLoad: () => { throw redirect({ to: '/weechat-streaming', statusCode: 301 }); },
 });
