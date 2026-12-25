@@ -6,13 +6,20 @@ import { WHATSAPP_CHANNEL_URL } from '../weechat/contact';
 interface Props { locale?: string; name?: string; unsubscribeUrl?: string }
 const SITE = 'https://www.weechat.online';
 const SUBJECT = {
-  fr: 'Offre de fin d’année : 10 minutes d’appel vidéo avec avatar offertes',
-  en: 'Year-end offer: 10 free minutes of avatar video calls',
+  fr: 'Maintenance terminée : relancez Weechat pour découvrir les nouveautés',
+  en: 'Maintenance complete: restart Weechat to see what is new',
 };
 
 export function YearEndOffer({ locale, name, unsubscribeUrl }: Props) {
   const l = emailLocale(locale), fr = l === 'fr';
-  return <EmailFrame locale={l} name={name} preview={fr ? 'Activez votre accès avant le 31 décembre et profitez de votre bonus.' : 'Activate your access by December 31 and enjoy your bonus.'} title={fr ? 'Terminez l’année avec Weechat' : 'End the year with Weechat'} banner={<Section style={{ backgroundColor: '#070B12', borderRadius: '10px', borderBottom: '4px solid #19B5FE', padding: '14px 18px' }}><Img src={`${SITE}/icon-192.png`} width="36" height="36" alt="" style={{ display: 'inline-block', verticalAlign: 'middle' }} /><span style={{ color: '#ffffff', fontSize: '22px', fontWeight: 700, marginLeft: '12px' }}>Weechat</span></Section>}>
+  return <EmailFrame locale={l} name={name} preview={fr ? 'Fermez puis rouvrez Weechat. L’offre de fin d’année continue jusqu’au 31 décembre.' : 'Close and reopen Weechat. The year-end offer runs until December 31.'} title={fr ? 'Terminez l’année avec Weechat' : 'End the year with Weechat'} banner={<Section style={{ backgroundColor: '#070B12', borderRadius: '10px', borderBottom: '4px solid #19B5FE', padding: '14px 18px' }}><Img src={`${SITE}/icon-192.png`} width="36" height="36" alt="" style={{ display: 'inline-block', verticalAlign: 'middle' }} /><span style={{ color: '#ffffff', fontSize: '22px', fontWeight: 700, marginLeft: '12px' }}>Weechat</span></Section>}>
+    <Text style={styles.text}><strong>{fr ? 'Notre maintenance est terminée.' : 'Our maintenance is complete.'}</strong><br />
+      {fr ? 'Si Weechat est déjà installé, fermez-le complètement puis rouvrez-le : la mise à jour s’installe toute seule.' : 'If Weechat is already installed, close it completely and reopen it: the update installs itself.'}</Text>
+    <Text style={styles.text}><strong>{fr ? 'Les nouveautés :' : 'What is new:'}</strong><br />
+      {fr ? '• Des tenues prêtes à choisir : pulls, maillots, tenues africaines, vestes et tenues chic.' : '• Ready-made outfits: sweaters, jerseys, African outfits, jackets and formal wear.'}<br />
+      {fr ? '• « Mes avatars » : vos photos importées restent à portée de main.' : '• “My avatars”: your imported photos stay one click away.'}<br />
+      {fr ? '• Weechat Streaming pour vos directs sur les réseaux.' : '• Weechat Streaming for your social lives.'}<br />
+      {fr ? '• Des écrans plus aérés et plus faciles à suivre.' : '• Roomier screens that are easier to follow.'}</Text>
     <Text style={styles.text}>{fr ? 'Merci pour votre inscription sur Weechat. Pour bien terminer l’année, nous offrons 10 minutes d’appel vidéo avec avatar réaliste à tous les membres qui activent leur accès payant.' : 'Thank you for signing up to Weechat. To end the year, we are offering 10 minutes of realistic-avatar video calls to members who activate their paid access.'}</Text>
     <Text style={styles.text}>{fr ? 'Utilisez votre avatar pour vos appels sur WhatsApp, Telegram et d’autres applications sur ordinateur, selon leur compatibilité avec la caméra virtuelle.' : 'Use your avatar for calls on WhatsApp, Telegram and other desktop apps, subject to their virtual-camera compatibility.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Votre accès comprend :' : 'Your access includes:'}</strong><br />
@@ -37,4 +44,4 @@ export function YearEndOffer({ locale, name, unsubscribeUrl }: Props) {
   </EmailFrame>;
 }
 
-export const template: TemplateEntry = { component: YearEndOffer, subject: props => SUBJECT[emailLocale(props['locale'])], displayName: 'Offre de fin d’année · marketing', previewData: { locale: 'fr', name: 'Awa' } };
+export const template: TemplateEntry = { component: YearEndOffer, subject: props => SUBJECT[emailLocale(props['locale'])], displayName: 'Mise à jour et offre de fin d’année · marketing', previewData: { locale: 'fr', name: 'Awa' } };

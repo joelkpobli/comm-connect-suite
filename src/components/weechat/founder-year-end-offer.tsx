@@ -41,7 +41,8 @@ export function FounderYearEndOffer() {
     onSettled: () => { void qc.invalidateQueries({ queryKey: ['founder-year-end'] }); },
   });
   return <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-    <h2 className="font-semibold">Offre de fin d’année Weechat</h2>
+    <h2 className="font-semibold">Mise à jour du logiciel et offre de fin d’année</h2>
+    <p className="text-sm font-semibold text-primary">Nouvel envoi, y compris à ceux qui ont reçu la première offre. Envoyez-le après la publication du site et la sortie de la nouvelle version Windows.</p>
     <p className="text-sm text-muted-foreground">Un seul e-mail par inscrit confirmé ayant accepté les offres, dans sa langue, hors désinscrits et comptes suspendus. Tous les inscrits sont parcourus, pas seulement les abandons. Aucun envoi automatique.</p>
     <p className="text-sm">Les {CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live sont ajoutées automatiquement à l’activation de la caméra, une seule fois par compte : n’ajoutez rien à la main.</p>
     <div className="flex flex-wrap gap-2">

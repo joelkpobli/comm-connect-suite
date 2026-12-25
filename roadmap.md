@@ -1,10 +1,11 @@
 ## Demandes du 25 décembre (soir)
-- [ ] Filtre du fournisseur vidéo en mode souple (vidéo, photo parlante, Swap Live)
-- [ ] Catalogue de tenues classé (pulls, maillots, africains, vestes, chic) + imports ajoutés à la liste
-- [ ] Onglet « Mes avatars »
-- [ ] Logiciel plus aéré (imports larges, couleurs par écran), captures ChapCam comme modèle
-- [ ] E-mail : maintenance terminée, relancer le logiciel (nouvel envoi)
-- [ ] Maintenance globale encore active : attend la réponse du propriétaire
+- [x] Filtre du fournisseur vidéo en mode souple (vidéo, photo parlante, Swap Live)
+- [x] Catalogue de tenues classé (pulls, maillots, africains, vestes, chic) + imports ajoutés à la liste
+- [x] Onglet « Mes avatars »
+- [x] Logiciel plus aéré (imports larges, couleurs par écran), captures ChapCam comme modèle
+- [x] E-mail : maintenance terminée, relancer le logiciel (nouvel envoi)
+- [x] Maintenance globale désactivée par le propriétaire
+- [ ] Publier, vérifier la compilation Windows, essayer une tenue dans un vrai appel (attend le propriétaire)
 - [ ] Resend à reconnecter dans le nouvel espace avant tout envoi
 
 ## Refonte du 25 décembre 2026

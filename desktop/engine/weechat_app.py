@@ -94,7 +94,7 @@ LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s rest
 TRANSFORM_POINTS_PER_SECOND = 3  # affichage : le serveur seul fixe le prix débité
 
 
-LIBRARY_WIDTH = 160   # une colonne de grandes vignettes : l'aperçu reste au centre
+LIBRARY_WIDTH = 144   # une colonne de grandes vignettes : l'aperçu reste au centre
 
 
 def screen_size(width, height):
@@ -670,9 +670,12 @@ class App:
         self.apply_btn.pack(side="bottom", fill="x", padx=10, pady=(2, 4))
         self.scene_summary = lbl(footer, "", fg=MUTED, size=9, wraplength=300, justify="left")
         self.scene_summary.pack(side="bottom", anchor="w", padx=10, pady=(4, 0))
-        drop_card(tab, "Ajouter une image de référence", "Votre photo · ajoutée à « Mes avatars »", self.pick).pack(fill="x", padx=10, pady=(0, 8))
+        self.reference_card = drop_card(tab, "Ajouter une image de référence", "Ajoutée à « Mes avatars »", self.pick)
+        self.reference_card.config(pady=10)
+        self.reference_card.pack(fill="x", padx=10, pady=(0, 8))
         tabs = tk.Frame(tab, bg=PANEL)
         tabs.pack(fill="x", padx=10)
+        self.tabs_row = tabs
         self.tab_buttons = {}
         for index, (key, text) in enumerate(STREAM_TABS):
             tabs.columnconfigure(index % 3, weight=1, uniform="tabs")
@@ -725,6 +728,11 @@ class App:
 
     def show_tab(self, key, load=True):
         self.stream_tab_name = key
+        # La grande zone d'import reste sur « Avatars » ; les autres onglets gardent toute la hauteur pour leurs vignettes.
+        if key == "avatars":
+            self.reference_card.pack(fill="x", padx=10, pady=(0, 8), before=self.tabs_row)
+        else:
+            self.reference_card.pack_forget()
         for name, button in self.tab_buttons.items():
             button.config(bg=ACCENT if name == key else BG, fg=BG if name == key else FG)
         if not load:
@@ -1433,12 +1441,12 @@ class App:
                 try:
                     path = weechat_library.image_path(entry)
                     with Image.open(path) as source:
-                        thumb = weechat_library.tile(source, 118, pad=kind == "outfits")
+                        thumb = weechat_library.tile(source, 108, pad=kind == "outfits")
                     def apply(image=thumb, b=button, name=entry.get("name", "") if kind == "outfits" else ""):
                         if self.library_generation == generation and b.winfo_exists():
                             photo = ImageTk.PhotoImage(image, master=self.root)
                             self.library_photos.append(photo)
-                            b.config(image=photo, text=name, compound="top" if name else "none", font=(FONT, 9), width=124, height=140 if name else 122, padx=0, pady=0)
+                            b.config(image=photo, text=name, compound="top" if name else "none", font=(FONT, 9), width=114, height=130 if name else 112, padx=0, pady=0)
                     self.root.after(0, apply)
                 except Exception:
                     def fail(b=button):

@@ -6,22 +6,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useDemo } from './provider';
 import platforms from '@/lib/weechat/stream-platforms.json';
 import avatars from '@/lib/weechat/library-avatars.json';
+import outfits from '@/lib/weechat/library-outfits.json';
 import { studioPlans } from '@/lib/weechat/studio-hours';
 import { CAMERA_STREAM_DAYS } from '@/lib/weechat/stream-pass';
 import { SWAP_POINTS_PER_SECOND } from '@/lib/weechat/usage-meter';
 
 const SETUP = 'https://github.com/joelkpobli/comm-connect-suite/releases/latest/download/Weechat-Setup.exe';
 type Tab = 'avatars' | 'backgrounds' | 'outfits' | 'effects';
-const SOON: Record<'outfits' | 'effects', { fr: string[]; en: string[] }> = {
-  outfits: { fr: ['Costume', 'Robe de soirée', 'Boubou', 'Maillot'], en: ['Suit', 'Evening dress', 'Boubou', 'Jersey'] },
-  effects: { fr: ['Glace', 'Neige', 'Tempête de sable', 'Pluie'], en: ['Ice', 'Snow', 'Sandstorm', 'Rain'] },
-};
+const EFFECTS = { fr: ['Glace', 'Neige', 'Tempête de sable', 'Pluie'], en: ['Ice', 'Snow', 'Sandstorm', 'Rain'] };
+const SHOWN_OUTFITS = ['o-boubou-blanc', 'o-maillot-orange', 'o-veste-cuir', 'o-robe-pagne'];
 
 /** Picture of the Windows app's Weechat Streaming screen: same places, same names. */
 function StudioPreview({ fr }: { fr: boolean }) {
   const [tab, setTab] = useState<Tab>('avatars');
   const tabs: [Tab, string][] = [['avatars', 'Avatars'], ['backgrounds', fr ? 'Décors' : 'Backgrounds'], ['outfits', fr ? 'Tenues' : 'Outfits'], ['effects', fr ? 'Effets' : 'Effects']];
-  const soon = tab === 'effects' || tab === 'outfits';
   return <figure className="overflow-hidden rounded-xl border border-border bg-card">
     <div className="grid gap-3 p-3 md:grid-cols-[15rem_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-3">
@@ -29,10 +27,13 @@ function StudioPreview({ fr }: { fr: boolean }) {
         <div className="grid grid-cols-4 gap-1" role="group" aria-label={fr ? 'Scène' : 'Scene'}>{tabs.map(([k, label]) => <Button key={k} size="sm" variant={k === tab ? 'default' : 'ghost'} className="h-8 px-1 text-xs" aria-pressed={k === tab} onClick={() => setTab(k)}>{label}</Button>)}</div>
         {tab === 'avatars' && <div className="grid grid-cols-4 gap-2 md:grid-cols-2">{avatars.slice(0, 4).map(a => <img key={a.id} src={a.url} alt="" loading="lazy" width={160} height={160} className="aspect-square w-full rounded-md object-cover" />)}</div>}
         {tab === 'backgrounds' && <p className="rounded-md border border-border p-3 text-sm text-muted-foreground">{fr ? 'Gardez le décor de l’avatar, votre vraie pièce, ou un arrière-plan de la bibliothèque.' : 'Keep the avatar’s background, your real room, or a library background.'}</p>}
-        {soon && <>
-          {tab === 'outfits' && <p className="text-sm text-muted-foreground">{fr ? 'Vous pouvez déjà importer la photo d’un vêtement. Le catalogue arrive.' : 'You can already import a picture of a garment. The catalogue is coming.'}</p>}
+        {tab === 'outfits' && <>
+          <p className="text-sm text-muted-foreground">{fr ? 'Pulls, maillots, tenues africaines, vestes et chic. Vous pouvez aussi importer les vôtres.' : 'Sweaters, jerseys, African outfits, jackets and formal wear. You can also import your own.'}</p>
+          <div className="grid grid-cols-4 gap-2 md:grid-cols-2">{outfits.filter(o => SHOWN_OUTFITS.includes(o.id)).map(o => <img key={o.id} src={o.url} alt={fr ? o.name : ''} loading="lazy" width={160} height={160} className="aspect-square w-full rounded-md object-cover" />)}</div>
+        </>}
+        {tab === 'effects' && <>
           <p className="text-sm font-semibold text-primary">{fr ? 'Bientôt disponible' : 'Coming soon'}</p>
-          <ul className="grid grid-cols-2 gap-2">{SOON[tab as 'outfits' | 'effects'][fr ? 'fr' : 'en'].map(n => <li key={n} className="rounded-md border border-dashed border-border px-2 py-4 text-center text-xs text-muted-foreground">{n}</li>)}</ul>
+          <ul className="grid grid-cols-2 gap-2">{EFFECTS[fr ? 'fr' : 'en'].map(n => <li key={n} className="rounded-md border border-dashed border-border px-2 py-4 text-center text-xs text-muted-foreground">{n}</li>)}</ul>
         </>}
       </div>
       <div className="flex min-w-0 flex-col gap-3">

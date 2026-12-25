@@ -1,6 +1,7 @@
 import { CAMERA_SWAP_GIFT_POINTS } from './gifts';
 
-export const YEAR_END_CAMPAIGN = 'year-end-2026';
+// Second send (maintenance + new version): a new campaign, so members who got the first offer receive this one once.
+export const YEAR_END_CAMPAIGN = 'year-end-update-2026';
 // Existing marketing ledger steps are shared across campaigns; this campaign has one send only.
 export const YEAR_END_STEP = '1h';
 export const YEAR_END_END = Date.parse('2027-01-01T00:00:00Z');
