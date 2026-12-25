@@ -1,6 +1,8 @@
 """Dedicated Windows scenarios exercised on Tk under Xvfb, no accounts or paid calls.
 Run: xvfb-run python desktop/engine/tests/test_workspace.py
 """
+import os as _os, tempfile as _tempfile
+_os.environ["APPDATA"] = _tempfile.mkdtemp()  # imports stay out of the real user folder
 import os
 from pathlib import Path
 import sys
@@ -188,7 +190,8 @@ class WorkspaceTests(unittest.TestCase):
                     self.assertIsNone(sent[-1]['outfit'])
                     with patch.object(A.filedialog, 'askopenfilename', return_value=path):
                         app.outfit_btn.invoke()
-                    self.assertEqual(app.outfit, path)
+                    self.assertEqual(open(app.outfit, 'rb').read(), open(path, 'rb').read())  # kept in the person's clothes list
+                    self.assertIn(app.outfit, [e['path'] for e in A.weechat_library.imports('outfits')])
                     app.open_live('sid', 'img', 'visual', app.scene.get(), 'TENUE')
                     app.outfit_drop.invoke()
                     self.assertIsNone(app.outfit)
@@ -300,7 +303,7 @@ class WorkspaceTests(unittest.TestCase):
                 with patch.object(A.webbrowser, 'open') as opened, patch.object(A.messagebox, 'showinfo'):
                     app.license_btn.invoke()
                 opened.assert_not_called()
-                # Weechat Streaming: Tenues and Effets are announced, never clickable; the outfit import itself works.
+                # Weechat Streaming: Effets is announced, never clickable; Tenues offers the catalogue by category and imports.
                 app.select_page('stream'); root.update()
                 def texts(widget):
                     found = []
@@ -313,7 +316,11 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertIn(('Glace\nBientôt', 'disabled'), texts(app.grid_area))
                 app.show_tab('outfits'); root.update()
                 self.assertIn(('Importer une tenue…', 'normal'), texts(app.grid_area))
-                self.assertIn(('Costume\nBientôt', 'disabled'), texts(app.grid_area))
+                self.assertIn(('Maillots', 'normal'), texts(app.grid_area))
+                self.assertEqual({e['cat'] for e in app.outfit_entries('all') if not e.get('mine')}, {'pulls', 'maillots', 'africains', 'vestes', 'chic'})
+                app.filter_outfits('vestes'); root.update()
+                self.assertEqual({e['cat'] for e in app.outfit_entries('vestes')}, {'vestes'})
+                app.show_tab('mine'); root.update()
                 app.show_tab('avatars'); root.update()
                 # Every platform has its own steps; saving one keeps the key on this PC and hidden on screen.
                 self.assertGreaterEqual(len(A.weechat_stream.GUIDES), 17)

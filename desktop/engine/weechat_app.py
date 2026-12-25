@@ -87,12 +87,14 @@ ORIENTATIONS = ["Paysage · 16:9", "Portrait · 9:16"]
 # Décor de la vidéo transformée ; la valeur est celle attendue par le serveur.
 SCENERY = {"Celui de la photo": "photo", "Celui de la vidéo": "video"}
 CALL_USES = ["Appel ordinateur · WhatsApp / Messenger", "Appel téléphone · WhatsApp / Messenger", "Live vertical · TikTok / Facebook", "Live paysage · YouTube / Facebook"]
-STREAM_TABS = [("avatars", "Avatars"), ("backgrounds", "Décors"), ("outfits", "Tenues"), ("effects", "Effets")]
+STREAM_TABS = [("avatars", "Avatars"), ("mine", "Mes avatars"), ("outfits", "Tenues"), ("backgrounds", "Décors"), ("effects", "Effets")]
+# One colour per screen, so a viewer of a demonstration sees at once where they are.
+PAGE_COLORS = {"visual": "#0b72ad", "voice": "#6d4fd8", "transform": "#a9520a", "stream": "#bd2f49", "studio": "#1f7a55"}
 LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s restantes
 TRANSFORM_POINTS_PER_SECOND = 3  # affichage : le serveur seul fixe le prix débité
 
 
-LIBRARY_WIDTH = 128   # une colonne de vignettes : l'aperçu garde presque toute la place
+LIBRARY_WIDTH = 160   # une colonne de grandes vignettes : l'aperçu reste au centre
 
 
 def screen_size(width, height):
@@ -106,6 +108,13 @@ def btn(parent, text, cmd, **kw):
     return tk.Button(parent, text=text, command=cmd, bg=background, fg=BG if background == ACCENT else FG, relief="flat",
                      activebackground=ACCENT, activeforeground=BG, cursor="hand2",
                      font=(FONT, 10, "bold"), padx=kw.pop("padx", 14), pady=kw.pop("pady", 7), bd=0, **kw)
+
+
+def drop_card(parent, title, hint, cmd):
+    """Grande zone d'import : on voit tout de suite où déposer sa photo ou sa vidéo."""
+    card = btn(parent, f"⬆  {title}\n{hint}", cmd, bg="#16263d", pady=18, padx=10, wraplength=270, justify="center")
+    card.config(highlightthickness=2, highlightbackground=ACCENT)
+    return card
 
 
 def lbl(parent, text="", fg=FG, size=10, bold=False, bg=PANEL, **kw):
@@ -288,9 +297,12 @@ class App:
         for key, text in (("visual", "Swap Live\nVisuel"), ("voice", "Swap Live\nVoix & Traduction"),
                           ("transform", "Transformation\nvidéo"), ("stream", "Weechat\nStreaming · Nouveau"),
                           ("studio", "Diffusion en\nboucle (appels)")):
-            b = btn(nav, text, lambda k=key: self.select_page(k), bg=PANEL, justify="left", anchor="w")
-            b.config(pady=4, padx=6, wraplength=125)
-            b.pack(fill="x", pady=2)
+            row = tk.Frame(nav, bg=BG)
+            row.pack(fill="x", pady=3)
+            tk.Frame(row, bg=PAGE_COLORS[key], width=5).pack(side="left", fill="y")
+            b = btn(row, text, lambda k=key: self.select_page(k), bg=PANEL, justify="left", anchor="w")
+            b.config(pady=6, padx=6, wraplength=118)
+            b.pack(side="left", fill="x", expand=True)
             self.nav_buttons[key] = b
         btn(nav, "Aide", lambda: webbrowser.open(weechat_account.SITE + "/telecharger"), bg=PANEL).pack(side="bottom", fill="x", pady=8)
 
@@ -415,7 +427,7 @@ class App:
         self.mode_hint.pack(anchor="w", padx=10, pady=(10, 0))
         self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez la caméra indiquée sous l’aperçu dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
         self.live_intro.pack(anchor="w", padx=10, pady=(12, 8))
-        btn(live, "1. Choisir la photo de l'avatar", self.pick).pack(fill="x", padx=10, pady=4)
+        drop_card(live, "1. Choisir la photo de l'avatar", "JPG, PNG ou WebP · ajoutée à « Mes avatars »", self.pick).pack(fill="x", padx=10, pady=6)
         self.face_lbl = lbl(live, "Aucune photo choisie", fg=MUTED, wraplength=285, justify="left")
         self.face_lbl.pack(anchor="w", padx=10)
         row = tk.Frame(live, bg=PANEL)
@@ -453,7 +465,8 @@ class App:
         lbl(self.advanced, "Tenue de l'avatar :").pack(anchor="w", padx=10)
         row = tk.Frame(self.advanced, bg=PANEL)
         row.pack(fill="x", padx=10, pady=(2, 2))
-        self.outfit = None
+        self.outfit = self.outfit_id = None
+        self.outfit_category = "all"
         self.outfit_btn = btn(row, "Importer une tenue…", self.pick_outfit, bg="#33406a")
         self.outfit_btn.config(padx=8, pady=3)
         self.outfit_btn.pack(side="left")
@@ -548,7 +561,7 @@ class App:
         studio_settings = self.scroll_settings(diff)
         lbl(studio_settings, "Diffuse une vidéo (MP4) en boucle dans Weechat Camera, avec son. L'aperçu vous montre l'image et le son ici, sans rien diffuser.",
             fg=MUTED, wraplength=295, justify="left").pack(anchor="w", padx=10, pady=(12, 8))
-        btn(studio_settings, "Choisir une vidéo", self.pick_video).pack(fill="x", padx=10, pady=4)
+        drop_card(studio_settings, "Choisir une vidéo", "MP4 à diffuser en boucle", self.pick_video).pack(fill="x", padx=10, pady=6)
         self.video_lbl = lbl(studio_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=295, justify="left")
         self.video_lbl.pack(anchor="w", padx=10)
         self.video_tip = lbl(studio_settings, "Appel sur ordinateur : vidéo horizontale 16:9, 1280×720 ou plus, MP4.",
@@ -573,10 +586,11 @@ class App:
         lbl(transform_settings, f"Vidéo MP4 de 15 secondes maximum · {TRANSFORM_POINTS_PER_SECOND} points par seconde · remboursé automatiquement en cas d'échec. "
                 "Le résultat est enregistré sur le Bureau, prêt à diffuser.",
             fg=WARN, wraplength=295, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
-        btn(transform_settings, "Choisir la photo du personnage", self.pick_transform_photo).pack(fill="x", padx=10, pady=3)
+        self.transform_photo_card = drop_card(transform_settings, "Choisir la photo du personnage", "Portrait net · JPG, PNG ou WebP", self.pick_transform_photo)
+        self.transform_photo_card.pack(fill="x", padx=10, pady=6)
         self.transform_photo_lbl = lbl(transform_settings, "Aucune photo choisie", fg=MUTED, wraplength=285)
         self.transform_photo_lbl.pack(anchor="w", padx=10)
-        btn(transform_settings, "Choisir la vidéo (15 s max)", self.pick_transform_video).pack(fill="x", padx=10, pady=3)
+        drop_card(transform_settings, "Choisir la vidéo (15 s max)", "Vidéo de référence MP4", self.pick_transform_video).pack(fill="x", padx=10, pady=6)
         self.transform_video_lbl = lbl(transform_settings, "Aucune vidéo choisie", fg=MUTED, wraplength=285)
         self.transform_video_lbl.pack(anchor="w", padx=10)
         lbl(transform_settings, "Décor du résultat").pack(anchor="w", padx=10, pady=(8, 0))
@@ -656,15 +670,15 @@ class App:
         self.apply_btn.pack(side="bottom", fill="x", padx=10, pady=(2, 4))
         self.scene_summary = lbl(footer, "", fg=MUTED, size=9, wraplength=300, justify="left")
         self.scene_summary.pack(side="bottom", anchor="w", padx=10, pady=(4, 0))
-        btn(tab, "⬆  Ajouter une image de référence", self.pick, bg="#33406a").pack(fill="x", padx=10, pady=(0, 6))
+        drop_card(tab, "Ajouter une image de référence", "Votre photo · ajoutée à « Mes avatars »", self.pick).pack(fill="x", padx=10, pady=(0, 8))
         tabs = tk.Frame(tab, bg=PANEL)
         tabs.pack(fill="x", padx=10)
         self.tab_buttons = {}
-        for column, (key, text) in enumerate(STREAM_TABS):
-            tabs.columnconfigure(column, weight=1, uniform="tabs")
-            b = btn(tabs, text, lambda k=key: self.show_tab(k), bg=BG, padx=2, pady=4)
+        for index, (key, text) in enumerate(STREAM_TABS):
+            tabs.columnconfigure(index % 3, weight=1, uniform="tabs")
+            b = btn(tabs, text, lambda k=key: self.show_tab(k), bg=BG, padx=2, pady=6)
             b.config(font=(FONT, 9, "bold"))
-            b.grid(row=0, column=column, sticky="ew", padx=1)
+            b.grid(row=index // 3, column=index % 3, sticky="ew", padx=2, pady=2)
             self.tab_buttons[key] = b
         self.grid_area = self.scroll_settings(tab)
         self.scene_photos, self.scene_generation, self.stream_tab_name = [], 0, "avatars"
@@ -730,14 +744,27 @@ class App:
                 b.config(font=(FONT, 9, "bold"))
                 b.pack(side="left", padx=2)
             self.picture_grid(area, self.catalogue["backgrounds"], "backgrounds")
+        elif key == "mine":
+            drop_card(area, "Ajouter un avatar", "Gardé sur ce PC, prêt à réutiliser", self.pick).pack(fill="x", padx=10, pady=8)
+            mine = weechat_library.imports("avatars")
+            if mine:
+                self.picture_grid(area, mine, "avatars")
+            else:
+                lbl(area, "Vos photos importées apparaîtront ici.", fg=MUTED, wraplength=285, justify="left").pack(anchor="w", padx=10)
         elif key == "outfits":
-            lbl(area, "Importez la photo d’un vêtement : l’avatar le porte pendant le direct (avec le décor de l’avatar ou le vôtre).",
-                fg=MUTED, size=9, wraplength=285, justify="left").pack(anchor="w", padx=10, pady=(8, 4))
             row = tk.Frame(area, bg=PANEL)
-            row.pack(fill="x", padx=10)
-            btn(row, "Importer une tenue…", lambda: (self.pick_outfit(), self.update_summary()), pady=4).pack(side="left")
-            btn(row, "Retirer", lambda: (self.drop_outfit(), self.update_summary()), bg="#33406a", pady=4).pack(side="left", padx=6)
-            self.soon(area, "Catalogue de tenues", ("Costume", "Robe de soirée", "Boubou", "Blazer", "Maillot", "Tenue royale"))
+            row.pack(fill="x", padx=10, pady=(8, 4))
+            btn(row, "Importer une tenue…", self.pick_outfit, pady=6).pack(side="left")
+            btn(row, "Tenue d’origine", self.drop_outfit, bg="#33406a", pady=6).pack(side="left", padx=6)
+            chips = tk.Frame(area, bg=PANEL)
+            chips.pack(fill="x", padx=8, pady=4)
+            for index, (value, text) in enumerate(weechat_library.OUTFIT_NAMES.items()):
+                chips.columnconfigure(index % 3, weight=1, uniform="chips")
+                chip = btn(chips, text, lambda v=value: self.filter_outfits(v), padx=2, pady=4,
+                           bg=ACCENT if value == self.outfit_category else "#33406a")
+                chip.config(font=(FONT, 9, "bold"))
+                chip.grid(row=index // 3, column=index % 3, sticky="ew", padx=2, pady=2)
+            self.picture_grid(area, self.outfit_entries(self.outfit_category), "outfits")
         else:
             self.soon(area, "Effets en direct", ("Glace", "Neige", "Tempête de sable", "Pluie", "Cinéma", "Animation 3D"))
 
@@ -753,14 +780,18 @@ class App:
             tile.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
 
     def picture_grid(self, parent, entries, kind):
-        """Vignettes sur trois colonnes, chargées hors de la fenêtre."""
+        """Grandes vignettes sur deux colonnes, chargées hors de la fenêtre."""
         generation = self.scene_generation
         grid = tk.Frame(parent, bg=PANEL)
         grid.pack(fill="x", padx=6, pady=4)
         buttons = []
         for i, entry in enumerate(entries):
-            b = btn(grid, "…", lambda e=entry, k=kind: self.choose_library(e, k), bg=BG, width=9, height=4, padx=2, pady=2)
-            b.grid(row=i // 3, column=i % 3, padx=2, pady=2)
+            grid.columnconfigure(i % 2, weight=1, uniform="pictures")
+            b = btn(grid, "…", lambda e=entry, k=kind: self.choose_library(e, k), bg=BG, width=14, height=7, padx=2, pady=2)
+            b.config(font=(FONT, 9), highlightthickness=3, highlightbackground=ACCENT if self.chosen(entry, kind) else BG)
+            b.grid(row=i // 2, column=i % 2, padx=4, pady=5)
+            if entry.get("mine"):
+                self.remove_cross(b, entry, kind)
             buttons.append((entry, b))
 
         def job():
@@ -769,13 +800,13 @@ class App:
                     return
                 try:
                     with Image.open(weechat_library.image_path(entry)) as source:
-                        thumb = weechat_library.tile(source)
+                        thumb = weechat_library.tile(source, 128, pad=kind == "outfits")
 
-                    def apply(image=thumb, b=button):
+                    def apply(image=thumb, b=button, name=entry.get("name", "")):
                         if self.scene_generation == generation and b.winfo_exists():
                             photo = ImageTk.PhotoImage(image, master=self.root)
                             self.scene_photos.append(photo)
-                            b.config(image=photo, text="", width=88, height=88, padx=0, pady=0)
+                            b.config(image=photo, text=name, compound="top" if name else "none", width=132, height=150 if name else 132, padx=0, pady=0)
                     self.root.after(0, apply)
                 except Exception:
                     def fail(b=button):
@@ -783,6 +814,63 @@ class App:
                             b.config(text="Indisp.")
                     self.root.after(0, fail)
         threading.Thread(target=job, daemon=True).start()
+
+    # ----- avatars et tenues du catalogue et de l'utilisateur -----
+    def outfit_entries(self, category):
+        mine = weechat_library.imports("outfits") if category == "all" else []
+        return mine + weechat_library.filtered(self.catalogue.get("outfits", []), category, "outfits")
+
+    def filter_outfits(self, category):
+        self.outfit_category = category
+        self.show_tab("outfits")
+
+    def chosen(self, entry, kind):
+        if kind == "outfits":
+            return entry.get("id") == self.outfit_id
+        return kind == "avatars" and entry.get("id") == self.selected
+
+    def remove_cross(self, button, entry, kind):
+        cross = tk.Button(button, text="✕", command=lambda: self.remove_import(entry, kind), bg="#7a1f2b", fg="#ffffff",
+                          relief="flat", bd=0, cursor="hand2", font=(FONT, 9, "bold"), padx=5, pady=0)
+        cross.place(relx=1.0, rely=0.0, anchor="ne")
+
+    def remove_import(self, entry, kind):
+        if self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez la session avant de retirer une image.")
+            return
+        if not messagebox.askyesno("Weechat", "Retirer cette image de votre liste ?"):
+            return
+        if entry["path"] == self.outfit:
+            self.drop_outfit()
+        if entry["path"] == self.face:
+            self.face = self.avatar = self.avatar_mask = None
+            self.face_lbl.config(text="Aucune photo choisie", fg=MUTED)
+            self.refresh()
+        try:
+            os.remove(entry["path"])
+        except OSError:
+            pass
+        self.reload_pictures()
+
+    def reload_pictures(self):
+        if self.page == "stream":
+            self.show_tab(self.stream_tab_name)
+            self.update_summary()
+        elif self.page in ("visual", "voice"):
+            self.load_library()
+
+    def select_outfit(self, path, name, ident):
+        if self.busy():
+            messagebox.showinfo("Weechat", "La tenue est fixée pour tout l'appel. Arrêtez l'appel pour la changer.")
+            return
+        if self.scene.get() == "library":
+            messagebox.showinfo("Weechat", "Revenez au décor de l’avatar ou à votre décor réel avant de choisir une tenue. Décor importé et tenue ne peuvent pas être utilisés ensemble.")
+            return
+        self.outfit, self.outfit_id = path, ident
+        self.outfit_lbl.config(text="✓ Tenue prête : " + name, fg=SUCCESS)
+        self.outfit_drop.pack(side="left", padx=(6, 0))
+        self.status.config(text="Tenue choisie : " + name + ". Elle apparaît sur l’avatar après le démarrage.")
+        self.reload_pictures()
 
     def choose_scene(self, value):
         if self.busy():
@@ -800,7 +888,7 @@ class App:
             return
         décor = self.background_name if self.scene.get() == "library" else dict(SCENES)[self.scene.get()]
         self.scene_summary.config(text="Scène préparée : " + ("avatar choisi ✓" if self.face else "aucun avatar") +
-                                       f" · {décor}" + (" · tenue importée" if self.outfit else ""))
+                                       f" · {décor}" + (" · tenue choisie" if self.outfit else ""))
 
     # ----- source -----
     def set_source(self, kind):
@@ -1194,6 +1282,8 @@ class App:
             frame.pack_forget()
         frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.stream_tab if page == "stream" else self.transform_tab
         frame.pack(fill="both", expand=True)
+        # Weechat Streaming a sa propre colonne plus large : deux grandes vignettes côte à côte.
+        self.settings_panel.config(width=370 if page == "stream" and self.root.winfo_width() >= 1180 else 330)
         titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
                   "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
                   "studio": ("Diffusion en boucle", "Pour vos appels WhatsApp, Telegram… · sans points"),
@@ -1213,7 +1303,7 @@ class App:
         else:
             self.stop_mirror()
         for key, button in self.nav_buttons.items():
-            button.config(bg=ACCENT if key == page else PANEL, fg=BG if key == page else FG)
+            button.config(bg=PAGE_COLORS[key] if key == page else PANEL, fg="#ffffff" if key == page else FG)
         self.btn.config(text="Démarrer avec la voix" if page == "voice" else "Démarrer le Swap Live")
         self.update_video_preview()
         self.update_license()
@@ -1253,8 +1343,15 @@ class App:
         """Colonne étroite à droite de l'aperçu : catégories en haut, vignettes défilant verticalement."""
         self.gallery_bar = tk.Frame(parent, bg=PANEL)
         self.gallery_bar.pack(fill="x")
-        for kind, text in (("avatars", "Avatars"), ("backgrounds", "Arrière-plans")):
-            btn(self.gallery_bar, text, lambda k=kind: self.switch_library(k), padx=4, pady=3).pack(fill="x", pady=(0, 3))
+        kinds = tk.Frame(self.gallery_bar, bg=PANEL)
+        kinds.pack(fill="x")
+        self.kind_buttons = {}
+        for index, (kind, text) in enumerate((("avatars", "Avatars"), ("mine", "Les miens"), ("outfits", "Tenues"), ("backgrounds", "Décors"))):
+            kinds.columnconfigure(index % 2, weight=1, uniform="kinds")
+            b = btn(kinds, text, lambda k=kind: self.switch_library(k), padx=2, pady=4)
+            b.config(font=(FONT, 9, "bold"))
+            b.grid(row=index // 2, column=index % 2, sticky="ew", padx=1, pady=1)
+            self.kind_buttons[kind] = b
         self.library_cat = ttk.Combobox(self.gallery_bar, state="readonly", width=12)
         self.library_cat.pack(fill="x", pady=(0, 3))
         self.library_cat.bind("<<ComboboxSelected>>", lambda e: self.load_library())
@@ -1283,10 +1380,13 @@ class App:
 
     def switch_library(self, kind, load=True):
         self.library_kind = kind
-        names = weechat_library.AV_NAMES if kind == "avatars" else {"all": "Tous", **weechat_library.BG_NAMES}
+        names = {"avatars": weechat_library.AV_NAMES, "mine": {"all": "Mes avatars"}, "outfits": weechat_library.OUTFIT_NAMES,
+                 "backgrounds": {"all": "Tous", **weechat_library.BG_NAMES}}[kind]
+        for name, button in self.kind_buttons.items():
+            button.config(bg=ACCENT if name == kind else "#33406a", fg=BG if name == kind else FG)
         self.library_categories = names
         self.library_cat.config(values=list(names.values()))
-        self.library_cat.set("Tous")
+        self.library_cat.set(next(iter(names.values())))
         if load:
             self.load_library()
 
@@ -1298,20 +1398,31 @@ class App:
         self.library_photos = []
         self.library_buttons = {}
         category = next((key for key, text in self.library_categories.items() if text == self.library_cat.get()), "all")
-        entries = weechat_library.filtered(self.catalogue[kind], category, kind)
+        if kind == "mine":
+            entries, kind = weechat_library.imports("avatars"), "avatars"
+        elif kind == "outfits":
+            entries = self.outfit_entries(category)
+        else:
+            entries = weechat_library.filtered(self.catalogue[kind], category, kind)
         self.gallery_canvas.yview_moveto(0)
+        if kind == "outfits":
+            keep = btn(self.gallery_inner, "Tenue\nd’origine", self.drop_outfit, bg=PANEL, width=13, height=3)
+            keep.pack(padx=4, pady=4)
+            self.bind_library_scroll(keep)
         if kind == "backgrounds":
             keep = btn(self.gallery_inner, "Décor de\nl’avatar", self.clear_background, bg=PANEL, width=11, height=4)
             keep.pack(padx=4, pady=4)
             self.bind_library_scroll(keep)
         buttons = []
         for entry in entries:
-            b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=10, height=4, padx=4, pady=4)
-            b.pack(padx=4, pady=4)
+            b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=13, height=6, padx=4, pady=4)
+            b.pack(padx=4, pady=5)
             self.bind_library_scroll(b)
-            b.configure(highlightthickness=3, highlightcolor="#19B5FE", highlightbackground=GOLD if kind == "avatars" and entry.get("id") == self.selected else BG, bg=BG, activebackground=BG, bd=0)
+            b.configure(highlightthickness=3, highlightcolor="#19B5FE", highlightbackground=GOLD if self.chosen(entry, kind) else BG, bg=BG, activebackground=BG, bd=0)
             if kind == "avatars":
                 self.library_buttons[entry.get("id")] = b
+            if entry.get("mine"):
+                self.remove_cross(b, entry, kind)
             b.bind("<FocusIn>", lambda event, button=b: self.reveal_library_button(button))
             b.bind("<Return>", lambda event, button=b: button.invoke())
             buttons.append((entry, b))
@@ -1322,12 +1433,12 @@ class App:
                 try:
                     path = weechat_library.image_path(entry)
                     with Image.open(path) as source:
-                        thumb = weechat_library.tile(source)
-                    def apply(image=thumb, b=button):
+                        thumb = weechat_library.tile(source, 118, pad=kind == "outfits")
+                    def apply(image=thumb, b=button, name=entry.get("name", "") if kind == "outfits" else ""):
                         if self.library_generation == generation and b.winfo_exists():
                             photo = ImageTk.PhotoImage(image, master=self.root)
                             self.library_photos.append(photo)
-                            b.config(image=photo, text="", width=88, height=88, padx=0, pady=0)
+                            b.config(image=photo, text=name, compound="top" if name else "none", font=(FONT, 9), width=124, height=140 if name else 122, padx=0, pady=0)
                     self.root.after(0, apply)
                 except Exception:
                     def fail(b=button):
@@ -1363,6 +1474,8 @@ class App:
                     if kind == "avatars":
                         self.set_avatar(path, image, mask)
                         self.mark_selected(entry.get("id"))
+                    elif kind == "outfits":
+                        self.select_outfit(path, entry.get("name", "Tenue"), entry.get("id"))
                     else:
                         self.set_background(image, entry.get("title") or entry.get("id") or "Décor choisi")
                     self.library_credit.config(text=entry.get("credit", ""))
@@ -1427,8 +1540,11 @@ class App:
         self.live_resolution = "1080p" if self.quality.current() == 1 else "720p"
 
     def import_library(self):
-        if self.library_kind == "avatars":
+        if self.library_kind in ("avatars", "mine"):
             self.pick()
+            return
+        if self.library_kind == "outfits":
+            self.pick_outfit()
             return
         if self.busy():
             messagebox.showinfo("Weechat", "Arrêtez la session avant de changer le fond.")
@@ -1558,17 +1674,18 @@ class App:
         if weechat_cloud.read_image(path) is None:
             messagebox.showwarning("Weechat", "Image illisible : choisissez JPG, PNG ou WebP.")
             return
-        self.outfit = path
-        self.outfit_lbl.config(text="✓ Tenue prête : " + os.path.basename(path), fg=SUCCESS)
-        self.outfit_drop.pack(side="left", padx=(6, 0))
+        saved = weechat_library.save_import("outfits", path)
+        self.outfit_category = "all"
+        self.select_outfit(saved, os.path.basename(path), "mine-" + os.path.splitext(os.path.basename(saved))[0])
 
     def drop_outfit(self):
         if self.busy():
             messagebox.showinfo("Weechat", "La tenue est fixée pour tout l'appel. Arrêtez l'appel pour la changer.")
             return
-        self.outfit = None
+        self.outfit = self.outfit_id = None
         self.outfit_lbl.config(text="Tenue de la photo d'avatar.", fg=MUTED)
         self.outfit_drop.pack_forget()
+        self.reload_pictures()
 
     def set_avatar(self, path, image, mask=None):
         self.face, self.avatar = path, image
@@ -1586,7 +1703,11 @@ class App:
         path = filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.webp")])
         if path and weechat_cloud.read_image(path) is not None:
             self.transform_face = path
-            self.transform_photo_lbl.config(text=os.path.basename(path), fg=SUCCESS)
+            self.transform_photo_lbl.config(text="✓ " + os.path.basename(path), fg=SUCCESS)
+            with Image.open(path) as source:
+                photo = ImageTk.PhotoImage(weechat_library.tile(source, 120), master=self.root)
+            self.transform_photo_card.config(image=photo, compound="top", text="Changer la photo")
+            self.transform_photo_card.image = photo
 
     def pick_transform_video(self):
         if self.busy():
@@ -1959,7 +2080,10 @@ class App:
             if img is None:
                 messagebox.showwarning("Weechat", "Photo illisible : choisissez une image JPG, PNG ou WebP.")
                 return
-            self.set_avatar(path, img)
+            saved = weechat_library.save_import("avatars", path)
+            self.set_avatar(saved, img)
+            self.selected = "mine-" + os.path.splitext(os.path.basename(saved))[0]
+            self.reload_pictures()
 
     def pick_video(self):
         if self.busy():

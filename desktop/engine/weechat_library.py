@@ -1,6 +1,7 @@
 """Desktop view of the SAME free website catalogue; imports stay on this device.
 Remote catalogue pictures use public site URLs, never a provider or paid generation.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,35 @@ import urllib.request
 SITE = "https://www.weechat.online"
 BG_NAMES = {"home": "Salons", "office": "Bureaux", "hotel": "Hôtels", "outdoor": "Extérieurs", "other": "Autres"}
 AV_NAMES = {"all": "Tous", "f": "Femmes", "m": "Hommes"}
+OUTFIT_NAMES = {"all": "Toutes", "pulls": "Pulls", "maillots": "Maillots", "africains": "Africains", "vestes": "Vestes", "chic": "Chic"}
+IMAGE_TYPES = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def user_dir(kind):
+    """« Mes avatars » and the imported clothes: copies kept on this PC only."""
+    name = "mes-avatars" if kind == "avatars" else "mes-tenues"
+    folder = Path(os.environ.get("APPDATA", str(Path.home()))) / "Weechat" / name
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def imports(kind):
+    files = [p for p in user_dir(kind).iterdir() if p.suffix.lower() in IMAGE_TYPES]
+    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    return [{"id": "mine-" + p.stem, "path": str(p), "name": p.stem.rsplit("-", 1)[0], "mine": True} for p in files]
+
+
+def save_import(kind, source):
+    """Add a picture to the person's own list; the same picture is kept once."""
+    data = Path(source).read_bytes()
+    digest = hashlib.sha256(data).hexdigest()[:10]
+    folder = user_dir(kind)
+    for existing in folder.glob("*-" + digest + ".*"):
+        return str(existing)
+    stem = re.sub(r"[^\w -]", "", Path(source).stem)[:24] or "image"
+    target = folder / f"{stem}-{digest}{Path(source).suffix.lower() or '.jpg'}"
+    target.write_bytes(data)
+    return str(target)
 
 
 def source_catalogue(root):
@@ -30,7 +60,8 @@ def source_catalogue(root):
     for entry in backgrounds:
         if "credit" not in entry:
             entry["credit"] = " · ".join(str(entry.get(k, "")) for k in ("source", "title", "author", "license") if entry.get(k))
-    return {"avatars": avatars, "backgrounds": backgrounds}
+    outfits = json.loads((folder / "library-outfits.json").read_text(encoding="utf-8"))
+    return {"avatars": avatars, "backgrounds": backgrounds, "outfits": outfits}
 
 
 def catalogue():
@@ -41,7 +72,9 @@ def catalogue():
 
 
 def image_path(entry):
-    """Catalogue downloads only; user imports never enter this function or get uploaded."""
+    """Local file of a catalogue picture (downloaded once) or of one of the person's own imports."""
+    if entry.get("path"):
+        return entry["path"]
     if entry.get("local"):
         base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2] / "src"))
         return str(base / entry["url"])
@@ -71,7 +104,7 @@ def image_path(entry):
 def filtered(entries, category, kind):
     if category == "all":
         return entries
-    field = "cat" if kind == "backgrounds" else "g" if category in ("f", "m") else "pose"
+    field = "cat" if kind in ("backgrounds", "outfits") else "g" if category in ("f", "m") else "pose"
     return [e for e in entries if e.get(field) == category]
 
 
@@ -96,7 +129,7 @@ def bundle(destination, download=False):
     if download:
         folder = dest / "library/avatars"
         folder.mkdir(parents=True, exist_ok=True)
-        for entry in data["avatars"]:
+        for entry in data["avatars"] + data["outfits"]:
             try:
                 request = urllib.request.Request(SITE + entry["url"], headers={"User-Agent": "Weechat/1.0"})
                 with urllib.request.urlopen(request, timeout=30) as response:
@@ -109,10 +142,13 @@ if __name__ == "__main__":
     bundle(sys.argv[1], download=True)
 
 
-def tile(source, size=84, radius=14, corner=(7, 11, 18)):
+def tile(source, size=84, radius=14, corner=(7, 11, 18), pad=False):
     """Vignette carrée aux coins arrondis du carrousel, cadrée sur le haut du portrait (le visage)."""
     from PIL import Image, ImageDraw, ImageOps
-    square = ImageOps.fit(source.convert("RGB"), (size, size), Image.Resampling.LANCZOS, centering=(0.5, 0.2))
+    if pad:  # clothes are shown whole
+        square = ImageOps.pad(source.convert("RGB"), (size, size), Image.Resampling.LANCZOS, color=(238, 238, 240))
+    else:
+        square = ImageOps.fit(source.convert("RGB"), (size, size), Image.Resampling.LANCZOS, centering=(0.5, 0.2))
     mask = Image.new("L", (size, size), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius, fill=255)
     out = Image.new("RGB", (size, size), corner)
