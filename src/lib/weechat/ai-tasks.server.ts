@@ -21,7 +21,7 @@ export async function readJobTicket(kind: string, userId: string, ticket: string
 // One wording for the charge and its refund: the ledger refuses a reference replayed with another reason.
 async function postOperation(kind: AiTaskKind, userId: string, taskId: string, amount: number, refund = false) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const label = 'Transformation totale';
+  const label = kind === 'talking_photo' ? 'Photo parlante' : 'Transformation totale';
   return supabaseAdmin.rpc('post_credit_operation', { p_user_id: userId, p_amount: amount, p_kind: refund ? 'refund' : 'usage', p_reason: refund ? `Remboursement — ${label}` : label, p_reference: aiTaskReference(kind, userId, taskId, refund) });
 }
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CHARACTER_SWAP_MAX_BYTES } from './ai-pricing';
 import type { CharacterSwapResult } from './ai-tasks.server';
+import { talkingPhotoSchema } from './talking-photo';
 
 const core = () => import('./ai-tasks.server');
 
@@ -21,5 +22,10 @@ export const startCharacterSwapTask = createServerFn({ method: 'POST' }).middlew
   });
 
 export const getAiTaskStatus = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ kind: z.literal('character_swap'), providerJobId: z.string().min(1).max(200) }).parse(d))
+  .inputValidator((d) => z.object({ kind: z.enum(['character_swap', 'talking_photo']), providerJobId: z.string().min(1).max(200) }).parse(d))
   .handler(async ({ data, context }) => (await core()).taskStatus(context.userId, data.kind, data.providerJobId));
+
+export const startTalkingPhotoTask = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => talkingPhotoSchema.parse(d))
+  .handler(async ({ data, context }): Promise<AiTaskResult> => (await core()).run('talking_photo', context.userId, data.seconds,
+    a => a.submitTalkingPhoto({ image: data.image, script: data.script, seconds: data.seconds, language: data.language, voice: data.voice })));

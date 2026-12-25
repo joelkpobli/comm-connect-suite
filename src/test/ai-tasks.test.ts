@@ -3,7 +3,7 @@ import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_SECONDS } from '@/lib/w
 import { getAdapter, AdapterUnavailable } from '@/lib/weechat/ai-adapters.server';
 import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
 describe('video transformation', () => {
-  it('is the only async creation on offer', () => expect(isAiTaskAvailable('character_swap')).toBe(true));
+  it('keeps transformation available alongside the approved talking photo', () => { expect(isAiTaskAvailable('character_swap')).toBe(true); expect(isAiTaskAvailable('talking_photo')).toBe(true); });
   it('costs 5 points per second', () => expect(aiTaskCost('character_swap', 10)).toBe(50));
   it('accepts the chosen maximum of 15 seconds for 75 points', () => { expect(CHARACTER_SWAP_MAX_SECONDS).toBe(15); expect(aiTaskCost('character_swap', 15)).toBe(75); });
   it('rejects a video over 15 s', () => expect(() => aiTaskCost('character_swap', 16)).toThrow());
@@ -34,6 +34,7 @@ describe('video transformation on Vidu', () => {
       if (url === 'https://storage.test/put') return new Response(null, { headers: { etag: '"abc"' } });
       if (url.endsWith('/finish')) return Response.json({ uri: 'ssupload:?id=7' });
       if (url.endsWith('/ent/s_editing/offline')) return Response.json({ task_id: '42', state: 'created' });
+      if (url.endsWith('/ent/v2/img2video')) return Response.json({ task_id: '43', state: 'created' });
       return Response.json(provider);
     }));
   });
@@ -68,5 +69,41 @@ describe('video transformation on Vidu', () => {
     provider = { state: 'failed', err_code: 'AuditSubmitIllegal' };
     expect(await tasks.taskStatus('u', 'character_swap', started.providerJobId)).toMatchObject({ state: 'failed', refunded: true });
     expect(rpc).toHaveBeenLastCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 20, p_kind: 'refund', p_reference: `ai:refund:character_swap:u:${started.taskId}` }));
+  });
+
+  it('charges 250 points for a 10-second talking photo and refunds the same reference on failure', async () => {
+    const tasks = await import('@/lib/weechat/ai-tasks.server');
+    const started = await tasks.run('talking_photo', 'owner', 10, a => a.submitTalkingPhoto({ image: 'data:image/png;base64,YQ==', script: 'Bonjour !', seconds: 10, language: 'fr', voice: 'female' }));
+    if (!started.ok) throw new Error(started.error);
+    expect(started.cost).toBe(250);
+    expect(rpc).toHaveBeenCalledWith('post_credit_operation', expect.objectContaining({ p_amount: -250, p_reason: 'Photo parlante', p_reference: `ai:talking_photo:owner:${started.taskId}` }));
+    const request = JSON.parse(sent.find(s => s.url.endsWith('/img2video'))?.body ?? '{}') as Record<string, unknown>;
+    expect(request).toMatchObject({ model: 'viduq3-turbo', duration: 10, audio: true, resolution: '720p', images: ['data:image/png;base64,YQ=='] });
+    expect(request['prompt']).toContain('French');
+    expect(request['prompt']).toContain('Bonjour !');
+    expect(await tasks.taskStatus('other-user', 'talking_photo', started.providerJobId)).toMatchObject({ error: 'not_found' });
+    expect(await tasks.taskStatus('owner', 'character_swap', started.providerJobId)).toMatchObject({ error: 'not_found' });
+    provider = { state: 'failed' };
+    for (let i = 0; i < 2; i++) {
+      expect(await tasks.taskStatus('owner', 'talking_photo', started.providerJobId)).toMatchObject({ state: 'failed', refunded: true });
+      expect(rpc).toHaveBeenLastCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 250, p_reference: `ai:refund:talking_photo:owner:${started.taskId}` }));
+    }
+  });
+
+  it('refunds a refused talking photo submission without leaking provider details to the caller', async () => {
+    const tasks = await import('@/lib/weechat/ai-tasks.server');
+    const result = await tasks.run('talking_photo', 'owner', 5, async () => { throw new Error('provider_billing'); });
+    expect(result).toEqual({ ok: false, error: 'provider_billing' });
+    expect(rpc).toHaveBeenLastCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 125, p_kind: 'refund', p_reason: 'Remboursement — Photo parlante' }));
+  });
+
+  it('fails before debit when no talking-photo provider is configured', async () => {
+    for (const n of ['VIDU_API_KEY', 'VIDU_API_KEY_2', 'VIDU_API_KEY_3']) vi.stubEnv(n, '');
+    const tasks = await import('@/lib/weechat/ai-tasks.server');
+    const submit = vi.fn();
+    expect(await tasks.run('talking_photo', 'owner', 5, submit)).toEqual({ ok: false, error: 'provider_not_configured' });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+    expect(() => getAdapter('talking_photo', 'replicate')).toThrow(AdapterUnavailable);
   });
 });

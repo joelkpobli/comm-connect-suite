@@ -11,6 +11,7 @@ import { creditsQuery, validityQuery, fmtExpiry } from '@/lib/weechat/credits-qu
 import { AI_TASK_PRICES, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type CharacterSwapScenery } from '@/lib/weechat/ai-pricing';
 import { startCharacterSwapTask, getAiTaskStatus } from '@/lib/weechat/ai-tasks.functions';
 import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
+import { TalkingPhoto } from './talking-photo';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -103,5 +104,5 @@ export function SwapPhotoPage() {
       {results && <div className="grid gap-3 sm:grid-cols-2">{results.map((u) => <div key={u} className="grid gap-2">
         <video src={u} controls className="w-full rounded-xl" />
         <Button asChild variant="outline"><a href={u} target="_blank" rel="noreferrer"><Download />{fr ? 'Télécharger' : 'Download'}</a></Button></div>)}</div>}
-    </section></>;
+    </section><TalkingPhoto /></>;
 }

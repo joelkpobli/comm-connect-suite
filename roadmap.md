@@ -287,5 +287,11 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Envoi (offre et relances) : une adresse incomplète ou refusée par Resend est ignorée et nommée, sans arrêter l'envoi ; inscription par e-mail refusant une adresse sans fin ; tests passés.
 - [ ] Publier puis reprendre l'envoi de l'offre : attend le propriétaire ; limite Resend de 100 par jour si le compte est gratuit.
 - [x] Faisabilité photo parlante / objet tenu / voix : documentation Vidu lue ; un essai réel de photo parlante (5 s, 720p, 55 crédits).
-- [ ] Photo parlante sur le site : attend l'avis du propriétaire sur l'essai et son prix.
+- [x] Photo parlante : essai et tarif validés (25 points/s), intégration dans Transformation vidéo.
 - [ ] Ensuite : photo avec objet, puis audio à partir d'un texte et voix clonée (essais réels à faire).
+
+## Photo parlante validée (25 décembre)
+- [x] Essai validé par le propriétaire et hébergé ; formulaire préparé dans Transformation vidéo.
+- [x] Génération branchée à 25 points/s, 1 à 16 s, portefeuille Points, consentement explicite, résultat propriétaire et remboursements à référence unique.
+- [x] 19 tests réussis : prix, consentement, imports, requête de génération, résultats réservés au propriétaire, remboursements et transformation existante ; revue indépendante sans défaut majeur.
+- [ ] Essai complet depuis un compte connecté après publication : attend le propriétaire, aucune session disponible pour le Supabase externe. Aucun nouvel essai payant lancé.
