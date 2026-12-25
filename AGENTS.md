@@ -33,7 +33,7 @@
 - Live usage is prepaid in short blocks by the authenticated chargeUsageBlock server function: Swap Live debits points, live translation debits the separate audio-time ledger (post_audio_operation); rates are server-fixed and references unique per block.
 - Gate every sentence-based translation provider action on the caller's current prepaid audio ledger block; this prevents bypass through individual provider endpoints.
 - Reject positive founder audio adjustments to the caller's own account; preserve support adjustments for other users and self-withdrawals.
-- Web creation is limited to Message Vocal and talking photo; full video transformation and live tools live in the Windows app — one place per tool, so prices and limits don't diverge.
+- Web creations are only Message Vocal and talking photo; video transformation and live tools are Windows-only — one place per tool.
 - Weechat-Setup.exe is built by .github/workflows/weechat-setup.yml on a free Windows runner (PyInstaller + Inno Setup, models and Unity Capture virtual camera bundled); end users never install Python or OBS.
 
 - Keep feature-status as the browser-safe source of current capability boundaries; the standalone Python engine remains unlinked to accounts and billing until a validated desktop entitlement protocol exists, so UI must not imply metered access.
@@ -62,4 +62,3 @@
 - Imported voices are owner-scoped in user_voices via desktop-voice-clone; audio uploads go directly to the provider, and a database lease serializes imports/deletions so the shared provider quota cannot evict the wrong voice concurrently.
 - Gate async AI creation in both the Studio and getAdapter through ai-availability; unverified commercial models must fail before wallet debit.
 - Card price change = new Whop plan in whop-variants (the plan sets the charge).
-- Message Vocal (voice-message.server) debits the audio ledger with a server-made reference before calling the provider and refunds on failure; free allowances live in gifts.server with per-account ledger references — so nothing is free twice and nothing fails after being charged.
