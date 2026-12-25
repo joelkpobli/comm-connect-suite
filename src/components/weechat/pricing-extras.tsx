@@ -1,10 +1,11 @@
 import { Camera, Check, ChevronDown, Lock, Minus, Webcam } from 'lucide-react';
 import { studioBonusHours } from '@/lib/weechat/studio-hours';
+import { AI_TASK_PRICES } from '@/lib/weechat/ai-pricing';
 import { SWAP_POINTS_PER_SECOND, SWAP_VOICE_AVAILABLE, SWAP_VOICE_POINTS_PER_SECOND } from '@/lib/weechat/usage-meter';
 import { swapPlans, cameraLicense, supportTier, type Currency } from '@/lib/weechat/landing-copy';
 
 const fmt = (n: number) => new Intl.NumberFormat('fr-FR').format(n);
-const mins = (pts: number, perSec: number) => { const s = Math.floor(pts / perSec); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+const mins = (pts: number, perSec: number) => { const s = Math.floor(pts / perSec); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`; };
 
 export function CameraNotaBene({ locale }: { locale: 'fr' | 'en' }) {
   const fr = locale === 'fr';
@@ -29,8 +30,9 @@ export function PlanCompare({ locale, cur, studioEnabled = false }: { locale: 'f
     [fr ? 'Validité' : 'Validity', p => `${p.validity} ${fr ? 'jours' : 'days'}`],
     [fr ? 'Swap Live Visuel' : 'Swap Live Visual', p => mins(p.points ?? 0, SWAP_POINTS_PER_SECOND)],
     ...(SWAP_VOICE_AVAILABLE ? [[fr ? 'Swap Live Voix & Traduction' : 'Swap Live Voice & Translation', (p: typeof swapPlans[number]) => mins(p.points ?? 0, SWAP_VOICE_POINTS_PER_SECOND)] as [string, (p: typeof swapPlans[number]) => React.ReactNode]] : []),
-    [fr ? 'Studio Diffusion Vidéo' : 'Studio Video Broadcast', p => studioEnabled ? `${studioBonusHours[p.id] ?? 0} h` : has(p.id, 'decouverte') ? null : mins(p.points ?? 0, 1)],
-    [fr ? 'Studio Transformation Avatar' : 'Studio Avatar Transformation', p => has(p.id, 'decouverte', 'starter') ? null : mins(p.points ?? 0, 5)],
+    [fr ? 'Photo parlante' : 'Talking photo', p => mins(p.points ?? 0, AI_TASK_PRICES.talkingPhotoPerSecond)],
+    [fr ? 'Transformation vidéo (Windows)' : 'Video transformation (Windows)', p => mins(p.points ?? 0, AI_TASK_PRICES.characterSwapPerSecond)],
+    [fr ? 'Bonus vidéo en boucle' : 'Looping video bonus', p => studioEnabled ? `${studioBonusHours[p.id] ?? 0} h` : null],
     [fr ? 'Bonus traduction vocale' : 'Voice translation bonus', p => p.bonusAudioMin ? `${p.bonusAudioMin} min` : null],
     [fr ? 'Licence Weechat Camera à vie' : 'Lifetime Weechat Camera licence', p => has(p.id, 'premium', 'ultimate') ? (fr ? 'Offerte' : 'Included') : null],
     [fr ? 'Support WhatsApp' : 'WhatsApp support', p => supportTier[p.id]?.[fr ? 'fr' : 'en'] ?? true],

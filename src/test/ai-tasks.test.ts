@@ -4,8 +4,8 @@ import { getAdapter, AdapterUnavailable } from '@/lib/weechat/ai-adapters.server
 import { isAiTaskAvailable } from '@/lib/weechat/ai-availability';
 describe('video transformation', () => {
   it('keeps transformation available alongside the approved talking photo', () => { expect(isAiTaskAvailable('character_swap')).toBe(true); expect(isAiTaskAvailable('talking_photo')).toBe(true); });
-  it('costs 5 points per second', () => expect(aiTaskCost('character_swap', 10)).toBe(50));
-  it('accepts the chosen maximum of 15 seconds for 75 points', () => { expect(CHARACTER_SWAP_MAX_SECONDS).toBe(15); expect(aiTaskCost('character_swap', 15)).toBe(75); });
+  it('costs 3 points per second', () => expect(aiTaskCost('character_swap', 10)).toBe(30));
+  it('accepts the chosen maximum of 15 seconds for 45 points', () => { expect(CHARACTER_SWAP_MAX_SECONDS).toBe(15); expect(aiTaskCost('character_swap', 15)).toBe(45); });
   it('rejects a video over 15 s', () => expect(() => aiTaskCost('character_swap', 16)).toThrow());
   it('refund reference differs from debit', () => expect(aiTaskReference('character_swap', 'u', 't', true)).not.toBe(aiTaskReference('character_swap', 'u', 't')));
   it('fails closed without provider', () => {
@@ -68,7 +68,7 @@ describe('video transformation on Vidu', () => {
     expect(rpc).toHaveBeenCalledTimes(1);
     provider = { state: 'failed', err_code: 'AuditSubmitIllegal' };
     expect(await tasks.taskStatus('u', 'character_swap', started.providerJobId)).toMatchObject({ state: 'failed', refunded: true });
-    expect(rpc).toHaveBeenLastCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 20, p_kind: 'refund', p_reference: `ai:refund:character_swap:u:${started.taskId}` }));
+    expect(rpc).toHaveBeenLastCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 12, p_kind: 'refund', p_reference: `ai:refund:character_swap:u:${started.taskId}` }));
   });
 
   it('charges 250 points for a 10-second talking photo and refunds the same reference on failure', async () => {

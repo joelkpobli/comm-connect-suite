@@ -53,22 +53,22 @@ describe('affiliate rules', () => {
 
   it('pays once per referred buyer, on the first pack only', async () => {
     const t = referred(); const db = fakeDb(t);
-    await recordCommission(db, starter, 'buyer', 'sebpay:1', 12255);
-    await recordCommission(db, starter, 'buyer', 'sebpay:1', 12255);
-    await recordCommission(db, findItem('standard')!, 'buyer', 'sebpay:2', 31900);
-    expect(t['affiliate_commissions']).toEqual([expect.objectContaining({ affiliate_user_id: 'partner', referred_user_id: 'buyer', commission_xof: 2451, reference: 'sebpay:1' })]);
+    await recordCommission(db, starter, 'buyer', 'sebpay:1', 9120);
+    await recordCommission(db, starter, 'buyer', 'sebpay:1', 9120);
+    await recordCommission(db, findItem('standard')!, 'buyer', 'sebpay:2', 24000);
+    expect(t['affiliate_commissions']).toEqual([expect.objectContaining({ affiliate_user_id: 'partner', referred_user_id: 'buyer', commission_xof: 1824, reference: 'sebpay:1' })]);
     expect(await referralDiscountApplies(db, 'buyer', 'standard')).toBe(false);
   });
 
   it('pays nothing for a buyer who already had a pack, a visitor without a partner, or a partner not approved', async () => {
     const bought: Record<string, Row[]> = { ...referred(), credit_transactions: [{ user_id: 'buyer', kind: 'purchase' }] };
-    await recordCommission(fakeDb(bought), starter, 'buyer', 'sebpay:9', 12900);
+    await recordCommission(fakeDb(bought), starter, 'buyer', 'sebpay:9', 9600);
     expect(bought['affiliate_commissions'] ?? []).toHaveLength(0);
     const direct: Record<string, Row[]> = {};
-    await recordCommission(fakeDb(direct), starter, 'buyer', 'sebpay:9', 12900);
+    await recordCommission(fakeDb(direct), starter, 'buyer', 'sebpay:9', 9600);
     expect(direct['affiliate_commissions'] ?? []).toHaveLength(0);
     const pending: Record<string, Row[]> = { ...referred(), affiliates: [{ user_id: 'partner', status: 'pending' }] };
-    await recordCommission(fakeDb(pending), starter, 'buyer', 'sebpay:9', 12900);
+    await recordCommission(fakeDb(pending), starter, 'buyer', 'sebpay:9', 9600);
     expect(pending['affiliate_commissions'] ?? []).toHaveLength(0);
     expect(await referralDiscountApplies(fakeDb(pending), 'buyer', 'starter')).toBe(false);
   });
@@ -91,7 +91,7 @@ describe('referral price at Mobile Money checkout', () => {
     rpc.mockResolvedValue({ error: null, data: false });
     vi.stubEnv('SEBPAY_PUBLIC_KEY', 'pk_live_x'); vi.stubEnv('SEBPAY_SECRET_KEY', 'sk_live_x');
   });
-  const session = (over: Record<string, unknown>) => new Response(JSON.stringify({ id: 'cs_1', status: 'completed', transaction_status: 'approved', amount: 12255, currency: 'XOF', metadata: { user_id: 'buyer', item_id: 'starter', promo: REFERRAL_PROMO }, ...over }));
+  const session = (over: Record<string, unknown>) => new Response(JSON.stringify({ id: 'cs_1', status: 'completed', transaction_status: 'approved', amount: 9120, currency: 'XOF', metadata: { user_id: 'buyer', item_id: 'starter', promo: REFERRAL_PROMO }, ...over }));
 
   it('charges a referred first pack 5 % less and the camera licence in full', async () => {
     const { createSebpayCheckout } = await import('@/lib/weechat/sebpay.server');
@@ -101,7 +101,7 @@ describe('referral price at Mobile Money checkout', () => {
     await createSebpayCheckout('camera-license', 'buyer', 'https://x');
     await createSebpayCheckout('starter', 'someone-else', 'https://x');
     const sent = fetchMock.mock.calls.map(c => JSON.parse(String((c[1] as RequestInit).body)) as { amount: number; metadata: Record<string, string> });
-    expect(sent.map(b => b.amount)).toEqual([12255, 10000, 12900]);
+    expect(sent.map(b => b.amount)).toEqual([9120, 10000, 9600]);
     expect(sent.map(b => b.metadata['promo'])).toEqual([REFERRAL_PROMO, undefined, undefined]);
   });
 
@@ -113,7 +113,7 @@ describe('referral price at Mobile Money checkout', () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => session({})));
     expect((await fulfillSebpaySession('cs_1')).status).toBe('completed');
     expect(rpc).toHaveBeenCalledWith('post_credit_operation', expect.objectContaining({ p_user_id: 'buyer', p_amount: 2400, p_reference: 'sebpay:cs_1' }));
-    expect(state.tables['affiliate_commissions']).toEqual([expect.objectContaining({ affiliate_user_id: 'partner', commission_xof: 2451 })]);
+    expect(state.tables['affiliate_commissions']).toEqual([expect.objectContaining({ affiliate_user_id: 'partner', commission_xof: 1824 })]);
   });
 });
 

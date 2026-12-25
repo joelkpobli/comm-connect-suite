@@ -1,4 +1,7 @@
 import { SWAP_POINTS_PER_SECOND, SWAP_VOICE_AVAILABLE, SWAP_VOICE_POINTS_PER_SECOND } from './usage-meter';
+import { AI_TASK_PRICES } from './ai-pricing';
+import { CAMERA_SWAP_GIFT_MINUTES } from './gifts';
+import { VOICE_MESSAGE_SECONDS } from './voice-message';
 // Landing page content (fr/en). Faces are real Unsplash photographs (Unsplash License, free commercial use, adults).
 // Hero clips are short excerpts from the owner's own facEvo demo recordings (user-provided material).
 export const landingFaces = [
@@ -10,7 +13,6 @@ export const landingFaces = [
 ];
 
 // --- Pricing model: points (pts), never call minutes as a currency. ---
-// Consumption rules (presentation): Swap Live 2 pts/s · Restyle 2 pts/s · Photo 2 pts/photo.
 export type Currency = 'XOF' | 'EUR' | 'USD';
 export type PlanPrice = Record<Currency, string>;
 export type Plan = {
@@ -35,35 +37,31 @@ const liveLines = (points: number) => ({
 const pack = (p: Omit<Plan, 'lines'> & { points: number }, fr: string[], en: string[]): Plan => { const l = liveLines(p.points); return { ...p, lines: { fr: [...l.fr, ...fr], en: [...l.en, ...en] } }; };
 
 export const swapPlans: Plan[] = [
-  pack({ id: 'decouverte', name: 'Pack Découverte', badge: 'Offre découverte', price: { XOF: '3 900', EUR: '5,95', USD: '6,50' }, points: 720, validity: 7 },
+  pack({ id: 'decouverte', name: 'Pack Découverte', badge: 'Offre découverte', price: { XOF: '2 900', EUR: '4,40', USD: '4,90' }, points: 720, validity: 7 },
     ['Support WhatsApp standard', 'Valable 7 jours'], ['Standard WhatsApp support', 'Valid 7 days']),
-  pack({ id: 'starter', name: 'Starter', price: { XOF: '12 900', EUR: '19,70', USD: '21,50' }, points: 2400, validity: 30 },
-    [`Studio Diffusion Vidéo : ${span(2400, 1)}`, 'Support WhatsApp standard', 'Valable 30 jours'],
-    [`Studio Video Broadcast: ${span(2400, 1)}`, 'Standard WhatsApp support', 'Valid 30 days']),
-  pack({ id: 'standard', name: 'Standard', popular: true, price: { XOF: '31 900', EUR: '48,60', USD: '53' }, points: 6000, bonusAudioMin: 30, validity: 90 },
-    [`Studio Diffusion Vidéo : ${span(6000, 1)}`, `Studio Transformation Avatar : ${span(6000, 5)}`, 'Bonus : Traduction 30 min', 'Support prioritaire', 'Valable 90 jours'],
-    [`Studio Video Broadcast: ${span(6000, 1)}`, `Studio Avatar Transformation: ${span(6000, 5)}`, 'Bonus: 30 min translation', 'Priority support', 'Valid 90 days']),
-  pack({ id: 'premium', name: 'Premium', price: { XOF: '62 900', EUR: '96', USD: '104,50' }, points: 12000, bonusAudioMin: 60, validity: 365 },
-    [`Studio Diffusion Vidéo : ${span(12000, 1)}`, `Studio Transformation Avatar : ${span(12000, 5)}`, 'Bonus : Traduction 1 h', 'Caméra virtuelle à vie incluse', 'Support prioritaire 7j/7', 'Valable 365 jours'],
-    [`Studio Video Broadcast: ${span(12000, 1)}`, `Studio Avatar Transformation: ${span(12000, 5)}`, 'Bonus: 1 h translation', 'Lifetime virtual camera included', 'Priority support 7 days a week', 'Valid 365 days']),
-  pack({ id: 'ultimate', name: 'Ultimate', price: { XOF: '124 900', EUR: '190', USD: '207,50' }, points: 24000, bonusAudioMin: 120, validity: 365 },
-    [`Studio Diffusion Vidéo : ${span(24000, 1)}`, `Studio Transformation Avatar : ${span(24000, 5)}`, 'Bonus : Traduction 2 h', 'Caméra virtuelle à vie incluse', 'Support très prioritaire 24h/24, 7j/7', 'Valable 365 jours'],
-    [`Studio Video Broadcast: ${span(24000, 1)}`, `Studio Avatar Transformation: ${span(24000, 5)}`, 'Bonus: 2 h translation', 'Lifetime virtual camera included', 'Top priority support 24/7', 'Valid 365 days']),
+  pack({ id: 'starter', name: 'Starter', price: { XOF: '9 600', EUR: '14,65', USD: '16' }, points: 2400, validity: 30 },
+    ['Support WhatsApp standard', 'Valable 30 jours'], ['Standard WhatsApp support', 'Valid 30 days']),
+  pack({ id: 'standard', name: 'Standard', popular: true, price: { XOF: '24 000', EUR: '36,60', USD: '40' }, points: 6000, bonusAudioMin: 30, validity: 90 },
+    [`Transformation vidéo : ${span(6000, AI_TASK_PRICES.characterSwapPerSecond)}`, 'Bonus : Traduction 30 min', 'Support prioritaire', 'Valable 90 jours'],
+    [`Video transformation: ${span(6000, AI_TASK_PRICES.characterSwapPerSecond)}`, 'Bonus: 30 min translation', 'Priority support', 'Valid 90 days']),
+  pack({ id: 'premium', name: 'Premium', price: { XOF: '48 000', EUR: '73,20', USD: '80' }, points: 12000, bonusAudioMin: 60, validity: 365 },
+    [`Transformation vidéo : ${span(12000, AI_TASK_PRICES.characterSwapPerSecond)}`, 'Bonus : Traduction 1 h', 'Caméra virtuelle à vie incluse', 'Support prioritaire 7j/7', 'Valable 365 jours'],
+    [`Video transformation: ${span(12000, AI_TASK_PRICES.characterSwapPerSecond)}`, 'Bonus: 1 h translation', 'Lifetime virtual camera included', 'Priority support 7 days a week', 'Valid 365 days']),
+  pack({ id: 'ultimate', name: 'Ultimate', price: { XOF: '96 000', EUR: '146,40', USD: '160' }, points: 24000, bonusAudioMin: 120, validity: 365 },
+    [`Transformation vidéo : ${span(24000, AI_TASK_PRICES.characterSwapPerSecond)}`, 'Bonus : Traduction 2 h', 'Caméra virtuelle à vie incluse', 'Support très prioritaire 24h/24, 7j/7', 'Valable 365 jours'],
+    [`Video transformation: ${span(24000, AI_TASK_PRICES.characterSwapPerSecond)}`, 'Bonus: 2 h translation', 'Lifetime virtual camera included', 'Top priority support 24/7', 'Valid 365 days']),
 ];
 
+// Voice messages draw on the same audio balance: one message counts VOICE_MESSAGE_SECONDS.
+const messages = (minutes: number) => Math.floor(minutes * 60 / VOICE_MESSAGE_SECONDS).toLocaleString('fr-FR').replace(/\s/g, ' ');
+const audio = (p: Omit<Plan, 'lines'> & { audioMin: number }, fr: string[], en: string[]): Plan => ({ ...p, lines: {
+  fr: [`${p.audioMin >= 60 ? `${p.audioMin / 60} h` : `${p.audioMin} min`} de traduction vocale`, `ou jusqu’à ${messages(p.audioMin)} messages vocaux`, 'Appels traduits dans les deux sens', 'Plus de 50 langues', ...fr],
+  en: [`${p.audioMin >= 60 ? `${p.audioMin / 60} h` : `${p.audioMin} min`} of voice translation`, `or up to ${messages(p.audioMin)} voice messages`, 'Calls translated both ways', '50+ languages', ...en],
+} });
 export const audioPlans: Plan[] = [
-  {
-    id: 'audio-flash', name: 'Audio Découverte', price: { XOF: '2 900', EUR: '4,40', USD: '4,90' }, audioMin: 30, validity: 30,
-    lines: { fr: ['30 min de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Valable 30 jours'], en: ['30 min of voice translation', '50+ languages', 'Choose translation direction', 'Valid 30 days'] },
-  },
-  {
-    id: 'audio-pro', name: 'Audio Pro', popular: true, price: { XOF: '8 900', EUR: '13,60', USD: '14,90' }, audioMin: 120, validity: 30,
-    lines: { fr: ['2 h de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Voix traduite et sous-titres', 'Valable 30 jours'], en: ['2 h of voice translation', '50+ languages', 'Choose translation direction', 'Translated speech and subtitles', 'Valid 30 days'] },
-  },
-  {
-    id: 'audio-marathon', name: 'Audio Marathon', price: { XOF: '24 900', EUR: '38', USD: '41,50' }, audioMin: 300, validity: 60,
-    lines: { fr: ['5 h de traduction vocale', 'Plus de 50 langues', 'Sens de traduction au choix', 'Voix traduite et sous-titres', 'Support prioritaire', 'Valable 60 jours'], en: ['5 h of voice translation', '50+ languages', 'Choose translation direction', 'Translated speech and subtitles', 'Priority support', 'Valid 60 days'] },
-  },
+  audio({ id: 'audio-flash', name: 'Audio Découverte', price: { XOF: '3 900', EUR: '5,95', USD: '6,50' }, audioMin: 30, validity: 30 }, ['Valable 30 jours'], ['Valid 30 days']),
+  audio({ id: 'audio-pro', name: 'Audio Pro', popular: true, price: { XOF: '14 900', EUR: '22,70', USD: '24,90' }, audioMin: 120, validity: 30 }, ['Valable 30 jours'], ['Valid 30 days']),
+  audio({ id: 'audio-marathon', name: 'Audio Marathon', price: { XOF: '34 900', EUR: '53,20', USD: '58,20' }, audioMin: 300, validity: 60 }, ['Support prioritaire', 'Valable 60 jours'], ['Priority support', 'Valid 60 days']),
 ];
 
 // Support level per Swap Live pack (higher value packs get faster support).
@@ -72,9 +70,9 @@ export const supportTier: Record<string, { fr: string; en: string }> = {
   standard: { fr: 'Prioritaire', en: 'Priority' }, premium: { fr: 'Prioritaire 7j/7', en: 'Priority 7/7' }, ultimate: { fr: 'Très prioritaire 24/7', en: 'Top priority 24/7' },
 };
 
-export const consumption = { live: 2, restyle: 2, photo: 2 }; // pts per second / per photo
+export const consumption = { live: SWAP_POINTS_PER_SECOND, voice: SWAP_VOICE_POINTS_PER_SECOND }; // pts per second
 // Studio points per second of video: Case 1 streams a ready video, Case 2 transforms it (costs more).
-export const studioRates = { cas1: 1, cas2: 5 };
+export const studioRates = { cas1: 1, cas2: AI_TASK_PRICES.characterSwapPerSecond };
 // Weechat Camera: one-time lifetime licence (FCFA), included in Premium and Ultimate.
 export const cameraLicense = { priceXOF: 10000, price: { XOF: '10 000', EUR: '15,25', USD: '16,70' }, includedIn: ['premium', 'ultimate'] };
 
@@ -102,20 +100,17 @@ const fr = {
   howTitle: 'Comment ça marche', howText: 'Trois étapes pour commencer avec Weechat.',
   steps: [['Choisissez votre mode', 'Swap Live, traduction vocale ou les deux.'], ['Configurez en quelques secondes', 'Avatar, webcam, voix et langues selon le mode choisi.'], ['Passez en direct', 'Parlez dans votre langue, votre interlocuteur entend la sienne.']],
   featTitle: 'Tout ce que Weechat fait en direct',
-  tabs: ['Swap Live', 'Traduction en temps réel', 'Studio Diffusion Vidéo', 'Rediffusion en direct', 'Direct caméra et écran', 'Studio Transformation Avatar', 'Restyle Live'],
+  tabs: ['Swap Live', 'Traduction en direct', 'Studio Caméra', 'Message Vocal et photo parlante'],
   panels: [
-    { title: 'Votre avatar en direct, avec ou sans voix traduite.', text: 'Deux écrans dans le logiciel Windows : Visuel à 2 points/s, ou Voix & Traduction à 5 points/s. Choisissez un avatar du catalogue ou importez votre photo. L’image apparaît au choix ; son animation commence après le démarrage du direct.', points: ['Langues et voix proposée ou importée dans le mode Voix', 'Aperçu webcam privé avant le direct', 'Calcul en ligne · caméra virtuelle Windows'], status: 'Application Windows' },
-    { title: 'Parlez dans votre langue. Weechat traduit pour votre interlocuteur.', text: 'Pendant un appel WhatsApp, Instagram ou un live TikTok, vous parlez français : votre interlocuteur entend votre message dans sa langue, avec les sous-titres.', points: ['Plus de 50 langues disponibles', 'Voix traduite et sous-titres en direct', 'Minutes de traduction décomptées à la seconde'], status: 'Dans le navigateur' },
-    { title: 'Diffusez une vidéo prête comme si c’était votre webcam.', text: 'Choisissez une vidéo MP4 : Weechat la lit en boucle dans « Weechat Camera », avec son propre son. Idéal pour un live TikTok ou une présentation.', points: ['Écran dédié avec aperçu du fichier', 'Portrait ou paysage dans la caméra horizontale', 'Heures Studio dédiées · son via le micro virtuel'], status: 'Application Windows · Studio' },
-    { title: 'Rediffusion en direct : votre vidéo enregistrée passe comme un direct.', text: 'Choisissez une vidéo déjà enregistrée : culte, émission, formation, présentation. Weechat l’envoie en continu sur vos pages et la relance toute seule à la fin. Vos spectateurs voient la mention « en direct » de la plateforme.', points: ['YouTube, Facebook, TikTok, Twitch et d’autres, plusieurs à la fois', 'Paysage ou portrait, 720p ou 1080p', 'Sans points · 2 mois offerts à l’activation de Weechat Camera'], status: 'Application Windows · Diffusion en direct' },
-    { title: 'Direct caméra et écran : ce qui se passe maintenant, en direct.', text: 'Filmez un événement avec votre caméra, ou montrez l’écran de votre PC, avec votre micro. Weechat l’envoie en temps réel sur vos pages, sans autre logiciel à installer.', points: ['Votre caméra ou l’écran du PC, avec ou sans micro', 'Plusieurs réseaux à la fois', 'Sans points · 2 mois offerts à l’activation de Weechat Camera'], status: 'Application Windows · Diffusion en direct' },
-    { title: 'Créez une vidéo avatar à partir de votre vidéo et d’une photo.', text: 'Importez une vidéo de 15 secondes maximum et une photo autorisée. La personne de la photo dit les mêmes paroles, avec la voix d’origine, dans le décor de la photo ou de la vidéo. La transformation coûte 5 points/s, en 720p. Le résultat MP4 peut ensuite être diffusé en boucle. Un premier rendu réel reste à valider.', points: ['Photo et vidéo dans un écran dédié', 'Estimation avant envoi · prix vérifié par le serveur', 'MP4 enregistré sur votre Bureau'], status: 'Windows · validation du rendu en cours' },
-    { title: 'Restyle Live : changez le style de votre image.', text: 'Appliquez des filtres à votre webcam en direct : noir et blanc, couleurs vives, contraste.', points: ['Filtres appliqués en direct', 'Traitement sur votre appareil', 'Sans consommation de points'], status: 'Dans le navigateur' },
+    { title: 'Votre avatar en direct, avec ou sans voix traduite.', text: `Dans le logiciel Windows : Visuel à ${SWAP_POINTS_PER_SECOND} points/s, ou Voix & Traduction à ${SWAP_VOICE_POINTS_PER_SECOND} points/s. Choisissez un avatar ou importez votre photo, puis sélectionnez « Weechat Camera » dans votre application d’appel.`, points: [`${CAMERA_SWAP_GIFT_MINUTES} min offertes à l’activation de la caméra`, 'Aperçu privé de votre webcam avant le direct', 'Sans carte graphique : calcul en ligne'], status: 'Logiciel Windows' },
+    { title: 'Parlez votre langue, l’autre entend la sienne.', text: 'Appels et lives traduits dans les deux sens, avec la voix et les sous-titres. Plus de 50 langues.', points: ['1 minute offerte pour essayer', 'Voix traduite et sous-titres en direct', 'Temps décompté à la seconde'], status: 'Navigateur et logiciel Windows' },
+    { title: 'Vidéo en boucle, rediffusion et direct : un seul studio.', text: 'Diffusez une vidéo dans Weechat Camera, passez une vidéo enregistrée comme un direct, ou montrez votre caméra et votre écran sur YouTube, Facebook, TikTok et Twitch.', points: ['Un seul pass pour les trois', 'Plusieurs réseaux à la fois', 'Sans consommation de points'], status: 'Logiciel Windows' },
+    { title: 'Des messages avec une autre voix, des photos qui parlent.', text: `Changez votre voix ou transformez un texte en message audio (${VOICE_MESSAGE_SECONDS} s maximum). Ou faites dire votre texte à une photo.`, points: ['Message Vocal : sur votre solde audio', `Photo parlante : ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde`, `Transformation vidéo dans le logiciel : ${AI_TASK_PRICES.characterSwapPerSecond} points par seconde`], status: 'Sur le site' },
   ],
   studioDemo: { video: 'Ma vidéo.mp4', photo: 'Photo du visage', result: 'Vidéo avatar.mp4', loop: 'Lecture en boucle', cam: 'Weechat Camera', mic: 'Micro virtuel', processing: 'Transformation…' },
   bubbles: ['Bonjour, vous m’entendez bien ?', 'Hello, can you hear me clearly?'],
   try: 'Lire le guide de cette fonction',
-  ctas: ['Essayer Swap Live', 'Essayer la traduction', 'Télécharger le Studio', 'Lancer une rediffusion', 'Passer en direct', 'Créer ma vidéo avatar', 'Essayer Restyle'],
+  ctas: ['Essayer Swap Live', 'Essayer la traduction', 'Découvrir le Studio Caméra', 'Créer un message vocal'],
   featured: 'En vedette',
   guide: 'Guide',
   secEyebrow: 'Confidentialité', secTitle: 'Vos visages restent les vôtres.',
@@ -128,20 +123,20 @@ const fr = {
   cardTitle: 'International & diaspora', cardText: 'Payez avec votre carte Visa ou Mastercard, où que vous soyez. Conversion automatique vers le FCFA.',
   cardNetworks: 'Réseaux de paiement acceptés', cardNote: 'Devises internationales prises en charge',
   priceEyebrow: 'Paiement à l’utilisation', priceTitle: 'Tarification simple et transparente', priceText: 'Vous ne payez que ce que vous consommez. Sans abonnement, sans frais cachés.',
-  priceModeHint: 'Choisissez votre usage : points vidéo, minutes de traduction ou diffusion en direct.',
+  priceModeHint: 'Choisissez votre usage : points, audio ou Studio Caméra.',
   modeSwap: 'Swap Live', modeAudio: 'Audio', showPricesIn: 'Afficher les prix en :',
   swapTitle: 'Swap Live', swapSub: 'Transformez votre visage et votre apparence en temps réel.',
   audioTitle: 'Traduction audio', audioSub: 'Parlez. On traduit votre voix en temps réel.',
   points: 'points', bonusLabel: 'Bonus inclus', choose: 'Choisir', popular: 'Meilleur choix', days: 'jours',
-  consumptionNote: 'Consommation : Swap Live Visuel 2 pts/s · Swap Live Voix & Traduction 5 pts/s · Studio Diffusion Vidéo (diffuser en direct une vidéo prête) 1 pt/s · Studio Transformation Avatar (l’IA remplace le visage de votre vidéo par celui d’une photo) 5 pts/s. Les points d’un pack servent à toutes ces fonctions.',
-  camTitle: 'Licence Weechat Camera', camSub: 'Paiement unique · à vie', camLines: ['Weechat apparaît comme caméra dans WhatsApp, Facebook Live, TikTok, Google Meet, Zoom', 'Aucune expiration', 'Incluse dans Premium et Ultimate'], camNote: '',
+  consumptionNote: `Swap Live Visuel ${SWAP_POINTS_PER_SECOND} pts/s · Voix & Traduction ${SWAP_VOICE_POINTS_PER_SECOND} pts/s · Photo parlante ${AI_TASK_PRICES.talkingPhotoPerSecond} pts/s · Transformation vidéo ${AI_TASK_PRICES.characterSwapPerSecond} pts/s (logiciel Windows). Le Studio Caméra ne consomme pas de points.`,
+  camTitle: 'Licence Weechat Camera', camSub: 'Paiement unique · à vie', camLines: ['Weechat apparaît comme caméra dans WhatsApp, Facebook Live, TikTok, Google Meet, Zoom', `${CAMERA_SWAP_GIFT_MINUTES} min de Swap Live offertes à l’activation`, 'Aucune expiration', 'Incluse dans Premium et Ultimate'], camNote: '',
   priceDisclaimer: 'Paiement unique par pack, sans abonnement.',
   faqTitle: 'Foire aux questions',
   faq: [
-    ['Comment fonctionnent les points ?', 'Vous achetez des points prépayés, consommés selon vos actions : 2 points par seconde de Swap Live Visuel ou de Restyle, 5 points par seconde de Swap Live Voix & Traduction, 2 points par photo. Les points ne correspondent pas à des minutes d’appel.'],
+    ['Comment fonctionnent les points ?', `Vous achetez des points prépayés, consommés à la seconde : ${SWAP_POINTS_PER_SECOND} pour Swap Live Visuel, ${SWAP_VOICE_POINTS_PER_SECOND} pour Voix & Traduction, ${AI_TASK_PRICES.talkingPhotoPerSecond} pour la photo parlante, ${AI_TASK_PRICES.characterSwapPerSecond} pour la transformation vidéo. Les points ne correspondent pas à des minutes d’appel.`],
     ['Comment utiliser Weechat sur WhatsApp, Zoom ou Discord ?', 'Weechat se présente comme une caméra et un micro virtuels que vous sélectionnez dans votre application d’appel.'],
     ['Faut-il un ordinateur puissant ou une carte graphique (GPU) ?', 'Non. Le Swap Live est calculé en ligne : une carte graphique n’est pas nécessaire. Il faut une connexion Internet stable ; la fluidité dépend de votre connexion.'],
-    ['Puis-je utiliser Weechat sur mon téléphone ?', 'Le Studio fonctionne dans le navigateur mobile pour les essais.'],
+    ['Puis-je utiliser Weechat sur mon téléphone ?', 'La traduction, Message Vocal et la photo parlante fonctionnent dans le navigateur du téléphone. Swap Live et le Studio Caméra demandent un PC Windows.'],
     ['Est-ce que Weechat est disponible sur Mac ?', 'Le module caméra virtuelle vise d’abord Windows. Une version Mac est à l’étude, sans date confirmée.'],
     ['Que se passe-t-il si je n’ai plus de points en plein live ?', 'Le live s’arrête proprement à la fin de vos points. Rechargez en quelques secondes par Mobile Money ou carte pour continuer.'],
     ['Est-ce que l’application conserve mes vidéos ou mes visages ?', 'Non. Aucun enregistrement audio ou vidéo n’est conservé, et vos photos importées restent dans votre navigateur.'],
@@ -149,7 +144,7 @@ const fr = {
     ['Suis-je responsable des contenus que je crée ?', 'Oui. Vous devez signaler les contenus générés comme tels et respecter les lois en vigueur dans votre pays.'],
   ],
   helpTitle: 'Besoin d’aide pour installer ?', helpText: 'L’installation ou la caméra virtuelle vous résiste ? Écrivez-nous, on vous accompagne pas à pas.', helpCta: 'Nous contacter',
-  finalTitle: 'Lancez votre premier essai aujourd’hui.', finalText: 'Créez votre compte et testez la traduction vocale dans le Studio.', signup: 'Créer mon compte', haveAccount: 'J’ai déjà un compte',
+  finalTitle: 'Lancez votre premier essai aujourd’hui.', finalText: 'Créez votre compte : 1 minute audio offerte pour essayer.', signup: 'Créer mon compte', haveAccount: 'J’ai déjà un compte',
   footerLegal: 'Conditions d’utilisation', footerPrivacy: 'Confidentialité', footerResp: 'Usage responsable · 18+',
 };
 const en: typeof fr = {
@@ -165,20 +160,17 @@ const en: typeof fr = {
   howTitle: 'How it works', howText: 'Three steps to get started with Weechat.',
   steps: [['Pick your mode', 'Swap Live, voice translation or both.'], ['Set up in seconds', 'Avatar, webcam, voice and languages for your chosen mode.'], ['Go live', 'Speak your language, your contact hears theirs.']],
   featTitle: 'Everything Weechat does live',
-  tabs: ['Swap Live', 'Real-time translation', 'Studio Video Broadcast', 'Live replay', 'Camera & screen live', 'Studio Avatar Transformation', 'Restyle Live'],
+  tabs: ['Swap Live', 'Live translation', 'Camera Studio', 'Voice messages and talking photo'],
   panels: [
-    { title: 'Your live avatar, with or without translated speech.', text: 'Two Windows screens: Visual at 2 points/s, or Voice & Translation at 5 points/s. Pick a catalogue avatar or import your photo. The picture appears when selected; animation begins when you start the live session.', points: ['Languages and a preset or imported voice in Voice mode', 'Private webcam preview before going live', 'Online processing · Windows virtual camera'], status: 'Windows app' },
-    { title: 'Speak your language. Weechat translates for the other person.', text: 'During a WhatsApp or Instagram call or a TikTok live, you speak your language: the other person hears it in theirs, with subtitles.', points: ['50+ languages available', 'Live translated voice and subtitles', 'Translation minutes counted by the second'], status: 'In the browser' },
-    { title: 'Broadcast a ready-made video as if it were your webcam.', text: 'Pick an MP4 video: Weechat loops it in “Weechat Camera”, with its own sound. Great for a TikTok live or a presentation.', points: ['Dedicated screen with file preview', 'Portrait or landscape content in the horizontal camera', 'Separate Studio hours · sound via virtual mic'], status: 'Windows app · Studio' },
-    { title: 'Live replay: your recorded video airs as a live broadcast.', text: 'Pick a video you already recorded: a service, a show, a course, a presentation. Weechat sends it non-stop to your pages and restarts it by itself at the end. Your viewers see the platform’s “live” label.', points: ['YouTube, Facebook, TikTok, Twitch and more, several at once', 'Landscape or portrait, 720p or 1080p', 'No points · 2 months offered when Weechat Camera is activated'], status: 'Windows app · Live broadcasting' },
-    { title: 'Camera & screen live: what is happening now, live.', text: 'Film an event with your camera, or show your PC screen, with your microphone. Weechat sends it in real time to your pages, with no other software to install.', points: ['Your camera or the PC screen, with or without microphone', 'Several networks at once', 'No points · 2 months offered when Weechat Camera is activated'], status: 'Windows app · Live broadcasting' },
-    { title: 'Create an avatar video from your video and a photo.', text: 'Import a video up to 15 seconds and an authorised photo. The person in the photo says the same words, in the original voice, with the photo’s or the video’s scenery. Transformation costs 5 points/s at 720p. The resulting MP4 can then be broadcast on repeat. A first real output still needs validation.', points: ['Photo and video in a dedicated screen', 'Estimate before upload · server-verified price', 'MP4 saved to your Desktop'], status: 'Windows · output validation pending' },
-    { title: 'Restyle Live: change your image style.', text: 'Apply live webcam filters: monochrome, vivid colours, contrast.', points: ['Filters applied live', 'Processed on your device', 'No points used'], status: 'In the browser' },
+    { title: 'Your live avatar, with or without translated speech.', text: `In the Windows app: Visual at ${SWAP_POINTS_PER_SECOND} points/s, or Voice & Translation at ${SWAP_VOICE_POINTS_PER_SECOND} points/s. Pick an avatar or import your photo, then select “Weechat Camera” in your calling app.`, points: [`${CAMERA_SWAP_GIFT_MINUTES} free minutes when you activate the camera`, 'Private webcam preview before going live', 'No graphics card: computed online'], status: 'Windows app' },
+    { title: 'Speak your language, they hear theirs.', text: 'Calls and lives translated both ways, with voice and subtitles. More than 50 languages.', points: ['1 free minute to try', 'Live translated voice and subtitles', 'Time counted by the second'], status: 'Browser and Windows app' },
+    { title: 'Looping video, replay and live: one studio.', text: 'Play a video in Weechat Camera, air a recorded video as a live, or show your camera and screen on YouTube, Facebook, TikTok and Twitch.', points: ['One pass for all three', 'Several networks at once', 'No points used'], status: 'Windows app' },
+    { title: 'Messages in another voice, photos that talk.', text: `Change your voice or turn text into an audio message (${VOICE_MESSAGE_SECONDS} s max). Or make a photo say your words.`, points: ['Voice messages: from your audio balance', `Talking photo: ${AI_TASK_PRICES.talkingPhotoPerSecond} points per second`, `Video transformation in the app: ${AI_TASK_PRICES.characterSwapPerSecond} points per second`], status: 'On the website' },
   ],
   studioDemo: { video: 'My video.mp4', photo: 'Face photo', result: 'Avatar video.mp4', loop: 'Loop playback', cam: 'Weechat Camera', mic: 'Virtual mic', processing: 'Transforming…' },
   bubbles: ['Bonjour, vous m’entendez bien ?', 'Hello, can you hear me clearly?'],
   try: 'Read this feature guide',
-  ctas: ['Try Swap Live', 'Try translation', 'Download Studio', 'Start a replay', 'Go live', 'Create my avatar video', 'Try Restyle'],
+  ctas: ['Try Swap Live', 'Try translation', 'Discover Camera Studio', 'Create a voice message'],
   featured: 'Featured',
   guide: 'Guide',
   secEyebrow: 'Privacy', secTitle: 'Your faces stay yours.',
@@ -191,20 +183,20 @@ const en: typeof fr = {
   cardTitle: 'International & diaspora', cardText: 'Pay with your Visa or Mastercard, wherever you are. Automatic conversion to FCFA.',
   cardNetworks: 'Accepted payment networks', cardNote: 'International currencies supported',
   priceEyebrow: 'Pay as you go', priceTitle: 'Simple, transparent pricing', priceText: 'You only pay for what you use. No subscription, no hidden fees.',
-  priceModeHint: 'Pick your use: video points, translation minutes or live broadcasting.',
+  priceModeHint: 'Pick your use: points, audio or Camera Studio.',
   modeSwap: 'Swap Live', modeAudio: 'Audio', showPricesIn: 'Show prices in:',
   swapTitle: 'Swap Live', swapSub: 'Transform your face and appearance in real time.',
   audioTitle: 'Audio translation', audioSub: 'Speak. We translate your voice in real time.',
   points: 'points', bonusLabel: 'Included bonus', choose: 'Choose', popular: 'Best choice', days: 'days',
-  consumptionNote: 'Usage: Swap Live Visual 2 pts/s · Swap Live Voice & Translation 5 pts/s · Studio Video Broadcast (stream a ready video live) 1 pt/s · Studio Avatar Transformation (AI replaces the face in your video with a photo) 5 pts/s. A pack’s points work for all of these.',
-  camTitle: 'Weechat Camera licence', camSub: 'One-time payment · lifetime', camLines: ['Weechat appears as a camera in WhatsApp, Facebook Live, TikTok, Google Meet, Zoom', 'No expiry', 'Included in Premium and Ultimate'], camNote: '',
+  consumptionNote: `Swap Live Visual ${SWAP_POINTS_PER_SECOND} pts/s · Voice & Translation ${SWAP_VOICE_POINTS_PER_SECOND} pts/s · Talking photo ${AI_TASK_PRICES.talkingPhotoPerSecond} pts/s · Video transformation ${AI_TASK_PRICES.characterSwapPerSecond} pts/s (Windows app). Camera Studio uses no points.`,
+  camTitle: 'Weechat Camera licence', camSub: 'One-time payment · lifetime', camLines: ['Weechat appears as a camera in WhatsApp, Facebook Live, TikTok, Google Meet, Zoom', `${CAMERA_SWAP_GIFT_MINUTES} min of Swap Live included on activation`, 'No expiry', 'Included in Premium and Ultimate'], camNote: '',
   priceDisclaimer: 'One-time payment per pack, no commitment.',
   faqTitle: 'Frequently asked questions',
   faq: [
-    ['How do points work?', 'You buy prepaid points consumed by your actions: 2 points per second of Swap Live Visual or Restyle, 5 points per second of Swap Live Voice & Translation, 2 points per photo. Points are not call minutes.'],
+    ['How do points work?', `You buy prepaid points used by the second: ${SWAP_POINTS_PER_SECOND} for Swap Live Visual, ${SWAP_VOICE_POINTS_PER_SECOND} for Voice & Translation, ${AI_TASK_PRICES.talkingPhotoPerSecond} for a talking photo, ${AI_TASK_PRICES.characterSwapPerSecond} for video transformation. Points are not call minutes.`],
     ['How do I use Weechat on WhatsApp, Zoom or Discord?', 'Weechat appears as a virtual camera and microphone that you select in your calling app.'],
     ['Do I need a powerful computer or a GPU?', 'No. Swap Live is computed online, so no graphics card is needed. You need a stable Internet connection; smoothness depends on your connection.'],
-    ['Can I use Weechat on my phone?', 'The Studio works in a mobile browser for trials.'],
+    ['Can I use Weechat on my phone?', 'Translation, voice messages and talking photo work in a phone browser. Swap Live and Camera Studio need a Windows PC.'],
     ['Is Weechat available on Mac?', 'The virtual camera module targets Windows first. A Mac version is under consideration, with no confirmed date.'],
     ['What happens if I run out of points during a live?', 'The live stops cleanly when your points run out. Top up in seconds by Mobile Money or card to continue.'],
     ['Does the app keep my videos or my faces?', 'No. No audio or video recording is kept, and your uploaded photos stay in your browser.'],
@@ -212,20 +204,19 @@ const en: typeof fr = {
     ['Am I responsible for the content I create?', 'Yes. You must disclose generated content as such and comply with the laws of your country.'],
   ],
   helpTitle: 'Need help installing?', helpText: 'Struggling with setup or the virtual camera? Write to us, we’ll guide you step by step.', helpCta: 'Contact us',
-  finalTitle: 'Start your first trial today.', finalText: 'Create your account and test voice translation in the Studio.', signup: 'Create my account', haveAccount: 'I already have an account',
+  finalTitle: 'Start your first trial today.', finalText: 'Create your account: 1 free audio minute to try.', signup: 'Create my account', haveAccount: 'I already have an account',
   footerLegal: 'Terms of use', footerPrivacy: 'Privacy', footerResp: 'Responsible use · 18+',
 };
 export const landingCopy = (l: L) => (l === 'en' ? en : fr);
 export const EUR_TO_XOF = 655.957; // fixed official parity
 
 // Plan line presentation: each line gets an icon kind; bonuses and validity are shown apart.
-export type LineKind = 'live' | 'restyle' | 'photo' | 'translate' | 'vcam' | 'languages' | 'speed' | 'support' | 'points' | 'validity';
+export type LineKind = 'live' | 'photo' | 'translate' | 'vcam' | 'languages' | 'speed' | 'support' | 'points' | 'validity';
 export function classifyLine(line: string): { kind: LineKind; bonus: boolean } {
   const l = line.toLowerCase();
   const bonus = l.startsWith('bonus') || l.includes('virtuelle') || l.includes('virtual camera') || l.includes('prioritaire') || l.includes('priority');
   const kind: LineKind = l.includes('valable') || l.includes('valid') ? 'validity'
     : l.includes('virtuel') || l.includes('virtual') ? 'vcam'
-    : l.includes('restyle') ? 'restyle'
     : l.includes('studio') ? 'live'
     : l.includes('photo') ? 'photo'
     : l.includes('point') ? 'points'

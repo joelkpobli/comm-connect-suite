@@ -56,22 +56,21 @@ describe('Camera licence checkout entry', () => {
     expect(screen.getByRole('button', { name: 'Activer la caméra Weechat' })).toBeEnabled();
   });
 
-  it('opens the live broadcasting passes from the dashboard link and requires the camera licence', async () => {
-    state.hash = 'diffusion';
+  it('opens the Studio Caméra pass from the dashboard link and requires the camera licence', async () => {
+    state.hash = 'studio';
     render(<CreditsPage embedded />);
-    expect(await screen.findByRole('button', { name: /Pass Duo · 30 jours/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Pass Studio Caméra · 30 jours/ })).toBeTruthy();
     const locked = screen.getByRole('button', { name: 'Activez d’abord votre licence caméra' }) as HTMLButtonElement;
     expect(locked.disabled).toBe(true);
     expect(state.checkout).not.toHaveBeenCalled();
   });
 
-  it('submits the chosen broadcasting pass once the licence is active', async () => {
-    state.hash = 'diffusion'; state.licence = true;
+  it('submits the chosen pass once the licence is active', async () => {
+    state.hash = 'studio'; state.licence = true;
     state.checkout.mockResolvedValue({ ok: false });
     render(<CreditsPage embedded />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Rediffusion' }));
-    fireEvent.click(screen.getByRole('button', { name: /Pass Rediffusion · 1 an/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pass Studio Caméra · 1 an/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuer vers le paiement' }));
-    await waitFor(() => expect(state.checkout).toHaveBeenCalledWith({ data: { itemId: 'stream-replay-365', method: 'mobile' } }));
+    await waitFor(() => expect(state.checkout).toHaveBeenCalledWith({ data: { itemId: 'studio-year', method: 'mobile' } }));
   });
 });

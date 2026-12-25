@@ -9,7 +9,7 @@ describe('Founder payment counts', () => {
     expect(result.get('sebpay:cs_1')).toEqual({ label: 'Weechat Audio Découverte', at: row.created_at, userId: 'buyer' });
   });
   it('counts licences and stream passes even with no points or minutes', () => {
-    const result = summarizePayments([], [], [{ ...journal, item_id: 'camera-license' }, { ...journal, session_id: 'cs_2', item_id: 'stream-duo-7' }]);
+    const result = summarizePayments([], [], [{ ...journal, item_id: 'camera-license' }, { ...journal, session_id: 'cs_2', item_id: 'studio-week' }]);
     expect(result.size).toBe(2);
     expect(result.get('sebpay:cs_1')?.label).toContain('Licence');
     expect(result.get('sebpay:cs_2')?.label).toContain('Weechat');

@@ -4,23 +4,24 @@ import { swapPlans, audioPlans, momoCountries, consumption, landingCopy } from '
 describe('Grille tarifaire en points (présentation)', () => {
   it('propose les 5 packs Swap Live avec les prix et points exacts', () => {
     expect(swapPlans.map(p => p.id)).toEqual(['decouverte', 'starter', 'standard', 'premium', 'ultimate']);
-    expect(swapPlans.map(p => p.price.XOF)).toEqual(['3 900', '12 900', '31 900', '62 900', '124 900']);
+    expect(swapPlans.map(p => p.price.XOF)).toEqual(['2 900', '9 600', '24 000', '48 000', '96 000']);
     expect(swapPlans.map(p => p.points)).toEqual([720, 2400, 6000, 12000, 24000]);
     expect(swapPlans.find(p => p.id === 'standard')?.popular).toBe(true);
   });
 
-  it('garde au moins 70 % de bénéfice sur chaque pack Swap Live', () => {
-    // Coût fournisseur de la vidéo en direct : 3,1 FCFA par seconde, soit 1,55 FCFA par point (2 points/s).
+  it('vend le point 4 FCFA et garde environ 60 % de marge sur la vidéo en direct', () => {
+    // Coût fournisseur : 3,1 FCFA par seconde, soit 1,55 FCFA par point (2 points/s).
     for (const p of swapPlans) {
-      const price = Number(p.price.XOF.replace(/\D/g, '')), cost = (p.points ?? 0) * 1.55;
-      expect((price - cost) / price).toBeGreaterThanOrEqual(0.7);
+      const price = Number(p.price.XOF.replace(/\D/g, '')), points = p.points ?? 0;
+      expect(Math.abs(price - points * 4)).toBeLessThanOrEqual(20);
+      expect((price - points * 1.55) / price).toBeGreaterThanOrEqual(0.6);
     }
   });
 
   it('propose les 3 packs Audio avec les durées exactes', () => {
     expect(audioPlans.map(p => p.id)).toEqual(['audio-flash', 'audio-pro', 'audio-marathon']);
     expect(audioPlans.map(p => p.audioMin)).toEqual([30, 120, 300]);
-    expect(audioPlans.map(p => p.price.XOF)).toEqual(['2 900', '8 900', '24 900']);
+    expect(audioPlans.map(p => p.price.XOF)).toEqual(['3 900', '14 900', '34 900']);
   });
 
   it('affiche chaque prix dans les trois devises', () => {
@@ -40,13 +41,13 @@ describe('Grille tarifaire en points (présentation)', () => {
   });
 
   it('consomme des points par seconde, jamais des minutes d’appel', () => {
-    expect(consumption).toEqual({ live: 2, restyle: 2, photo: 2 });
+    expect(consumption).toEqual({ live: 2, voice: 5 });
     const faq = landingCopy('fr').faq[0]!;
     expect(faq[1]).toContain('ne correspondent pas à des minutes d’appel');
   });
 
-  it('présente les 4 onglets de fonctionnalités et 9 questions FAQ', () => {
-    expect(landingCopy('fr').tabs).toEqual(['Swap Live', 'Traduction en temps réel', 'Studio Diffusion Vidéo', 'Rediffusion en direct', 'Direct caméra et écran', 'Studio Transformation Avatar', 'Restyle Live']);
+  it('présente les 4 familles de fonctions et 9 questions FAQ', () => {
+    expect(landingCopy('fr').tabs).toEqual(['Swap Live', 'Traduction en direct', 'Studio Caméra', 'Message Vocal et photo parlante']);
     expect(landingCopy('fr').faq).toHaveLength(9);
     expect(landingCopy('en').faq).toHaveLength(9);
   });
@@ -69,19 +70,14 @@ describe('présentation des lignes de pack', () => {
 
 import { cameraLicense, studioRates } from '@/lib/weechat/landing-copy';
 describe('Studio et licence caméra', () => {
-  it('Transformation Avatar coûte plus que Diffusion Vidéo (1 pt/s contre 5 pts/s)', () => {
-    expect(studioRates).toEqual({ cas1: 1, cas2: 5 });
+  it('la transformation vidéo coûte 3 points par seconde', () => {
+    expect(studioRates.cas2).toBe(3);
   });
   it('la licence Weechat Camera coûte 10 000 FCFA une seule fois, incluse en Premium et Ultimate', () => {
     expect(cameraLicense.priceXOF).toBe(10000);
     expect(cameraLicense.includedIn).toEqual(['premium', 'ultimate']);
   });
-  it('Diffusion Vidéo dès Starter, Transformation Avatar dès Standard', () => {
-    const has = (id: string, t: string) => swapPlans.find(p => p.id === id)!.lines.fr.some(l => l.includes(t));
-    expect(has('decouverte', 'Studio')).toBe(false);
-    expect(has('starter', 'Diffusion Vidéo')).toBe(true);
-    expect(has('starter', 'Transformation Avatar')).toBe(false);
-    for (const id of ['standard', 'premium', 'ultimate']) expect(has(id, 'Transformation Avatar')).toBe(true);
+  it('affiche la durée d’appel de chaque pack selon ses points', () => {
     const visual = swapPlans.map(p => p.lines.fr[0]);
     expect(visual).toEqual(['Swap Live Visuel : 6 min', 'Swap Live Visuel : 20 min', 'Swap Live Visuel : 50 min', 'Swap Live Visuel : 1 h 40 min', 'Swap Live Visuel : 3 h 20 min']);
   });

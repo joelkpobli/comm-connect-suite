@@ -52,6 +52,7 @@ function CameraRecovery({ step, locale, name, unsubscribeUrl }: Props & { step: 
     <Video href={`${SITE}${liveVideo.url}`} image={`${SITE}${liveThumb.url}`} title={fr ? '2. L’avatar suit les mouvements en direct (2 min 13)' : '2. The avatar follows movements live (2 min 13)'} />
     <Text style={styles.text}><strong>{fr ? 'Avec l’activation de Weechat Camera :' : 'With Weechat Camera activation:'}</strong><br />
       {fr ? '• La licence caméra à vie, sans abonnement.' : '• A lifetime camera licence, with no subscription.'}<br />
+      {fr ? '• 10 minutes d’appel vidéo avec avatar offertes (mode visuel).' : '• 10 free minutes of avatar video calls (visual mode).'}<br />
       {fr ? `• 2 mois offerts (${CAMERA_STREAM_DAYS} jours) de lives sur vos réseaux : rediffusion en direct d’une vidéo et direct caméra, selon les accès de votre plateforme.` : `• 2 months free (${CAMERA_STREAM_DAYS} days) of social lives: replay a video as a live or go live with your camera, subject to your platform’s access rules.`}<br />
       {fr ? `• La diffusion en boucle : ${CAMERA_STUDIO_BONUS_SECONDS / 3600} heures de vidéos dans Weechat Camera, valables 1 an.` : `• Looping videos: ${CAMERA_STUDIO_BONUS_SECONDS / 3600} hours in Weechat Camera, valid for 1 year.`}</Text>
     <Button href={CAMERA_URL} style={styles.button}>{fr ? 'Activer Weechat Camera' : 'Activate Weechat Camera'}</Button>

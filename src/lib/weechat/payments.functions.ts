@@ -11,13 +11,9 @@ export const startCheckout = createServerFn({ method: 'POST' }).middleware([requ
     const origin = new URL(getRequest().url).origin;
     try {
       if (data.itemId.startsWith('studio-')) {
+        // The Studio Caméra pass needs the camera licence, and is only sold while all its rights can be delivered.
         const { studioReady } = await import('./studio-hours');
         if (!(await studioReady(context.supabase))) return { ok: false as const };
-        const { data: account } = await context.supabase.auth.getUser();
-        if (!account.user?.app_metadata?.['camera_license']) return { ok: false as const };
-      }
-      if (data.itemId.startsWith('stream-')) {
-        // Broadcasting needs the camera licence, and a pass is only sold while its rights can be delivered.
         const { data: account } = await context.supabase.auth.getUser();
         if (!account.user?.app_metadata?.['camera_license']) return { ok: false as const };
         if ((await context.supabase.rpc('get_stream_pass')).error) return { ok: false as const };

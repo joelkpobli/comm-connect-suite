@@ -29,6 +29,7 @@ import { Route as AuthenticatedAvatarsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedCreditsRouteImport } from './routes/_authenticated/credits'
 import { Route as AuthenticatedFondateurRouteImport } from './routes/_authenticated/fondateur'
 import { Route as AuthenticatedHistoriqueRouteImport } from './routes/_authenticated/historique'
+import { Route as AuthenticatedMessageVocalRouteImport } from './routes/_authenticated/message-vocal'
 import { Route as AuthenticatedPaiementRetourRouteImport } from './routes/_authenticated/paiement-retour'
 import { Route as AuthenticatedParametresRouteImport } from './routes/_authenticated/parametres'
 import { Route as AuthenticatedRestyleLiveRouteImport } from './routes/_authenticated/restyle-live'
@@ -37,6 +38,8 @@ import { Route as AuthenticatedSwapLiveRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSwapPhotoRouteImport } from './routes/_authenticated/swap-photo'
 import { Route as AuthenticatedTableauDeBordRouteImport } from './routes/_authenticated/tableau-de-bord'
 import { Route as AuthenticatedTraductionRouteImport } from './routes/_authenticated/traduction'
+import { Route as StudioCameraIndexRouteImport } from './routes/studio-camera.index'
+import { Route as StudioCameraFonctionRouteImport } from './routes/studio-camera.$fonction'
 import { Route as AuthenticatedTableauDeBordAffiliationRouteImport } from './routes/_authenticated/tableau-de-bord_.affiliation'
 import { Route as ApiPublicCloudEndpointRouteImport } from './routes/api/public/cloud-endpoint'
 import { Route as ApiPublicDesktopAiRouteImport } from './routes/api/public/desktop-ai'
@@ -150,6 +153,12 @@ const AuthenticatedHistoriqueRoute = AuthenticatedHistoriqueRouteImport.update({
   path: '/historique',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMessageVocalRoute =
+  AuthenticatedMessageVocalRouteImport.update({
+    id: '/message-vocal',
+    path: '/message-vocal',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPaiementRetourRoute =
   AuthenticatedPaiementRetourRouteImport.update({
     id: '/paiement-retour',
@@ -192,6 +201,16 @@ const AuthenticatedTraductionRoute = AuthenticatedTraductionRouteImport.update({
   id: '/traduction',
   path: '/traduction',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const StudioCameraIndexRoute = StudioCameraIndexRouteImport.update({
+  id: '/studio-camera/',
+  path: '/studio-camera/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioCameraFonctionRoute = StudioCameraFonctionRouteImport.update({
+  id: '/studio-camera/$fonction',
+  path: '/studio-camera/$fonction',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedTableauDeBordAffiliationRoute =
   AuthenticatedTableauDeBordAffiliationRouteImport.update({
@@ -282,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/credits': typeof AuthenticatedCreditsRoute
   '/fondateur': typeof AuthenticatedFondateurRoute
   '/historique': typeof AuthenticatedHistoriqueRoute
+  '/message-vocal': typeof AuthenticatedMessageVocalRoute
   '/paiement-retour': typeof AuthenticatedPaiementRetourRoute
   '/parametres': typeof AuthenticatedParametresRoute
   '/restyle-live': typeof AuthenticatedRestyleLiveRoute
@@ -290,6 +310,8 @@ export interface FileRoutesByFullPath {
   '/swap-photo': typeof AuthenticatedSwapPhotoRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/traduction': typeof AuthenticatedTraductionRoute
+  '/studio-camera/$fonction': typeof StudioCameraFonctionRoute
+  '/studio-camera/': typeof StudioCameraIndexRoute
   '/tableau-de-bord/affiliation': typeof AuthenticatedTableauDeBordAffiliationRoute
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
@@ -324,6 +346,7 @@ export interface FileRoutesByTo {
   '/credits': typeof AuthenticatedCreditsRoute
   '/fondateur': typeof AuthenticatedFondateurRoute
   '/historique': typeof AuthenticatedHistoriqueRoute
+  '/message-vocal': typeof AuthenticatedMessageVocalRoute
   '/paiement-retour': typeof AuthenticatedPaiementRetourRoute
   '/parametres': typeof AuthenticatedParametresRoute
   '/restyle-live': typeof AuthenticatedRestyleLiveRoute
@@ -332,6 +355,8 @@ export interface FileRoutesByTo {
   '/swap-photo': typeof AuthenticatedSwapPhotoRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/traduction': typeof AuthenticatedTraductionRoute
+  '/studio-camera/$fonction': typeof StudioCameraFonctionRoute
+  '/studio-camera': typeof StudioCameraIndexRoute
   '/tableau-de-bord/affiliation': typeof AuthenticatedTableauDeBordAffiliationRoute
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
@@ -368,6 +393,7 @@ export interface FileRoutesById {
   '/_authenticated/credits': typeof AuthenticatedCreditsRoute
   '/_authenticated/fondateur': typeof AuthenticatedFondateurRoute
   '/_authenticated/historique': typeof AuthenticatedHistoriqueRoute
+  '/_authenticated/message-vocal': typeof AuthenticatedMessageVocalRoute
   '/_authenticated/paiement-retour': typeof AuthenticatedPaiementRetourRoute
   '/_authenticated/parametres': typeof AuthenticatedParametresRoute
   '/_authenticated/restyle-live': typeof AuthenticatedRestyleLiveRoute
@@ -376,6 +402,8 @@ export interface FileRoutesById {
   '/_authenticated/swap-photo': typeof AuthenticatedSwapPhotoRoute
   '/_authenticated/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/_authenticated/traduction': typeof AuthenticatedTraductionRoute
+  '/studio-camera/$fonction': typeof StudioCameraFonctionRoute
+  '/studio-camera/': typeof StudioCameraIndexRoute
   '/_authenticated/tableau-de-bord_/affiliation': typeof AuthenticatedTableauDeBordAffiliationRoute
   '/api/public/cloud-endpoint': typeof ApiPublicCloudEndpointRoute
   '/api/public/desktop-ai': typeof ApiPublicDesktopAiRoute
@@ -412,6 +440,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/fondateur'
     | '/historique'
+    | '/message-vocal'
     | '/paiement-retour'
     | '/parametres'
     | '/restyle-live'
@@ -420,6 +449,8 @@ export interface FileRouteTypes {
     | '/swap-photo'
     | '/tableau-de-bord'
     | '/traduction'
+    | '/studio-camera/$fonction'
+    | '/studio-camera/'
     | '/tableau-de-bord/affiliation'
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
@@ -454,6 +485,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/fondateur'
     | '/historique'
+    | '/message-vocal'
     | '/paiement-retour'
     | '/parametres'
     | '/restyle-live'
@@ -462,6 +494,8 @@ export interface FileRouteTypes {
     | '/swap-photo'
     | '/tableau-de-bord'
     | '/traduction'
+    | '/studio-camera/$fonction'
+    | '/studio-camera'
     | '/tableau-de-bord/affiliation'
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
@@ -497,6 +531,7 @@ export interface FileRouteTypes {
     | '/_authenticated/credits'
     | '/_authenticated/fondateur'
     | '/_authenticated/historique'
+    | '/_authenticated/message-vocal'
     | '/_authenticated/paiement-retour'
     | '/_authenticated/parametres'
     | '/_authenticated/restyle-live'
@@ -505,6 +540,8 @@ export interface FileRouteTypes {
     | '/_authenticated/swap-photo'
     | '/_authenticated/tableau-de-bord'
     | '/_authenticated/traduction'
+    | '/studio-camera/$fonction'
+    | '/studio-camera/'
     | '/_authenticated/tableau-de-bord_/affiliation'
     | '/api/public/cloud-endpoint'
     | '/api/public/desktop-ai'
@@ -537,6 +574,8 @@ export interface RootRouteChildren {
   StudioCreationRoute: typeof StudioCreationRoute
   TelechargerRoute: typeof TelechargerRoute
   UsagesInterditsRoute: typeof UsagesInterditsRoute
+  StudioCameraFonctionRoute: typeof StudioCameraFonctionRoute
+  StudioCameraIndexRoute: typeof StudioCameraIndexRoute
   ApiPublicCloudEndpointRoute: typeof ApiPublicCloudEndpointRoute
   ApiPublicDesktopAiRoute: typeof ApiPublicDesktopAiRoute
   ApiPublicDesktopChargeRoute: typeof ApiPublicDesktopChargeRoute
@@ -693,6 +732,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistoriqueRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/message-vocal': {
+      id: '/_authenticated/message-vocal'
+      path: '/message-vocal'
+      fullPath: '/message-vocal'
+      preLoaderRoute: typeof AuthenticatedMessageVocalRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/paiement-retour': {
       id: '/_authenticated/paiement-retour'
       path: '/paiement-retour'
@@ -748,6 +794,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/traduction'
       preLoaderRoute: typeof AuthenticatedTraductionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/studio-camera/': {
+      id: '/studio-camera/'
+      path: '/studio-camera'
+      fullPath: '/studio-camera/'
+      preLoaderRoute: typeof StudioCameraIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio-camera/$fonction': {
+      id: '/studio-camera/$fonction'
+      path: '/studio-camera/$fonction'
+      fullPath: '/studio-camera/$fonction'
+      preLoaderRoute: typeof StudioCameraFonctionRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/tableau-de-bord_/affiliation': {
       id: '/_authenticated/tableau-de-bord_/affiliation'
@@ -848,6 +908,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreditsRoute: typeof AuthenticatedCreditsRoute
   AuthenticatedFondateurRoute: typeof AuthenticatedFondateurRoute
   AuthenticatedHistoriqueRoute: typeof AuthenticatedHistoriqueRoute
+  AuthenticatedMessageVocalRoute: typeof AuthenticatedMessageVocalRoute
   AuthenticatedPaiementRetourRoute: typeof AuthenticatedPaiementRetourRoute
   AuthenticatedParametresRoute: typeof AuthenticatedParametresRoute
   AuthenticatedRestyleLiveRoute: typeof AuthenticatedRestyleLiveRoute
@@ -864,6 +925,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCreditsRoute: AuthenticatedCreditsRoute,
   AuthenticatedFondateurRoute: AuthenticatedFondateurRoute,
   AuthenticatedHistoriqueRoute: AuthenticatedHistoriqueRoute,
+  AuthenticatedMessageVocalRoute: AuthenticatedMessageVocalRoute,
   AuthenticatedPaiementRetourRoute: AuthenticatedPaiementRetourRoute,
   AuthenticatedParametresRoute: AuthenticatedParametresRoute,
   AuthenticatedRestyleLiveRoute: AuthenticatedRestyleLiveRoute,
@@ -896,6 +958,8 @@ const rootRouteChildren: RootRouteChildren = {
   StudioCreationRoute: StudioCreationRoute,
   TelechargerRoute: TelechargerRoute,
   UsagesInterditsRoute: UsagesInterditsRoute,
+  StudioCameraFonctionRoute: StudioCameraFonctionRoute,
+  StudioCameraIndexRoute: StudioCameraIndexRoute,
   ApiPublicCloudEndpointRoute: ApiPublicCloudEndpointRoute,
   ApiPublicDesktopAiRoute: ApiPublicDesktopAiRoute,
   ApiPublicDesktopChargeRoute: ApiPublicDesktopChargeRoute,

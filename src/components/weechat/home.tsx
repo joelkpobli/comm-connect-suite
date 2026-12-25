@@ -2,12 +2,12 @@ import { OfferSelector } from './offer-selector';
 import { useQuery } from '@tanstack/react-query';
 import { getStudioAvailability } from '@/lib/weechat/studio-hours.functions';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
-import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
-import { StreamFormulaPicker } from './stream-offers';
+import { CameraBenefits } from './camera-benefits';
+import avatars from '@/lib/weechat/library-avatars.json';
 import { VirtualNumbersOffer } from './virtual-numbers-offer';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, Check, ChevronDown, CreditCard, Fingerprint, Lock, ShieldCheck, Smartphone, Trash2, EyeOff, MessageCircle, Video, Mic, Wand2, Image as ImageIcon, Languages, Camera, Zap, Headphones, Film, Repeat, Plus, Coins, CalendarClock, Gift, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Fingerprint, Lock, ShieldCheck, Trash2, EyeOff, MessageCircle, Video, Image as ImageIcon, Languages, Camera, Zap, Headphones, Coins, CalendarClock, Gift, Mic, Play, type LucideIcon } from 'lucide-react';
 import 'flag-icons/css/flag-icons.min.css';
 import { PaymentLogo } from './payment-logos';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import { useDemo } from './provider';
 import { landingCopy, landingFaces, swapPlans, audioPlans, momoCountries, momoOperators, classifyLine, cameraLicense, type LineKind, type Currency, type Plan } from '@/lib/weechat/landing-copy';
 import { whatsappLink } from '@/lib/weechat/contact';
 import { CameraNotaBene, PlanCompare } from './pricing-extras';
-import { SwapDemo, TranslateDemo, BroadcastDemo, TransformDemo, RestyleDemo, StreamDemo } from './live-demos';
+import { SwapDemo, TranslateDemo, StreamDemo } from './live-demos';
 
 import heroPortrait from '@/assets/hero-portrait.jpg';
 import personaF1 from '@/assets/faces/face1.webp';
@@ -35,12 +35,31 @@ const platformLogos: { name: string; svg: React.ReactNode }[] = [
   { name: 'Discord', svg: <svg viewBox="0 0 24 24" width="18" height="18" fill="#5865F2"><path d="M19.3 5.4A16 16 0 0 0 15.4 4l-.5 1a14 14 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.4C2.2 9.3 1.5 13.1 1.8 16.8A16 16 0 0 0 6.7 20l1-1.7a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.7a16 16 0 0 0 4.9-3.2c.4-4.2-.7-7.9-2.9-11.4ZM8.7 14.6c-1 0-1.7-.9-1.7-2s.7-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Zm6.6 0c-1 0-1.7-.9-1.7-2s.7-2 1.7-2 1.8.9 1.7 2c0 1.1-.7 2-1.7 2Z"/></svg> },
 ];
 
-const featureRoutes = ['/swap-live', '/traduction', '/telecharger', '/telecharger', '/telecharger', '/telecharger', '/restyle-live'] as const;
-const featureIds = ['swap', 'translation', 'studio', 'replay', 'direct', 'transform', 'restyle'] as const;
+const featureRoutes = ['/swap-live', '/traduction', '/studio-camera', '/message-vocal'] as const;
+const featureIds = ['swap', 'translation', 'studio', 'messages'] as const;
 // Section of the guides page that explains each feature step by step.
-const featureGuides = ['swap', 'translation', 'guide-boucle', 'guide-rediffusion', 'guide-direct', 'photo', 'restyle'] as const;
+const featureGuides = ['swap', 'translation', 'guide-diffusion', 'messages'] as const;
+const isNew = (id: string) => id === 'studio' || id === 'messages';
 
-const lineIcon: Record<LineKind, LucideIcon> = { live: Video, restyle: Wand2, photo: ImageIcon, translate: Languages, vcam: Camera, languages: Languages, speed: Zap, support: Headphones, points: Coins, validity: CalendarClock };
+/** A still picture until the visitor asks for the demonstration, so nothing heavy loads on its own. */
+function DemoOnDemand({ poster, label, children }: { poster: string; label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <>{children}</>;
+  return <button type="button" className="lp-poster" onClick={() => setOpen(true)}>
+    <img src={poster} alt="" loading="lazy" decoding="async" width={800} height={500} />
+    <span><Play size={18} aria-hidden="true" />{label}</span>
+  </button>;
+}
+
+function VoiceCard({ fr }: { fr: boolean }) {
+  return <div className="lp-voice">
+    <p><Mic size={18} aria-hidden="true" />{fr ? 'Votre voix' : 'Your voice'}</p>
+    <div aria-hidden="true">{[10, 22, 34, 18, 40, 26, 14, 30, 20, 36, 12, 24].map((h, i) => <i key={i} style={{ height: h }} />)}</div>
+    <p><ArrowRight size={18} aria-hidden="true" />{fr ? 'Message avec la voix choisie · MP3' : 'Message in the chosen voice · MP3'}</p>
+  </div>;
+}
+
+const lineIcon: Record<LineKind, LucideIcon> = { live: Video, photo: ImageIcon, translate: Languages, vcam: Camera, languages: Languages, speed: Zap, support: Headphones, points: Coins, validity: CalendarClock };
 const opTones: Record<string, string> = {
   'Wave': 'light', 'Orange Money': 'light', 'MTN MoMo': 'mtn',
   'Moov Money': 'dark', 'Airtel Money': 'light',
@@ -87,12 +106,14 @@ function HeroFaces({ fallback }: { fallback: string }) {
 export function HomePage() {
   const { locale } = useDemo(); const c = landingCopy(locale);
   const [tab, setTab] = useState(0);
-  const [mode, setMode] = useState<'swap' | 'audio' | 'studio' | 'stream'>('swap');
-  const [formula, setFormula] = useState<StreamFormula>('duo');
+  const [mode, setMode] = useState<'swap' | 'audio' | 'studio' | 'camera'>('swap');
   const { data: studioEnabled } = useQuery({ queryKey: ['studio-availability'], queryFn: () => getStudioAvailability(), staleTime: 60000 });
   const [cur, setCur] = useState<Currency>('XOF');
   const [open, setOpen] = useState<number | null>(0);
-  const plans = mode === 'swap' ? withStudioBonuses(swapPlans, studioEnabled === true) : mode === 'audio' ? audioPlans : mode === 'studio' ? studioPlans : streamPlans(formula, locale);
+  const plans = mode === 'swap' ? withStudioBonuses(swapPlans, studioEnabled === true) : mode === 'audio' ? audioPlans : mode === 'studio' ? studioPlans : [];
+  const fr = locale === 'fr';
+  const panel = c.panels[tab] ?? c.panels[0]!;
+  const id = featureIds[tab] ?? 'swap';
   return <div className="lp">
 
     <section className="lp-hero">
@@ -121,19 +142,24 @@ export function HomePage() {
     </section>
 
     <section id="features" className="lp-section"><h2>{c.featTitle}</h2>
-      <div className="lp-tabs">{(c.tabs ?? []).map((t, n) => <a key={t} href={`#feat-${featureIds[n]}`} className={tab === n ? 'active' : ''} onClick={() => setTab(n)}>{t}</a>)}</div>
-      {(c.panels ?? []).map((panel, n) => <div key={panel.title} id={`feat-${featureIds[n]}`} className={`lp-panel ${n % 2 ? 'rev' : ''}`}>
+      <div className="lp-tabs" role="tablist">{c.tabs.map((t, n) => <button key={t} type="button" role="tab" aria-selected={tab === n} className={tab === n ? 'active' : ''} onClick={() => setTab(n)}>{t}{isNew(featureIds[n] ?? '') && <em className="new-tag">{fr ? 'Nouveau' : 'New'}</em>}</button>)}</div>
+      <div id={`feat-${id}`} className="lp-panel" role="tabpanel">
         <div>
-          {n === 0 && <span className="lp-badge">{c.featured}</span>}
           <span className="lp-status">{panel.status}</span><h3>{panel.title}</h3><p>{panel.text}</p>
-          <ul>{(panel.points ?? []).map(p => <li key={p}><Check size={16} />{p}</li>)}</ul>
+          <ul>{panel.points.map(p => <li key={p}><Check size={16} />{p}</li>)}</ul>
           <div className="lp-actions">
-            <Button asChild><Link to={featureRoutes[n] ?? '/telecharger'}>{c.ctas[n]} <ArrowRight /></Link></Button>
-            <Button asChild variant="ghost"><Link to="/telecharger" hash={featureGuides[n] ?? 'guide-camera'}>{c.guide}</Link></Button>
+            <Button asChild><Link to={featureRoutes[tab] ?? '/telecharger'}>{c.ctas[tab]} <ArrowRight /></Link></Button>
+            {id === 'messages' && <Button asChild variant="outline"><Link to="/swap-photo">{fr ? 'Photo parlante' : 'Talking photo'}</Link></Button>}
+            <Button asChild variant="ghost"><Link to="/telecharger" hash={featureGuides[tab] ?? 'swap'}>{c.guide}</Link></Button>
           </div>
         </div>
-        <div className="lp-visual">{(() => { const fr = locale === 'fr'; const id = featureIds[n]; return id === 'swap' ? <SwapDemo fr={fr} /> : id === 'translation' ? <TranslateDemo fr={fr} /> : id === 'studio' ? <BroadcastDemo fr={fr} /> : id === 'replay' ? <StreamDemo fr={fr} kind="replay" /> : id === 'direct' ? <StreamDemo fr={fr} kind="direct" /> : id === 'transform' ? <TransformDemo fr={fr} /> : <RestyleDemo fr={fr} />; })()}</div>
-      </div>)}
+        <div className="lp-visual" key={id}>
+          {id === 'swap' ? <DemoOnDemand poster={avatars[0]?.url ?? heroPortrait} label={fr ? 'Voir la démo' : 'Watch the demo'}><SwapDemo fr={fr} /></DemoOnDemand>
+            : id === 'translation' ? <DemoOnDemand poster={avatars[1]?.url ?? heroPortrait} label={fr ? 'Voir la démo' : 'Watch the demo'}><TranslateDemo fr={fr} /></DemoOnDemand>
+            : id === 'studio' ? <DemoOnDemand poster={avatars[2]?.url ?? heroPortrait} label={fr ? 'Voir la démo' : 'Watch the demo'}><StreamDemo fr={fr} kind="replay" /></DemoOnDemand>
+            : <VoiceCard fr={fr} />}
+        </div>
+      </div>
     </section>
 
     <section id="security" className="lp-section"><span className="lp-eyebrow">{c.secEyebrow}</span><h2>{c.secTitle}</h2>
@@ -149,15 +175,19 @@ export function HomePage() {
       <span className="lp-eyebrow">{c.priceEyebrow}</span><h2>{c.priceTitle}</h2><p className="lp-lead">{c.priceText}</p>
       <div className="recharge-toolbar">
         <div className="offer-categories" role="group" aria-label={locale === 'fr' ? 'Service' : 'Service'}>
-          {([['swap', c.modeSwap], ['audio', c.modeAudio], ...(studioEnabled ? [['studio', locale === 'fr' ? 'Diffusion Studio' : 'Studio broadcasting']] : []), ['stream', locale === 'fr' ? 'Diffusion en direct' : 'Live broadcasting']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
+          {([['swap', fr ? 'Points' : 'Points'], ['audio', 'Audio'], ...(studioEnabled ? [['studio', fr ? 'Studio Caméra' : 'Camera Studio']] : []), ['camera', 'Weechat Camera']] as [typeof mode, string][]).map(([k, label]) => <Button variant="ghost" key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</Button>)}
         </div>
         <div className="offer-currencies" role="group" aria-label={locale === 'fr' ? 'Devise' : 'Currency'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
       </div>
-      {mode === 'stream' && <StreamFormulaPicker value={formula} onChange={setFormula} locale={locale} />}
-      <OfferSelector key={`${mode}-${formula}`} plans={plans} currency={cur} locale={locale} />
-      {mode === 'swap' && <p className="camera-inline"><Camera size={18} /><span>{locale === 'fr' ? 'Weechat Camera : licence à vie, incluse avec Premium et Ultimate.' : 'Weechat Camera: lifetime licence, included in Premium and Ultimate.'}</span><Button asChild variant="ghost"><Link to="/credits">{locale === 'fr' ? 'Voir la licence' : 'View licence'}<ArrowRight size={15} /></Link></Button></p>}
+      {mode === 'camera' ? <div className="lp-prices one camera-offer"><article className="lp-camcard">
+        <header><h3>{c.camTitle}</h3><span className="lp-badge">{c.camSub}</span></header>
+        <strong>{cameraLicense.price[cur]}<small>{cur === 'XOF' ? 'FCFA' : cur === 'EUR' ? '€' : '$'}</small></strong>
+        <CameraBenefits fr={fr} studioEnabled={studioEnabled === true} />
+        <Button asChild size="lg"><Link to="/credits" hash="camera">{fr ? 'Activer la caméra Weechat' : 'Activate Weechat Camera'}</Link></Button>
+      </article></div> : <OfferSelector key={mode} plans={plans} currency={cur} locale={locale} />}
       {mode === 'swap' && <PlanCompare locale={locale} cur={cur} studioEnabled={studioEnabled === true} />}
-      <small className="lp-conso">{studioEnabled ? (locale === 'fr' ? 'Swap Live Visuel : 2 points/s · Voix & Traduction : 5 points/s · Transformation IA : 5 points/s · Diffusion Studio : solde d’heures indépendant.' : 'Swap Live Visual: 2 points/s · Voice & Translation: 5 points/s · AI transformation: 5 points/s · Studio broadcasting: separate hours balance.') : c.consumptionNote}</small>
+      {mode === 'swap' && <small className="lp-conso">{c.consumptionNote}</small>}
+      {mode === 'studio' && <small className="lp-conso"><Link to="/studio-camera">{fr ? 'Voir les trois fonctions du Studio Caméra' : 'See the three Camera Studio features'}</Link></small>}
       <small className="lp-disclaimer">{c.priceDisclaimer}</small>
     </section>
 

@@ -5,7 +5,7 @@ import { sendTemplateEmail } from '@/lib/email-templates/send-email';
 const now = Date.parse('2026-12-25T00:00:00Z');
 const account = { email: 'member@example.com', email_confirmed_at: '2026-12-20T00:00:00Z' };
 describe('Offre de fin d’année', () => {
-  it('équivaut à deux minutes de mode visuel', () => { expect(YEAR_END_BONUS_POINTS).toBe(240); });
+  it('équivaut à dix minutes de mode visuel', () => { expect(YEAR_END_BONUS_POINTS).toBe(1200); });
   it('inclut le 31 décembre et ferme au 1er janvier UTC', () => {
     expect(yearEndActive(Date.parse('2026-12-31T23:59:59Z'))).toBe(true);
     expect(yearEndActive(Date.parse('2027-01-01T00:00:00Z'))).toBe(false);

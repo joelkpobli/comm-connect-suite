@@ -1,5 +1,5 @@
 // Server-fixed price: the character transformation is paid with video points.
-export const AI_TASK_PRICES = { characterSwapPerSecond: 5, talkingPhotoPerSecond: 25 } as const;
+export const AI_TASK_PRICES = { characterSwapPerSecond: 3, talkingPhotoPerSecond: 25 } as const;
 export const CHARACTER_SWAP_MAX_SECONDS = 15;
 export const CHARACTER_SWAP_MAX_BYTES = 25 * 1024 * 1024;
 export const TALKING_PHOTO_MAX_SECONDS = 16;

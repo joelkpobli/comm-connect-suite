@@ -1,10 +1,11 @@
-import { SWAP_POINTS_PER_SECOND } from './usage-meter';
+import { CAMERA_SWAP_GIFT_POINTS } from './gifts';
 
 export const YEAR_END_CAMPAIGN = 'year-end-2026';
 // Existing marketing ledger steps are shared across campaigns; this campaign has one send only.
 export const YEAR_END_STEP = '1h';
 export const YEAR_END_END = Date.parse('2027-01-01T00:00:00Z');
-export const YEAR_END_BONUS_POINTS = 120 * SWAP_POINTS_PER_SECOND;
+// The offer is the camera activation gift itself, added automatically since 25 Dec 2026.
+export const YEAR_END_BONUS_POINTS = CAMERA_SWAP_GIFT_POINTS;
 
 export function yearEndActive(now: number) {
   return now >= Date.parse('2026-12-24T23:44:00Z') && now < YEAR_END_END;

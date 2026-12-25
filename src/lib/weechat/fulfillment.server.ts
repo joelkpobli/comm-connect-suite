@@ -3,6 +3,8 @@
 import type { CatalogueItem } from './catalog';
 import { CAMERA_STUDIO_BONUS_SECONDS, studioClient, studioReady } from './studio-hours';
 import { CAMERA_STREAM_DAYS, cameraStreamGrant } from './stream-pass';
+import { giveCameraSwapGift } from './gifts.server';
+import { CAMERA_SWAP_GIFT_MINUTES } from './gifts';
 
 /** Credits a verified purchase; the unique reference makes every write idempotent. */
 export async function grantItem(item: CatalogueItem, userId: string, ref: string, provider: string, paidXOF: number = item.amountXOF) {
@@ -47,6 +49,7 @@ export async function grantItem(item: CatalogueItem, userId: string, ref: string
     // Two months of live broadcasting start with the licence; the owner-scoped reference keeps a retry or a second pack from adding more.
     const pass = await supabaseAdmin.rpc('grant_stream_pass', cameraStreamGrant(userId));
     if (pass.error) { console.error('stream pass failed', pass.error.message); throw new Error('Stream welcome fulfillment failed'); }
+    await giveCameraSwapGift(supabaseAdmin, userId);
     if (!data.user.app_metadata?.['camera_license']) {
       const r = await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...data.user.app_metadata, camera_license: true, camera_license_ref: ref } });
       if (r.error) throw new Error('Fulfillment failed');
@@ -63,12 +66,13 @@ async function sendReceipt(item: CatalogueItem, userId: string, ref: string, pro
     const email = data.user?.email;
     if (!email) return;
     const lines: string[] = [];
-    if ((item.studioSeconds ?? 0) > 0) lines.push(`${(item.studioSeconds ?? 0) / 3600} heures de diffusion Studio`);
-    if (item.streamKind) lines.push(`${item.streamKind === 'total' ? 'Rediffusion en direct et Direct caméra' : item.streamKind === 'replay' ? 'Rediffusion en direct' : 'Direct caméra'} : ${item.streamDays} jours de diffusion`);
+    if (item.streamKind) lines.push(`Pass Studio Caméra : vidéo en boucle, rediffusion et direct pendant ${item.streamDays} jours`);
+    else if ((item.studioSeconds ?? 0) > 0) lines.push(`${(item.studioSeconds ?? 0) / 3600} heures de vidéo en boucle`);
     if (item.points > 0) lines.push(`${item.points.toLocaleString('fr-FR')} points`);
     if (item.audioSeconds > 0) lines.push(`${Math.round(item.audioSeconds / 60)} minutes de traduction`);
     if (item.cameraLicense) lines.push('Licence Weechat Camera à vie');
     if (item.cameraLicense) lines.push(`${CAMERA_STREAM_DAYS} jours de diffusion en direct offerts`);
+    if (item.cameraLicense) lines.push(`${CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live offertes (une fois)`);
     const { sendTemplateEmail } = await import('@/lib/email-templates/send-email');
     await sendTemplateEmail('payment-receipt', email, { templateData: { packLabel: item.label, provider, lines, reference: ref }, idempotencyKey: `payment-receipt-${ref}` });
   } catch (e) { console.error('receipt email failed', e instanceof Error ? e.message : e); }

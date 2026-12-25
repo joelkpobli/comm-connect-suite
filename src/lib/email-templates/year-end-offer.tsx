@@ -6,24 +6,24 @@ import { WHATSAPP_CHANNEL_URL } from '../weechat/contact';
 interface Props { locale?: string; name?: string; unsubscribeUrl?: string }
 const SITE = 'https://www.weechat.online';
 const SUBJECT = {
-  fr: 'Offre de fin d’année : 2 minutes d’appel vidéo avec avatar offertes',
-  en: 'Year-end offer: 2 free minutes of avatar video calls',
+  fr: 'Offre de fin d’année : 10 minutes d’appel vidéo avec avatar offertes',
+  en: 'Year-end offer: 10 free minutes of avatar video calls',
 };
 
 export function YearEndOffer({ locale, name, unsubscribeUrl }: Props) {
   const l = emailLocale(locale), fr = l === 'fr';
   return <EmailFrame locale={l} name={name} preview={fr ? 'Activez votre accès avant le 31 décembre et profitez de votre bonus.' : 'Activate your access by December 31 and enjoy your bonus.'} title={fr ? 'Terminez l’année avec Weechat' : 'End the year with Weechat'} banner={<Section style={{ backgroundColor: '#070B12', borderRadius: '10px', borderBottom: '4px solid #19B5FE', padding: '14px 18px' }}><Img src={`${SITE}/icon-192.png`} width="36" height="36" alt="" style={{ display: 'inline-block', verticalAlign: 'middle' }} /><span style={{ color: '#ffffff', fontSize: '22px', fontWeight: 700, marginLeft: '12px' }}>Weechat</span></Section>}>
-    <Text style={styles.text}>{fr ? 'Merci pour votre inscription sur Weechat. Pour bien terminer l’année, nous offrons 2 minutes d’appel vidéo avec avatar réaliste à tous les membres qui activent leur accès payant entre maintenant et le 31 décembre 2026 inclus.' : 'Thank you for signing up to Weechat. To end the year, we are offering 2 minutes of realistic-avatar video calls to members who activate their paid access between now and December 31, 2026 inclusive.'}</Text>
+    <Text style={styles.text}>{fr ? 'Merci pour votre inscription sur Weechat. Pour bien terminer l’année, nous offrons 10 minutes d’appel vidéo avec avatar réaliste à tous les membres qui activent leur accès payant.' : 'Thank you for signing up to Weechat. To end the year, we are offering 10 minutes of realistic-avatar video calls to members who activate their paid access.'}</Text>
     <Text style={styles.text}>{fr ? 'Utilisez votre avatar pour vos appels sur WhatsApp, Telegram et d’autres applications sur ordinateur, selon leur compatibilité avec la caméra virtuelle.' : 'Use your avatar for calls on WhatsApp, Telegram and other desktop apps, subject to their virtual-camera compatibility.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Votre accès comprend :' : 'Your access includes:'}</strong><br />
       {fr ? '• Une licence à vie, sans abonnement.' : '• A lifetime licence, with no subscription.'}<br />
-      {fr ? '• 2 minutes d’appel vidéo avec avatar offertes dans le mode visuel.' : '• 2 free minutes of avatar video calls in visual mode.'}<br />
+      {fr ? '• 10 minutes d’appel vidéo avec avatar offertes dans le mode visuel.' : '• 10 free minutes of avatar video calls in visual mode.'}<br />
       {fr ? '• 2 mois offerts de diffusion en direct sur vos réseaux, selon les accès de votre plateforme.' : '• 2 free months of social live broadcasting, subject to your platform’s access rules.'}<br />
       {fr ? '• 72 heures de diffusion vidéo en boucle, valables 1 an.' : '• 72 hours of looping video broadcasts, valid for 1 year.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Comment en profiter ?' : 'How to claim the offer'}</strong><br />
-      {fr ? '1. Connectez-vous et activez votre accès payant avant la fin du 31 décembre (UTC).' : '1. Sign in and activate your paid access by the end of December 31 (UTC).'}<br />
+      {fr ? '1. Connectez-vous et activez votre accès payant.' : '1. Sign in and activate your paid access.'}<br />
       {fr ? '2. Installez Weechat sur votre PC Windows 10 ou 11, 64 bits.' : '2. Install Weechat on your 64-bit Windows 10 or 11 PC.'}<br />
-      {fr ? '3. Contactez-nous sur WhatsApp après l’activation : notre équipe ajoutera manuellement les 2 minutes à votre compte après vérification, une seule fois.' : '3. Contact us on WhatsApp after activation: our team will manually add the 2 minutes to your account after verification, once only.'}</Text>
+      {fr ? '3. Vos 10 minutes sont ajoutées automatiquement à votre compte, une seule fois.' : '3. Your 10 minutes are added to your account automatically, once only.'}</Text>
     <Button href={`${SITE}/credits#camera`} style={styles.button}>{fr ? 'Profiter de l’offre Weechat' : 'Claim the Weechat offer'}</Button>
     <Text style={styles.note}>{fr ? 'Ce bonus concerne le mode visuel avec votre son d’origine ; il n’inclut pas le mode avec voix transformée et traduction. Les appels supplémentaires nécessitent un pack de points.' : 'This bonus covers visual mode with your original audio; it does not include transformed voice and translation mode. Additional calls require a points pack.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Voyez Weechat en action avant de vous lancer' : 'See Weechat in action before you start'}</strong><br /><Link href={`${SITE}/telecharger`} style={styles.link}>{fr ? 'Regarder les deux démonstrations et télécharger le logiciel' : 'Watch both demonstrations and download the software'}</Link></Text>

@@ -4,7 +4,7 @@ import { swapPlans } from '@/lib/weechat/landing-copy';
 import { whopVariants } from '@/lib/weechat/whop-variants';
 
 describe('audio packs', () => {
-  it.each([['audio-flash', 2900, 30], ['audio-pro', 8900, 120], ['audio-marathon', 24900, 300]])('%s costs %i FCFA for %i minutes', (id, xof, minutes) => {
+  it.each([['audio-flash', 3900, 30], ['audio-pro', 14900, 120], ['audio-marathon', 34900, 300]])('%s costs %i FCFA for %i minutes', (id, xof, minutes) => {
     const item = findItem(id);
     expect(item?.amountXOF).toBe(xof);
     expect(item?.audioSeconds).toBe(minutes * 60);

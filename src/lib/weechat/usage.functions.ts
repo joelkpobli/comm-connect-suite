@@ -9,7 +9,13 @@ export type ChargeResult = { ok: true; balance: number } | { ok: false; error: '
 export const getAudioSeconds = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data, error } = await context.supabase.rpc('get_audio_seconds');
   if (error) throw new Error('Audio balance unavailable');
-  return Number(data ?? 0);
+  if (Number(data ?? 0) > 0) return Number(data);
+  // Every account may try one free minute; the ledger reference makes it a single grant.
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { giveAudioTrial } = await import('./gifts.server');
+  if (!(await giveAudioTrial(supabaseAdmin, context.userId))) return 0;
+  const again = await context.supabase.rpc('get_audio_seconds');
+  return Number(again.data ?? 0);
 });
 
 /** Debits one started block of live usage. Amounts are decided here, never by the browser. */

@@ -2,9 +2,12 @@
 // definitions (packs, rates, FAQ, feature panels, affiliate rules) is read from them, so the
 // assistant follows every change made to the site without being edited.
 import { AFFILIATE_RATE_PCT, MIN_PAYOUT_XOF, PAYOUT_METHODS, REFERRAL_DISCOUNT_PCT } from './affiliate';
-import { audioPlans, cameraLicense, landingCopy, momoOperators, studioRates, swapPlans } from './landing-copy';
+import { audioPlans, cameraLicense, landingCopy, momoOperators, swapPlans } from './landing-copy';
 import { SWAP_POINTS_PER_SECOND, SWAP_VOICE_AVAILABLE, SWAP_VOICE_POINTS_PER_SECOND } from './usage-meter';
-import { CAMERA_STREAM_DAYS, streamPacks } from './stream-pass';
+import { CAMERA_STREAM_DAYS } from './stream-pass';
+import { AUDIO_TRIAL_SECONDS, CAMERA_SWAP_GIFT_MINUTES } from './gifts';
+import { AI_TASK_PRICES } from './ai-pricing';
+import { VOICE_MESSAGE_SECONDS } from './voice-message';
 import { studioBonusHours, studioPacks } from './studio-hours';
 import { swapTips } from './swap-tips';
 import { TELEGRAM_CHANNEL_URL, WHATSAPP_CHANNEL_URL, WHATSAPP_DISPLAY } from './contact';
@@ -40,26 +43,27 @@ export function assistantKnowledge(): string {
       'Elle utilise les minutes de traduction (packs Audio), pas les points. Aucune licence Weechat Camera nécessaire.',
       'Pour envoyer la voix traduite dans un appel sur PC : installer VB-CABLE, choisir « CABLE Input » comme sortie dans Weechat et « CABLE Output » comme micro dans l’application d’appel.',
     ]),
-    '## Diffusion (logiciel Windows)',
+    '## Studio Caméra et créations',
     list([
+      'Le Studio Caméra réunit trois fonctions du logiciel : Vidéo en boucle (dans Weechat Camera), Rediffusion en direct et Direct caméra.',
       'Rediffusion en direct : une vidéo déjà enregistrée passe en continu sur YouTube, Facebook, TikTok, Twitch, plusieurs à la fois, et recommence seule.',
       'Direct caméra : la caméra ou l’écran du PC part en direct avec le micro.',
-      `Ces deux diffusions ne consomment pas de points. ${CAMERA_STREAM_DAYS} jours offerts à l’activation de Weechat Camera, puis un pass.`,
+      `Ces fonctions ne consomment pas de points. ${CAMERA_STREAM_DAYS} jours de direct offerts à l’activation de Weechat Camera, puis un Pass Studio Caméra.`,
       'Il faut copier l’adresse de diffusion (rtmp://) et la clé de diffusion depuis la plateforme, puis les ajouter dans Weechat. La clé est personnelle.',
       'TikTok LIVE : distinguer avatar via Swap Live et Weechat Camera dans TikTok Live Studio, vidéo enregistrée via Rediffusion en direct, caméra/écran via Direct caméra et écran. L’accès au LIVE, à Live Studio ou à une clé RTMP dépend du compte et de la plateforme ; Weechat ne le débloque pas. Ne pas annoncer un test réel de diffusion externe non effectué.',
-      `Studio Diffusion Vidéo : une vidéo MP4 passe en boucle dans Weechat Camera (pendant un appel par exemple). Elle utilise les heures Studio.`,
-      `Studio Transformation Avatar : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${studioRates.cas2} points par seconde. La personne de la photo reprend les gestes et dit les mêmes paroles ; la voix de la vidéo d’origine est conservée (pas de changement de voix). Décor au choix : celui de la photo ou celui de la vidéo.`,
+      `Transformation vidéo (uniquement dans le logiciel Windows) : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${AI_TASK_PRICES.characterSwapPerSecond} points par seconde. La voix de la vidéo d’origine est conservée. Décor au choix : photo ou vidéo.`,
+      `Photo parlante (sur le site, ${SITE}/swap-photo) : une photo dit votre texte, ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde.`,
+      `Message Vocal (sur le site, ${SITE}/message-vocal) : changer sa voix à partir d’un enregistrement ou d’un fichier, ou transformer un texte en voix, ${VOICE_MESSAGE_SECONDS} s maximum ; chaque message prend ${VOICE_MESSAGE_SECONDS} s du solde audio.`,
+      `Activation de Weechat Camera : ${CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live Visuel offertes, une fois. Chaque compte a ${AUDIO_TRIAL_SECONDS / 60} minute audio offerte pour essayer.`,
       `Guides pas à pas : ${SITE}/telecharger`,
     ]),
     '## Prix (FCFA, sans abonnement)',
     'Packs de points :',
     list(swapPlans.map(p => `${p.name} : ${p.price.XOF} FCFA, ${p.points} points, ${p.lines.fr.join(' ; ')}${studioBonusHours[p.id] ? ` ; ${studioBonusHours[p.id]} h Studio offertes` : ''}.`)),
-    'Packs Audio (traduction vocale) :',
+    'Packs Audio (traduction et messages vocaux) :',
     list(audioPlans.map(p => `${p.name} : ${p.price.XOF} FCFA, ${p.lines.fr.join(' ; ')}.`)),
-    'Heures Studio :',
-    list(studioPacks.map(p => `Studio ${p.name.fr} : ${p.amountXOF.toLocaleString('fr-FR')} FCFA, ${p.hours} h, ${p.days} jours.`)),
-    'Pass de diffusion en direct :',
-    list(streamPacks.map(p => `${p.name.fr} : ${p.amountXOF.toLocaleString('fr-FR')} FCFA.`)),
+    'Pass Studio Caméra (vidéo en boucle, rediffusion et direct) :',
+    list(studioPacks.map(p => `${p.name.fr} : ${p.amountXOF.toLocaleString('fr-FR')} FCFA.`)),
     `Licence Weechat Camera : ${cameraLicense.price.XOF} FCFA, paiement unique, à vie, incluse dans les packs Premium et Ultimate.`,
     `Paiement : Mobile Money (${momoOperators.join(', ')}) dans 24 pays africains, ou carte Visa / Mastercard. Achat sur ${SITE}/credits. Après paiement, les points ou minutes apparaissent dans le tableau de bord. Weechat n’est pas un portefeuille d’argent : un pack donne des points ou des minutes, pas un solde en FCFA.`,
     '## Programme d’affiliation',

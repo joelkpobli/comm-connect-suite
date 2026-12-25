@@ -4,8 +4,8 @@ import { OfferSelector } from './offer-selector';
 import { CameraDemos } from './camera-demos';
 import { CameraBenefits } from './camera-benefits';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
-import { streamPlans, type StreamFormula } from '@/lib/weechat/stream-pass';
-import { StreamFormulaPicker } from './stream-offers';
+import { streamStatus } from './stream-offers';
+import { AUDIO_TRIAL_SECONDS, CAMERA_SWAP_GIFT_MINUTES } from '@/lib/weechat/gifts';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { creditsQuery, audioQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
@@ -31,7 +31,7 @@ export function BalanceChips() {
   const { data } = useQuery(creditsQuery); const { data: audio } = useQuery(audioQuery);
   const en = locale === 'en';
   return <div className="balance-chips" aria-label={en ? 'Your balances' : 'Vos soldes'}>
-    <Link to="/credits" className="balance-chip" title={en ? 'Points (Swap Live, Restyle, Photo)' : 'Points (Swap Live, Restyle, Photo)'}><Coins size={15} /><strong>{data ? formatCredits(data.totals.balance) : '…'}</strong><span>pts</span></Link>
+    <Link to="/credits" className="balance-chip" title={en ? 'Points' : 'Points'}><Coins size={15} /><strong>{data ? formatCredits(data.totals.balance) : '…'}</strong><span>pts</span></Link>
     <Link to="/credits" hash="audio" className="balance-chip" title={en ? 'Audio translation minutes' : 'Minutes de traduction audio'}><AudioLines size={15} /><strong>{fmtAudio(audio)}</strong></Link>
   </div>;
 }
@@ -41,16 +41,15 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const en = locale === 'en';
   const { data: real } = useSuspenseQuery(creditsQuery); const { data: audio } = useQuery(audioQuery); const { data: v } = useQuery(validityQuery);
   const [cur, setCur] = useState<Currency>('XOF');
-  const [kind, setKind] = useState<'swap' | 'audio' | 'studio' | 'stream' | 'camera'>('swap');
-  const [formula, setFormula] = useState<StreamFormula>('duo');
+  const [kind, setKind] = useState<'swap' | 'audio' | 'studio' | 'camera'>('swap');
   const hash = useLocation({ select: location => location.hash });
-  useEffect(() => { if (hash === 'camera') setKind('camera'); if (hash === 'diffusion') setKind('stream'); }, [hash]);
+  useEffect(() => { if (hash === 'camera') setKind('camera'); if (hash === 'diffusion' || hash === 'studio') setKind('studio'); if (hash === 'audio') setKind('audio'); }, [hash]);
   const { data: studio } = useQuery(studioQuery); const { data: pass } = useQuery(streamQuery);
   const checkout = useServerFn(startCheckout);
   const recheck = useServerFn(recheckMyCheckouts); const qc = useQueryClient();
   useEffect(() => { void recheck().then(r => { if (r.completed) void qc.invalidateQueries(); }).catch(() => {}); }, [recheck, qc]);
   const { data: hasLicense } = useQuery({ queryKey: ['camera-license'], queryFn: () => getCameraLicense() });
-  const needsCamera = (kind === 'studio' || kind === 'stream') && !hasLicense;
+  const needsCamera = kind === 'studio' && !hasLicense;
   const [busy, setBusy] = useState<string | null>(null);
   const [payError, setPayError] = useState(false);
   const [method, setMethod] = useState<'mobile' | 'card'>('mobile');
@@ -67,20 +66,20 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
   };
   const c = landingCopy(locale);
   const buy = (p: Plan) => <Button size="lg" className="w-full text-base font-semibold" variant={p.popular ? 'default' : 'outline'} disabled={busy !== null || needsCamera} onClick={() => pay(p.id)}>{busy === p.id ? '…' : (needsCamera ? (en ? 'Activate your camera licence first' : 'Activez d’abord votre licence caméra') : (en ? 'Continue to payment' : 'Continuer vers le paiement'))}</Button>;
-  const list = kind === 'swap' ? withStudioBonuses(swapPlans, studio?.enabled === true) : kind === 'audio' ? audioPlans : kind === 'studio' ? studioPlans : kind === 'stream' ? streamPlans(formula, locale) : [];
+  const list = kind === 'swap' ? withStudioBonuses(swapPlans, studio?.enabled === true) : kind === 'audio' ? audioPlans : kind === 'studio' ? studioPlans : [];
 
   return <>
     {!embedded && <>
     <PageTitle title={en ? 'Balances and top-ups' : 'Soldes et recharges'} subtitle={en ? 'Choose only what you need. One-time purchases, no automatic renewal.' : 'Choisissez selon vos besoins. Achats ponctuels, sans renouvellement automatique.'} action={<Button asChild variant="outline"><Link to="/historique"><History />{en ? 'History' : 'Historique'}</Link></Button>} />
     <div className="dual-balance">
-      <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><Coins size={26} /></span><div><span>{en ? 'Points · Swap Live, Restyle, Photo' : 'Points · Swap Live, Restyle, Photo'}</span><strong>{formatCredits(real.totals.balance)} <small>pts</small></strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.credits, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
-      <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><AudioLines size={26} /></span><div><span>{en ? 'Audio translation minutes' : 'Minutes de traduction audio'}</span><strong>{fmtAudio(audio)}</strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.audio, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
-      {studio?.enabled && <div className="credits-balance"><div><span>{en ? 'Studio broadcasting' : 'Diffusion Studio'}</span><strong>{Math.floor(studio.seconds / 3600)} h {Math.floor(studio.seconds % 3600 / 60)} min</strong><small>{fmtExpiry(studio.expiresAt, en)}</small></div></div>}
+      <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><Coins size={26} /></span><div><span>{en ? 'Points · Swap Live and creations' : 'Points · Swap Live et créations'}</span><strong>{formatCredits(real.totals.balance)} <small>pts</small></strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.credits, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
+      <div className="credits-balance"><div className="flex items-center gap-4"><span className="credits-coin"><AudioLines size={26} /></span><div><span>{en ? 'Audio translation minutes' : 'Minutes audio'}</span><strong>{fmtAudio(audio)}</strong><small className="block text-xs text-muted-foreground">{fmtExpiry(v?.audio, en)}</small></div></div><span className="demo-badge"><span />{en ? 'Real balance' : 'Solde réel'}</span></div>
+      {studio?.enabled && <div className="credits-balance"><div><span>{en ? 'Camera Studio · looping video' : 'Studio Caméra · vidéo en boucle'}</span><strong>{Math.floor(studio.seconds / 3600)} h {Math.floor(studio.seconds % 3600 / 60)} min</strong><small>{fmtExpiry(studio.expiresAt, en)}</small></div></div>}
     </div>
     </>}
     <div className="recharge-toolbar">
       <div className="offer-categories" role="group" aria-label={en ? 'Service' : 'Service'}>
-        {(['swap', 'audio', ...(studio?.enabled ? ['studio'] as const : []), 'stream', 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? 'Swap Live' : k === 'audio' ? (en ? 'Translation' : 'Traduction') : k === 'studio' ? (en ? 'Studio broadcasting' : 'Diffusion Studio') : k === 'stream' ? (en ? 'Live broadcasting' : 'Diffusion en direct') : 'Weechat Camera'}</Button>)}
+        {(['swap', 'audio', ...(studio?.enabled ? ['studio'] as const : []), 'camera'] as const).map(k => <Button variant="ghost" key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPayError(false); }}>{k === 'swap' ? (en ? 'Points' : 'Points') : k === 'audio' ? 'Audio' : k === 'studio' ? (en ? 'Camera Studio' : 'Studio Caméra') : 'Weechat Camera'}</Button>)}
       </div>
       <div className="offer-currencies" role="group" aria-label={en ? 'Currency' : 'Devise'}>{(['XOF', 'EUR', 'USD'] as const).map(k => <Button size="sm" variant="ghost" key={k} aria-pressed={cur === k} onClick={() => setCur(k)}>{k === 'XOF' ? 'FCFA' : k}</Button>)}</div>
     </div>
@@ -88,13 +87,15 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
       <Button size="sm" variant="ghost" role="radio" aria-checked={method === 'mobile'} aria-pressed={method === 'mobile'} onClick={() => { setMethod('mobile'); setCur('XOF'); setPayError(false); }}><Smartphone size={15} />Mobile Money</Button>
       <Button size="sm" variant="ghost" role="radio" aria-checked={method === 'card'} aria-pressed={method === 'card'} onClick={() => { setMethod('card'); setPayError(false); }}><CreditCard size={15} />{en ? 'Bank card' : 'Carte bancaire'}</Button>
     </div>
-    {kind === 'stream' && <StreamFormulaPicker value={formula} onChange={setFormula} locale={locale} pass={pass} />}
-    {kind !== 'camera' && <OfferSelector key={`${kind}-${formula}`} plans={list} currency={cur} locale={locale} action={buy} />}
+    {kind === 'audio' && <p className="offer-note">{en ? `Used by live translation and voice messages. ${AUDIO_TRIAL_SECONDS / 60} free minute to try before buying.` : `Utilisé par la traduction en direct et les messages vocaux. ${AUDIO_TRIAL_SECONDS / 60} minute offerte pour essayer avant d’acheter.`}</p>}
+    {kind === 'studio' && <p className="offer-note">{en ? 'One pass for looping video, live replay and camera live.' : 'Un seul pass pour la vidéo en boucle, la rediffusion en direct et le direct caméra.'}{pass?.ready && <span className="stream-state">{streamStatus(pass, locale).map(s => <span key={s.key} data-active={s.active}>{s.name} : {s.text}</span>)}</span>}</p>}
+    {kind !== 'camera' && <OfferSelector key={kind} plans={list} currency={cur} locale={locale} action={buy} />}
     {kind !== 'camera' && <ReferralBox en={en} />}
     {payError && <p role="alert" className="mt-3 text-sm text-destructive">{en ? 'Payment could not start. Please try again.' : 'Le paiement n’a pas pu démarrer. Réessayez.'}</p>}
     {kind === 'camera' && <div className="space-y-6"><CameraDemos fr={!en} /><div className="lp-prices one camera-offer"><article className="lp-camcard">
       <header><h3>{c.camTitle}</h3><span className="lp-badge">{c.camSub}</span></header>
       <strong>{cameraLicense.price[cur]}<small>{sym(cur)}</small></strong>
+      <p className="offer-note">{en ? `${CAMERA_SWAP_GIFT_MINUTES} minutes of Swap Live included on activation.` : `${CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live offertes à l’activation.`}</p>
       <CameraBenefits fr={!en} studioEnabled={studio?.enabled === true} />
       <p className="my-4 text-sm leading-relaxed text-muted-foreground">{en ? 'Your licence and included benefits are activated automatically after payment confirmation. Mobile Money operator fees may be added on the payment page.' : 'Votre licence et les avantages inclus sont activés automatiquement après confirmation du paiement. Des frais de l’opérateur Mobile Money peuvent s’ajouter sur la page de paiement.'}</p>
       {hasLicense ? <span className="demo-badge"><span />{en ? 'Lifetime licence active' : 'Licence active à vie'}</span> : <Button size="lg" className="h-auto w-full whitespace-normal text-center text-base font-semibold" disabled={busy !== null} onClick={() => pay('camera-license')}>{busy === 'camera-license' ? '…' : (en ? 'Activate Weechat Camera' : 'Activer la caméra Weechat')}</Button>}

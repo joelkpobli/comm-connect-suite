@@ -7,7 +7,7 @@ vi.mock('@/lib/weechat/payment-log.server', () => ({ logCheckout: journal }));
 vi.mock('@/integrations/supabase/client.server', () => ({
   supabaseAdmin: { rpc, auth: { admin: { getUserById: vi.fn().mockResolvedValue({ data: { user: { app_metadata: { camera_license: true } } }, error: null }) } } },
 }));
-const session = (over: Record<string, unknown>) => new Response(JSON.stringify({ id: 'cs_1', status: 'completed', transaction_status: 'approved', amount: 31900, currency: 'XOF', metadata: { user_id: 'owner', item_id: 'standard' }, ...over }));
+const session = (over: Record<string, unknown>) => new Response(JSON.stringify({ id: 'cs_1', status: 'completed', transaction_status: 'approved', amount: 24000, currency: 'XOF', metadata: { user_id: 'owner', item_id: 'standard' }, ...over }));
 
 beforeEach(() => {
   vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks();
@@ -79,17 +79,17 @@ describe('SebPay Mobile Money', () => {
       if (fn === 'post_audio_operation' && args.p_reference && !ledger.has(args.p_reference)) ledger.set(args.p_reference, args.p_seconds ?? 0);
       return { data: false, error: null };
     });
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => session({ amount: 2900, metadata: { user_id: 'owner', item_id: 'audio-flash' } })));
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => session({ amount: 3900, metadata: { user_id: 'owner', item_id: 'audio-flash' } })));
     const results = await Promise.all([fulfillSebpaySession('cs_1'), fulfillSebpaySession('cs_1', 'owner'), fulfillSebpaySession('cs_1')]);
     expect(results.every(r => r.status === 'completed')).toBe(true);
     expect([...ledger.values()]).toEqual([1800]);
-    expect(journal).toHaveBeenCalledWith(expect.objectContaining({ status: 'paid', itemId: 'audio-flash', amountXOF: 2900 }));
+    expect(journal).toHaveBeenCalledWith(expect.objectContaining({ status: 'paid', itemId: 'audio-flash', amountXOF: 3900 }));
     expect(rpc).toHaveBeenCalledWith('apply_purchase_validity', { p_user_id: 'owner', p_target: 'audio', p_days: 30, p_reference: 'sebpay:cs_1' });
   });
 
   it('never marks paid when the audio credit or validity fails', async () => {
     rpc.mockImplementation(async (fn: string) => ({ error: fn === 'post_audio_operation' ? { message: 'unavailable' } : null, data: false }));
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => session({ amount: 2900, metadata: { user_id: 'owner', item_id: 'audio-flash' } })));
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => session({ amount: 3900, metadata: { user_id: 'owner', item_id: 'audio-flash' } })));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(fulfillSebpaySession('cs_1')).rejects.toThrow();
     expect(journal).not.toHaveBeenCalledWith(expect.objectContaining({ status: 'paid' }));

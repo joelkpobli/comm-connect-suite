@@ -1,7 +1,3 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { RestyleLivePage } from '@/components/weechat/restyle-live';
-import { pageHead } from '@/lib/weechat/metadata';
-export const Route = createFileRoute('/_authenticated/restyle-live')({
-  head: () => pageHead('Restyle Live', 'Effets vidéo locaux Weechat avec consentement caméra. Sublimez votre image dans vos appels.'),
-  component: RestyleLivePage,
-});
+import { createFileRoute, redirect } from '@tanstack/react-router';
+// Restyle Live was withdrawn (25 Dec 2026); old links go to Swap Live.
+export const Route = createFileRoute('/_authenticated/restyle-live')({ beforeLoad: () => { throw redirect({ to: '/swap-live', replace: true }); } });

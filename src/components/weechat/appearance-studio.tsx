@@ -1,124 +1,82 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Upload, Trash2, RotateCcw, Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDemo } from './provider';
 import { checkImage } from '@/lib/weechat/persona-catalog';
-import { BG_CATEGORIES, DEFAULT_PREFS, PREFS_KEY, libraryAvatars, libraryBackgrounds, parsePrefs, placeAvatar, type AppearancePrefs, type BgCategory, type LibAvatar, type LibBackground } from '@/lib/weechat/appearance-library';
+import { BG_CATEGORIES, libraryAvatars, libraryBackgrounds, type BgCategory } from '@/lib/weechat/appearance-library';
 import { deleteImage, listImages, saveImage, type StoredImage } from '@/lib/weechat/appearance-store';
 
 const T = {
-  fr: { avatars: 'Avatars', bgs: 'Arrière-plans', all: 'Tous', f: 'Femmes', m: 'Hommes', stand: 'En pied', sit: 'Assis', half: 'Portrait', mine: 'Mes images',
+  fr: { avatars: 'Avatars', bgs: 'Arrière-plans', mine: 'Mes images', all: 'Tous', f: 'Femmes', m: 'Hommes',
     cats: { home: 'Résidences', office: 'Bureaux', hotel: 'Hôtels et prestige', outdoor: 'Extérieurs', other: 'Cafés et bibliothèques' } as Record<BgCategory, string>,
-    importAvatar: 'Importer mon avatar', importBg: 'Importer mon arrière-plan', rights: 'En important, vous certifiez détenir les droits sur l’image et l’accord de la personne représentée.',
-    preview: 'Aperçu de votre apparence', size: 'Taille', posX: 'Position horizontale', posY: 'Position verticale', blur: 'Flou du décor', shadow: 'Ombre au sol', reset: 'Réinitialiser le cadrage', remove: 'Supprimer',
-    saved: 'Enregistré automatiquement sur cet appareil', free: 'Gratuit : aucun jeton n’est utilisé.', noAlpha: 'Votre photo garde son décor d’origine. L’arrière-plan choisi habille uniquement les bordures.',
-    errType: 'Format non accepté (JPG, PNG ou WebP).', errSize: 'Fichier trop lourd (8 Mo max).', errStore: 'Impossible d’enregistrer l’image sur cet appareil.', still: 'Aperçu fixe sur le site. Lancez le direct dans le logiciel Windows pour animer votre avatar.', credit: 'Crédit photo' },
-  en: { avatars: 'Avatars', bgs: 'Backgrounds', all: 'All', f: 'Women', m: 'Men', stand: 'Full body', sit: 'Seated', half: 'Portrait', mine: 'My images',
+    add: 'Importer une image', rights: 'En important, vous certifiez détenir les droits sur l’image et l’accord de la personne représentée. Vos images restent sur cet appareil.',
+    note: 'Ces avatars et décors sont déjà dans le logiciel Windows.', remove: 'Supprimer', download: 'Télécharger', avatar: 'Avatar', bg: 'Arrière-plan', empty: 'Aucune image importée.',
+    errType: 'Format non accepté (JPG, PNG ou WebP).', errSize: 'Fichier trop lourd (8 Mo max).', errStore: 'Impossible d’enregistrer l’image sur cet appareil.' },
+  en: { avatars: 'Avatars', bgs: 'Backgrounds', mine: 'My images', all: 'All', f: 'Women', m: 'Men',
     cats: { home: 'Homes', office: 'Offices', hotel: 'Hotels & prestige', outdoor: 'Outdoors', other: 'Cafés & libraries' } as Record<BgCategory, string>,
-    importAvatar: 'Upload my avatar', importBg: 'Upload my background', rights: 'By uploading, you confirm you hold the rights to the image and consent of the person shown.',
-    preview: 'Your appearance preview', size: 'Size', posX: 'Horizontal position', posY: 'Vertical position', blur: 'Background blur', shadow: 'Floor shadow', reset: 'Reset framing', remove: 'Delete',
-    saved: 'Saved automatically on this device', free: 'Free: no tokens are used.', noAlpha: 'Your photo keeps its original setting. The selected background fills the borders only.',
-    errType: 'Format not accepted (JPG, PNG or WebP).', errSize: 'File too large (8 MB max).', errStore: 'Could not save the image on this device.', still: 'Still preview on the website. Start the live session in the Windows app to animate your avatar.', credit: 'Photo credit' },
+    add: 'Upload an image', rights: 'By uploading, you confirm you hold the rights to the image and consent of the person shown. Your images stay on this device.',
+    note: 'These avatars and backgrounds are already in the Windows app.', remove: 'Delete', download: 'Download', avatar: 'Avatar', bg: 'Background', empty: 'No imported image.',
+    errType: 'Format not accepted (JPG, PNG or WebP).', errSize: 'File too large (8 MB max).', errStore: 'Could not save the image on this device.' },
 };
-
-function loadImg(src: string) { return new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; }); }
-function hasAlpha(img: HTMLImageElement) {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'); if (!x) return true;
-  x.drawImage(img, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; for (let i = 3; i < d.length; i += 4) if (d[i]! < 250) return true; return false;
-}
+type Item = { id: string; src: string; alt: string; personal?: boolean };
 
 export function AppearanceStudio() {
   const { locale } = useDemo(); const c = T[locale];
-  const [prefs, setPrefs] = useState<AppearancePrefs>(DEFAULT_PREFS); const [ready, setReady] = useState(false);
   const [mine, setMine] = useState<(StoredImage & { url: string })[]>([]);
-  const [gender, setGender] = useState<'all' | 'f' | 'm'>('all'); const [cat, setCat] = useState<'all' | BgCategory | 'mine'>('all');
-  const [err, setErr] = useState(''); const [opaque, setOpaque] = useState(false);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const [gender, setGender] = useState<'all' | 'f' | 'm'>('all');
+  const [cat, setCat] = useState<'all' | BgCategory>('all');
+  const [open, setOpen] = useState<Item | null>(null);
+  const [err, setErr] = useState('');
 
   useEffect(() => {
-    setPrefs(parsePrefs(localStorage.getItem(PREFS_KEY)));
     let urls: string[] = [];
-    listImages().then(list => { const m = list.sort((a, b) => a.created - b.created).map(i => ({ ...i, url: URL.createObjectURL(i.blob) })); urls = m.map(x => x.url); setMine(m); }).catch(() => {}).finally(() => setReady(true));
+    listImages().then(list => { const m = list.sort((a, b) => b.created - a.created).map(i => ({ ...i, url: URL.createObjectURL(i.blob) })); urls = m.map(x => x.url); setMine(m); }).catch(() => {});
     return () => urls.forEach(u => URL.revokeObjectURL(u));
   }, []);
-  useEffect(() => { if (ready) localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }, [prefs, ready]);
 
-  const myAvatars: LibAvatar[] = useMemo(() => mine.filter(i => i.kind === 'avatar').map(i => ({ id: i.id, src: i.url, g: 'f', pose: 'stand', credit: i.name, personal: true })), [mine]);
-  const myBgs: LibBackground[] = useMemo(() => mine.filter(i => i.kind === 'background').map(i => ({ id: i.id, src: i.url, cat: 'other', credit: i.name, personal: true })), [mine]);
-  const allAvatars = [...libraryAvatars, ...myAvatars]; const allBgs = [...libraryBackgrounds, ...myBgs];
-  const avatar = allAvatars.find(a => a.id === prefs.avatarId) ?? libraryAvatars[0]!;
-  const bg = allBgs.find(b => b.id === prefs.backgroundId) ?? libraryBackgrounds[0]!;
-  const set = (p: Partial<AppearancePrefs>) => setPrefs(v => ({ ...v, ...p }));
-
-  useEffect(() => {
-    let live = true; const cv = canvas.current; const ctx = cv?.getContext('2d'); if (!cv || !ctx) return;
-    Promise.all([loadImg(bg.src), loadImg(avatar.src)]).then(([b, f]) => {
-      if (!live) return; const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
-      const k = prefs.blur * 2; const s = Math.max((W + k * 2) / b.width, (H + k * 2) / b.height);
-      ctx.save(); ctx.filter = prefs.blur ? `blur(${prefs.blur}px)` : 'none'; ctx.drawImage(b, (W - b.width * s) / 2, (H - b.height * s) / 2, b.width * s, b.height * s); ctx.restore();
-      const p = placeAvatar(W, H, f.width, f.height, avatar.pose, prefs);
-      if (prefs.shadow && avatar.pose === 'stand') { ctx.save(); const cx = p.x + p.w / 2; const g = ctx.createRadialGradient(cx, p.floor, 0, cx, p.floor, p.w * 0.55); g.addColorStop(0, `rgba(0,0,0,${prefs.shadow / 12})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.translate(cx, p.floor); ctx.scale(1, 0.16); ctx.beginPath(); ctx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-      // light ambient match: slight edge softening so the figure does not look pasted
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 12; ctx.drawImage(f, p.x, p.y, p.w, p.h); ctx.restore();
-      setOpaque(Boolean(avatar.personal) && !hasAlpha(f));
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [avatar, bg, prefs]);
-
-  async function onImport(file: File | undefined, kind: 'avatar' | 'background') {
+  async function onImport(file: File | undefined) {
     setErr(''); if (!file) return; const v = checkImage(file); if (v !== 'ok') { setErr(v === 'type' ? c.errType : c.errSize); return; }
-    const img: StoredImage = { id: `mine-${kind}-${Date.now()}`, kind, name: file.name.slice(0, 80), blob: file, created: Date.now() };
+    const img: StoredImage = { id: `mine-avatar-${Date.now()}`, kind: 'avatar', name: file.name.slice(0, 80), blob: file, created: Date.now() };
     try { await saveImage(img); } catch { setErr(c.errStore); return; }
-    setMine(m => [...m, { ...img, url: URL.createObjectURL(file) }]);
-    set(kind === 'avatar' ? { avatarId: img.id } : { backgroundId: img.id });
+    setMine(m => [{ ...img, url: URL.createObjectURL(file) }, ...m]);
   }
   async function onRemove(id: string) {
     await deleteImage(id).catch(() => {});
     setMine(m => { const x = m.find(i => i.id === id); if (x) URL.revokeObjectURL(x.url); return m.filter(i => i.id !== id); });
-    if (prefs.avatarId === id) set({ avatarId: DEFAULT_PREFS.avatarId }); if (prefs.backgroundId === id) set({ backgroundId: DEFAULT_PREFS.backgroundId });
+    setOpen(null);
   }
 
-  const chip = (on: boolean) => on ? 'default' as const : 'outline' as const;
-  const tile = (on: boolean) => `relative overflow-hidden rounded-lg border-2 bg-secondary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? 'border-primary' : 'border-transparent hover:border-border'}`;
-  const avatarList = [...myAvatars, ...libraryAvatars.filter(a => (gender === 'all' || a.g === gender))];
-  const bgList = cat === 'mine' ? myBgs : cat === 'all' ? [...myBgs, ...libraryBackgrounds] : libraryBackgrounds.filter(b => b.cat === cat);
-  const Remove = ({ id }: { id: string }) => <button type="button" aria-label={c.remove} onClick={e => { e.stopPropagation(); void onRemove(id); }} className="absolute right-1 top-1 rounded-md bg-background/85 p-1 text-destructive"><Trash2 size={16} /></button>;
-  const Picker = ({ kind, label }: { kind: 'avatar' | 'background'; label: string }) => <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-secondary focus-within:ring-2 focus-within:ring-ring"><Upload size={16} />{label}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { void onImport(e.target.files?.[0], kind); e.target.value = ''; }} /></label>;
-  const Range = ({ label, value, min, max, step, on }: { label: string; value: number; min: number; max: number; step: number; on: (v: number) => void }) => <label className="grid gap-2 text-sm"><span className="flex justify-between"><span>{label}</span></span><Slider value={[value]} min={min} max={max} step={step} onValueChange={v => on(v[0]!)} aria-label={label} /></label>;
+  const grid = (items: Item[]) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{items.map(i => <li key={i.id}>
+    <button type="button" onClick={() => setOpen(i)} className="block w-full overflow-hidden rounded-lg border border-border bg-secondary p-0 hover:border-primary"><img src={i.src} alt={i.alt} loading="lazy" decoding="async" width={480} height={270} className="aspect-video w-full object-cover" /></button></li>)}</ul>;
+  const chips = <T,>(values: readonly T[], value: T, label: (v: T) => string, pick: (v: T) => void) => <div className="flex flex-wrap gap-2">{values.map(v => <Button key={String(v)} size="sm" variant={value === v ? 'default' : 'outline'} aria-pressed={value === v} onClick={() => pick(v)}>{label(v)}</Button>)}</div>;
 
-  return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-    <section className="panel grid content-start gap-4">
-      <Tabs defaultValue="avatars">
-        <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="avatars">{c.avatars} ({allAvatars.length})</TabsTrigger><TabsTrigger value="bgs">{c.bgs} ({allBgs.length})</TabsTrigger></TabsList>
-        <TabsContent value="avatars" className="grid gap-3 pt-3">
-          <div className="flex flex-wrap gap-2">{(['all', 'f', 'm'] as const).map(k => <Button key={k} size="sm" variant={chip(gender === k)} onClick={() => setGender(k)}>{c[k]}</Button>)}</div>
-          <div className="grid auto-rows-max max-h-[520px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">{avatarList.map(a => <div key={a.id} role="button" tabIndex={0} aria-pressed={avatar.id === a.id} onClick={() => set({ avatarId: a.id })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set({ avatarId: a.id }); } }} className={tile(avatar.id === a.id)}><img src={a.src} alt={a.personal ? a.credit : `${c[a.g]} · ${c[a.pose]}`} loading="lazy" className="aspect-video w-full object-cover" />{a.personal && <Remove id={a.id} />}</div>)}</div>
-          <Picker kind="avatar" label={c.importAvatar} />
-        </TabsContent>
-        <TabsContent value="bgs" className="grid gap-3 pt-3">
-          <div className="flex flex-wrap gap-2"><Button size="sm" variant={chip(cat === 'all')} onClick={() => setCat('all')}>{c.all}</Button>{BG_CATEGORIES.map(k => <Button key={k} size="sm" variant={chip(cat === k)} onClick={() => setCat(k)}>{c.cats[k]}</Button>)}{myBgs.length > 0 && <Button size="sm" variant={chip(cat === 'mine')} onClick={() => setCat('mine')}>{c.mine}</Button>}</div>
-          <div className="grid auto-rows-max max-h-[520px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">{bgList.map(b => <div key={b.id} role="button" tabIndex={0} aria-pressed={bg.id === b.id} onClick={() => set({ backgroundId: b.id })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set({ backgroundId: b.id }); } }} className={tile(bg.id === b.id)}><img src={b.src} alt={b.personal ? b.credit : c.cats[b.cat]} loading="lazy" className="aspect-video w-full object-cover" />{b.personal && <Remove id={b.id} />}</div>)}</div>
-          <Picker kind="background" label={c.importBg} />
-        </TabsContent>
-      </Tabs>
-      <p className="text-sm text-muted-foreground">{c.rights}</p>
-      {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-    </section>
-    <section className="panel grid content-start gap-4" aria-labelledby="ap-prev">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="ap-prev">{c.preview}</h2><span className="inline-flex items-center gap-1 text-sm text-primary"><Check size={16} />{c.saved}</span></div>
-      <canvas ref={canvas} width={1280} height={720} className="aspect-video w-full rounded-lg border border-border bg-secondary" aria-label={c.preview} />
-      {opaque && <p className="rounded-md border border-border bg-secondary p-3 text-sm">{c.noAlpha}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Range label={c.size} value={prefs.scale} min={0.4} max={1.6} step={0.02} on={v => set({ scale: v })} />
-        <Range label={c.posX} value={prefs.x} min={-0.5} max={0.5} step={0.01} on={v => set({ x: v })} />
-        <Range label={c.posY} value={prefs.y} min={-0.4} max={0.4} step={0.01} on={v => set({ y: v })} />
-        <Range label={c.blur} value={prefs.blur} min={0} max={8} step={1} on={v => set({ blur: v })} />
-        <Range label={c.shadow} value={prefs.shadow} min={0} max={10} step={1} on={v => set({ shadow: v })} />
-        <div className="flex items-end"><Button variant="outline" onClick={() => set({ scale: 1, x: 0, y: 0, blur: 0, shadow: 5 })}><RotateCcw />{c.reset}</Button></div>
-      </div>
-      <p className="text-sm text-muted-foreground">{c.free} {c.still}</p>
-    </section>
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">{c.note}</p>
+    <Tabs defaultValue="avatars">
+      <TabsList className="grid w-full max-w-md grid-cols-3"><TabsTrigger value="avatars">{c.avatars}</TabsTrigger><TabsTrigger value="bgs">{c.bgs}</TabsTrigger><TabsTrigger value="mine">{c.mine}</TabsTrigger></TabsList>
+      <TabsContent value="avatars" className="space-y-3 pt-3">
+        {chips(['all', 'f', 'm'] as const, gender, v => c[v], setGender)}
+        {grid(libraryAvatars.filter(a => gender === 'all' || a.g === gender).map(a => ({ id: a.id, src: a.src, alt: `${c.avatar} · ${a.g === 'f' ? c.f : c.m}` })))}
+      </TabsContent>
+      <TabsContent value="bgs" className="space-y-3 pt-3">
+        {chips(['all', ...BG_CATEGORIES] as const, cat, v => v === 'all' ? c.all : c.cats[v], setCat)}
+        {grid(libraryBackgrounds.filter(b => cat === 'all' || b.cat === cat).map(b => ({ id: b.id, src: b.src, alt: `${c.bg} · ${c.cats[b.cat]}` })))}
+      </TabsContent>
+      <TabsContent value="mine" className="space-y-3 pt-3">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-secondary focus-within:ring-2 focus-within:ring-ring"><Upload size={16} />{c.add}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { void onImport(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        <p className="text-sm text-muted-foreground">{c.rights}</p>
+        {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+        {mine.length ? grid(mine.map(i => ({ id: i.id, src: i.url, alt: i.name, personal: true }))) : <p className="text-sm text-muted-foreground">{c.empty}</p>}
+      </TabsContent>
+    </Tabs>
+    <Dialog open={open !== null} onOpenChange={v => { if (!v) setOpen(null); }}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader><DialogTitle>{open?.alt}</DialogTitle></DialogHeader>
+        {open && <><img src={open.src} alt={open.alt} className="max-h-[65vh] w-full rounded-lg object-contain" />
+          <div className="flex flex-wrap gap-2"><Button asChild><a href={open.src} download target="_blank" rel="noreferrer"><Download />{c.download}</a></Button>{open.personal && <Button variant="outline" onClick={() => void onRemove(open.id)}><Trash2 />{c.remove}</Button>}</div></>}
+      </DialogContent>
+    </Dialog>
   </div>;
 }

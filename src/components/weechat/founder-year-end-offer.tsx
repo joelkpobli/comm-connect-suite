@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
 import { listYearEndRecipients, previewYearEndOffer, sendYearEndOffer, sendYearEndTest } from '@/lib/weechat/founder.functions';
-import { YEAR_END_BONUS_POINTS } from '@/lib/weechat/year-end-offer';
+import { CAMERA_SWAP_GIFT_MINUTES } from '@/lib/weechat/gifts';
 
 export function FounderYearEndOffer() {
   const list = useServerFn(listYearEndRecipients), preview = useServerFn(previewYearEndOffer);
@@ -43,7 +43,7 @@ export function FounderYearEndOffer() {
   return <section className="space-y-3 rounded-xl border border-border bg-card p-4">
     <h2 className="font-semibold">Offre de fin d’année Weechat</h2>
     <p className="text-sm text-muted-foreground">Un seul e-mail par inscrit confirmé ayant accepté les offres, dans sa langue, hors désinscrits et comptes suspendus. Tous les inscrits sont parcourus, pas seulement les abandons. Aucun envoi automatique.</p>
-    <p className="text-sm">Bonus manuel : après activation payante pendant la promotion jusqu’au 31 décembre 2026 inclus (UTC), ajoutez {YEAR_END_BONUS_POINTS} points une seule fois dans Utilisateurs → Gérer → Points. Vérifiez l’activation et l’historique avant l’ajout. L’e-mail invite le membre à vous contacter sur WhatsApp.</p>
+    <p className="text-sm">Les {CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live sont ajoutées automatiquement à l’activation de la caméra, une seule fois par compte : n’ajoutez rien à la main.</p>
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" disabled={delivery.isPending || draft.isPending} onClick={() => draft.mutate('fr')}>Aperçu français</Button>
       <Button size="sm" variant="outline" disabled={delivery.isPending || draft.isPending} onClick={() => draft.mutate('en')}>Aperçu anglais</Button>
