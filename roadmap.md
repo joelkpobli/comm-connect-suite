@@ -1,3 +1,8 @@
+## Lisibilité du logiciel (25 décembre, 18 h)
+- [x] Menu lisible, Motion Transfer, colonnes plus larges et conseils compacts
+- [x] Tenue choisie visible séparément, sans génération ni appel payant
+- [x] Contrôle visuel local à 920 et 1473 px, grossissements 100 / 125 %, tests des écrans
+
 ## Demandes du 25 décembre (soir)
 - [x] Filtre du fournisseur vidéo en mode souple (vidéo, photo parlante, Swap Live)
 - [x] Catalogue de tenues classé (pulls, maillots, africains, vestes, chic) + imports ajoutés à la liste

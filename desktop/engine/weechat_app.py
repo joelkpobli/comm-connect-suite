@@ -94,7 +94,7 @@ LOW_VOICE_POINTS = 300  # mode Voix & Traduction, 5 points/s : environ 60 s rest
 TRANSFORM_POINTS_PER_SECOND = 3  # affichage : le serveur seul fixe le prix débité
 
 
-LIBRARY_WIDTH = 144   # une colonne de grandes vignettes : l'aperçu reste au centre
+LIBRARY_WIDTH = 210   # onglets lisibles, sans sacrifier le grand aperçu central
 
 
 def screen_size(width, height):
@@ -114,11 +114,17 @@ def drop_card(parent, title, hint, cmd):
     """Grande zone d'import : on voit tout de suite où déposer sa photo ou sa vidéo."""
     card = btn(parent, f"⬆  {title}\n{hint}", cmd, bg="#16263d", pady=18, padx=10, wraplength=270, justify="center")
     card.config(highlightthickness=2, highlightbackground=ACCENT)
+    card.bind("<Configure>", lambda e: card.config(wraplength=max(100, e.width - 28)))
     return card
 
 
 def lbl(parent, text="", fg=FG, size=10, bold=False, bg=PANEL, **kw):
-    return tk.Label(parent, text=text, bg=theme_color(bg), fg=theme_color(fg), font=(FONT, size, "bold" if bold else "normal"), **kw)
+    label = tk.Label(parent, text=text, bg=theme_color(bg), fg=theme_color(fg), font=(FONT, size, "bold" if bold else "normal"), **kw)
+    if kw.get("wraplength"):
+        limit = kw["wraplength"]
+        parent.bind("<Configure>", lambda e: label.config(wraplength=max(80, min(limit, e.width - 24)))
+                    if label.winfo_exists() and e.widget is parent else None, add="+")
+    return label
 
 
 class Subtitles:
@@ -288,36 +294,39 @@ class App:
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=18, pady=6)
 
-        nav = tk.Frame(body, bg=BG, width=140)
+        nav = tk.Frame(body, bg=BG, width=210)
         self.navigation_panel = nav
         nav.pack(side="left", fill="y", padx=(0, 10))
         nav.pack_propagate(False)
         lbl(nav, "VOTRE ESPACE", bg=BG, fg=MUTED, size=9, bold=True).pack(anchor="w", pady=(12, 14))
         self.nav_buttons = {}
-        for key, text in (("visual", "Swap Live\nVisuel"), ("voice", "Swap Live\nVoix & Traduction"),
-                          ("transform", "Transformation\nvidéo"), ("stream", "Weechat\nStreaming · Nouveau"),
+        for key, text in (("visual", "Swap Live\nVisuel"), ("voice", "Swap Live\nVoix &\nTraduction"),
+                          ("transform", "Motion Transfer"), ("stream", "Weechat Streaming\nNouveau"),
                           ("studio", "Diffusion en\nboucle (appels)")):
             row = tk.Frame(nav, bg=BG)
             row.pack(fill="x", pady=3)
             tk.Frame(row, bg=PAGE_COLORS[key], width=5).pack(side="left", fill="y")
             b = btn(row, text, lambda k=key: self.select_page(k), bg=PANEL, justify="left", anchor="w")
-            b.config(pady=6, padx=6, wraplength=118)
+            b.config(pady=10, padx=10, wraplength=0)
             b.pack(side="left", fill="x", expand=True)
             self.nav_buttons[key] = b
         btn(nav, "Aide", lambda: webbrowser.open(weechat_account.SITE + "/telecharger"), bg=PANEL).pack(side="bottom", fill="x", pady=8)
 
-        right = tk.Frame(body, bg=PANEL, width=330)
+        right = tk.Frame(body, bg=PANEL, width=350)
         self.settings_panel = right
         right.pack(side="left", fill="y", padx=(0, 10))
         right.pack_propagate(False)
         self.page_title = lbl(right, "Swap Live Visuel", size=13, bold=True, wraplength=285, justify="left")
-        self.page_title.pack(anchor="w", padx=12, pady=(14, 4))
+        self.page_title.pack(fill="x", padx=12, pady=(14, 4))
+        self.page_title.config(anchor="w")
         self.page_rate = lbl(right, "2 points / seconde · sans voix traduite", fg=WARN, wraplength=285, justify="left")
-        self.page_rate.pack(anchor="w", padx=12, pady=(0, 8))
+        self.page_rate.pack(fill="x", padx=12, pady=(0, 8))
+        self.page_rate.config(anchor="w")
         self.page_rate.bind("<Configure>", lambda e: self.page_rate.config(wraplength=max(120, e.width)))
         # Cadre de la vraie webcam : l'utilisateur se voit ici, l'avatar occupe le grand écran.
         self.cam_box = tk.Frame(right, bg="black", height=172)   # 16:9 sur toute la largeur du volet
         self.cam_box.pack_propagate(False)
+        right.bind("<Configure>", lambda e: self.cam_box.config(height=max(90, int((e.width - 24) * 9 / 16))), add="+")
         self.cam_view = tk.Label(self.cam_box, bg="black", fg=MUTED, text="Votre caméra", font=(FONT, 9))
         self.cam_view.pack(fill="both", expand=True)
         self.cam_view.image = None
@@ -419,10 +428,11 @@ class App:
         tips = tk.Frame(live, bg=GOLD)
         tips.pack(fill="x", padx=10, pady=(10, 0))
         lbl(tips, "AVANT DE DÉMARRER", bg=GOLD, fg="#1a1204", size=9, bold=True).pack(anchor="w", padx=10, pady=(8, 0))
-        lbl(tips, "4 réglages pour un avatar naturel", bg=GOLD, fg="#1a1204", size=11, bold=True, wraplength=255, justify="left").pack(anchor="w", padx=10)
-        lbl(tips, CALL_TIPS, bg=GOLD, fg="#1a1204", wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(4, 4))
-        lbl(tips, "Chaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite.", bg=GOLD, fg="#1a1204", size=9, bold=True,
-            wraplength=255, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
+        lbl(tips, "Lumière de face · caméra à hauteur des yeux\nGestes calmes · connexion stable", bg=GOLD, fg="#1a1204", size=9,
+            wraplength=255, justify="left").pack(fill="x", padx=10, pady=5)
+        btn(tips, "Voir les 4 conseils", lambda: messagebox.showinfo("Avant de démarrer", CALL_TIPS +
+            "\n\nChaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite."),
+            bg=GOLD, padx=6, pady=4).pack(anchor="w", padx=10, pady=(0, 6))
         self.mode_hint = lbl(live, "", fg=MUTED, wraplength=285, justify="left")
         self.mode_hint.pack(anchor="w", padx=10, pady=(10, 0))
         self.live_intro = lbl(live, "1. Choisissez votre avatar  2. Votre webcam  3. Démarrez, puis sélectionnez la caméra indiquée sous l’aperçu dans votre application d'appel.", fg=MUTED, wraplength=285, justify="left")
@@ -580,7 +590,7 @@ class App:
         tr = tk.Frame(nb, bg=PANEL)
         self.transform_tab = tr
         transform_settings = self.scroll_settings(tr)
-        lbl(transform_settings, "Transformation totale : le personnage de votre photo remplace entièrement la personne de la vidéo "
+        lbl(transform_settings, "Motion Transfer : le personnage de votre photo remplace entièrement la personne de la vidéo "
                 "(visage, corps, tenue). Il reprend ses mouvements et ses paroles ; la voix reste celle de la vidéo.", fg=MUTED, wraplength=295,
             justify="left").pack(anchor="w", padx=10, pady=(12, 4))
         lbl(transform_settings, f"Vidéo MP4 de 15 secondes maximum · {TRANSFORM_POINTS_PER_SECOND} points par seconde · remboursé automatiquement en cas d'échec. "
@@ -623,6 +633,7 @@ class App:
         self.video_use.bind("<<ComboboxSelected>>", lambda e: self.apply_use("video"))
         lbl(studio_settings, "Portrait : appel sur téléphone ou live vertical. Paysage : ordinateur. Plein cadre remplit sans étirer, en coupant les côtés si nécessaire. La durée reste limitée à votre temps de boucle (Pass Weechat Streaming).", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=8)
         self.build_stream(nb)
+        root.bind("<Configure>", lambda e: self.layout_widths() if e.widget is root else None, add="+")
         self.select_page("visual")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.render_account()
@@ -876,6 +887,11 @@ class App:
             return
         self.outfit, self.outfit_id = path, ident
         self.outfit_lbl.config(text="✓ Tenue prête : " + name, fg=SUCCESS)
+        with Image.open(path) as source:
+            thumbnail = weechat_library.tile(source, 76, pad=True)
+        photo = ImageTk.PhotoImage(thumbnail, master=self.root)
+        self.outfit_preview.config(image=photo, text=name + "\nRéférence choisie\nHabillage après Démarrer")
+        self.outfit_preview.image = photo
         self.outfit_drop.pack(side="left", padx=(6, 0))
         self.status.config(text="Tenue choisie : " + name + ". Elle apparaît sur l’avatar après le démarrage.")
         self.reload_pictures()
@@ -1273,6 +1289,18 @@ class App:
         self.root.bind_all("<Button-5>", wheel, add="+")
         return content
 
+    def layout_widths(self):
+        """Keep labels readable at desktop scaling without squeezing the avatar away."""
+        compact = self.root.winfo_width() < 1180
+        self.navigation_panel.config(width=170 if compact else 210)
+        self.settings_panel.config(width=280 if compact else 370 if self.page == "stream" else 350)
+        self.library_column.config(width=150 if compact else LIBRARY_WIDTH)
+        self.nav_buttons["transform"].config(text="Motion\nTransfer" if compact else "Motion Transfer")
+        self.nav_buttons["stream"].config(text="Weechat\nStreaming\nNouveau" if compact else "Weechat Streaming\nNouveau")
+        for index, button in enumerate(self.kind_buttons.values()):
+            button.grid_configure(row=index if compact else index // 2, column=0 if compact else index % 2,
+                                  columnspan=2 if compact else 1)
+
     def select_page(self, page):
         if page != self.page and self.busy():
             messagebox.showinfo("Weechat", "Arrêtez la session en cours avant de changer de fonction.")
@@ -1291,11 +1319,11 @@ class App:
         frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.stream_tab if page == "stream" else self.transform_tab
         frame.pack(fill="both", expand=True)
         # Weechat Streaming a sa propre colonne plus large : deux grandes vignettes côte à côte.
-        self.settings_panel.config(width=370 if page == "stream" and self.root.winfo_width() >= 1180 else 330)
+        self.layout_widths()
         titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
                   "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
                   "studio": ("Diffusion en boucle", "Pour vos appels WhatsApp, Telegram… · sans points"),
-                  "transform": ("Transformation vidéo", f"{TRANSFORM_POINTS_PER_SECOND} points / seconde · 15 s maximum"),
+                  "transform": ("Motion Transfer", f"{TRANSFORM_POINTS_PER_SECOND} points / seconde · 15 s maximum"),
                   "stream": ("Weechat Streaming", "Vos lives sur TikTok, YouTube, Facebook… · sans points (avec avatar : 2 points/s)")}
         title, rate = titles[page]
         self.page_title.config(text=title)
@@ -1354,9 +1382,9 @@ class App:
         kinds = tk.Frame(self.gallery_bar, bg=PANEL)
         kinds.pack(fill="x")
         self.kind_buttons = {}
-        for index, (kind, text) in enumerate((("avatars", "Avatars"), ("mine", "Les miens"), ("outfits", "Tenues"), ("backgrounds", "Décors"))):
+        for index, (kind, text) in enumerate((("avatars", "Avatars"), ("mine", "Mes\navatars"), ("outfits", "Tenues"), ("backgrounds", "Décors"))):
             kinds.columnconfigure(index % 2, weight=1, uniform="kinds")
-            b = btn(kinds, text, lambda k=kind: self.switch_library(k), padx=2, pady=4)
+            b = btn(kinds, text, lambda k=kind: self.switch_library(k), padx=4, pady=7)
             b.config(font=(FONT, 9, "bold"))
             b.grid(row=index // 2, column=index % 2, sticky="ew", padx=1, pady=1)
             self.kind_buttons[kind] = b
@@ -1366,6 +1394,8 @@ class App:
         btn(self.gallery_bar, "+ Importer", self.import_library, bg=PANEL, padx=4, pady=3).pack(fill="x")
         self.library_credit = lbl(parent, "Bibliothèque gratuite · molette pour parcourir", fg=MUTED, size=8, wraplength=LIBRARY_WIDTH - 6, justify="left")
         self.library_credit.pack(side="bottom", fill="x", pady=(3, 0))
+        self.outfit_preview = lbl(parent, "", fg=SUCCESS, size=9, wraplength=150, justify="center", compound="top")
+        self.outfit_preview.pack(side="bottom", fill="x", pady=6)
         self.gallery_up = btn(parent, "▲", lambda: self.gallery_canvas.yview_scroll(-1, "pages"), bg=PANEL, pady=1)
         self.gallery_up.pack(fill="x", pady=(6, 0))
         self.gallery_down = btn(parent, "▼", lambda: self.gallery_canvas.yview_scroll(1, "pages"), bg=PANEL, pady=1)
@@ -1692,6 +1722,8 @@ class App:
             return
         self.outfit = self.outfit_id = None
         self.outfit_lbl.config(text="Tenue de la photo d'avatar.", fg=MUTED)
+        self.outfit_preview.config(image="", text="")
+        self.outfit_preview.image = None
         self.outfit_drop.pack_forget()
         self.reload_pictures()
 
