@@ -1,14 +1,28 @@
 // Voice messages (server only): the audio balance is debited first and given back if the provider fails.
+// An account that never paid gets one short trial message instead, claimed in voice_trials and released on failure.
 // The recording and the result are never stored.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
+import { VOICE_TRIAL_SECONDS } from './gifts';
+import { trimMp3 } from './mp3';
 import { deepgramTranscribe } from './real-providers.server';
 import { DEFAULT_VOICES, VOICE_MAX_WAV_BYTES, VOICE_MESSAGE_MAX_CHARS, VOICE_MESSAGE_SECONDS, base64ToBytes, wavSeconds, type VoiceChoice, type VoiceMessageInput } from './voice-message';
 
 type Admin = SupabaseClient<Database>;
 export type VoiceMessageResult =
-  | { ok: true; audio: string; balance: number }
-  | { ok: false; error: 'insufficient' | 'too_long' | 'silent' | 'voice_unavailable' | 'unavailable' | 'failed' };
+  | { ok: true; audio: string; balance: number; trial: boolean }
+  | { ok: false; error: 'insufficient' | 'trial_used' | 'too_long' | 'silent' | 'voice_unavailable' | 'unavailable' | 'failed' };
+
+/** A trial is cut to VOICE_TRIAL_SECONDS: no need to have the provider speak much more than that. */
+const TRIAL_MAX_CHARS = 120;
+
+/** Paying account: audio time bought, or granted by support. The former free minute does not count. */
+export async function voiceAccess(admin: Admin, userId: string): Promise<{ paid: boolean; trialUsed: boolean }> {
+  const added = await admin.from('audio_time_transactions').select('reference').eq('user_id', userId).in('kind', ['purchase', 'adjustment']).gt('seconds', 0);
+  const trial = await admin.from('voice_trials').select('user_id').eq('user_id', userId).maybeSingle();
+  if (added.error || trial.error) throw new Error('Voice access unavailable');
+  return { paid: added.data.some(r => !String(r.reference).startsWith('audio-trial:')), trialUsed: Boolean(trial.data) };
+}
 
 const TTS = 'wss://stream.palabra.ai/tts-api/v1/text-to-speech/stream';
 const VOICES = 'https://api.palabra.ai/saas/voice';
@@ -87,10 +101,23 @@ export async function createVoiceMessage(input: VoiceMessageInput, deps: VoiceDe
   // Only a default voice, a catalogue voice or one of the caller's own may be used.
   if (!(await voices(admin, userId, keys.palabra)).some(v => v.id === input.voiceId)) return { ok: false, error: 'voice_unavailable' };
 
-  await admin.rpc('expire_balances', { p_user_id: userId });
-  const debit = await admin.rpc('post_audio_operation', { p_user_id: userId, p_seconds: -VOICE_MESSAGE_SECONDS, p_kind: 'usage', p_reason: 'Message vocal', p_reference: `voice-message:${userId}:${requestId}` });
-  if (debit.error) return { ok: false, error: /insufficient/i.test(debit.error.message) ? 'insufficient' : 'failed' };
+  const trial = !(await voiceAccess(admin, userId)).paid;
+  if (trial) {
+    // The primary key makes the claim atomic: two requests at once cannot both get the free message.
+    const claim = await admin.from('voice_trials').insert({ user_id: userId });
+    if (claim.error) return { ok: false, error: claim.error.code === '23505' ? 'trial_used' : 'failed' };
+  } else {
+    await admin.rpc('expire_balances', { p_user_id: userId });
+    const debit = await admin.rpc('post_audio_operation', { p_user_id: userId, p_seconds: -VOICE_MESSAGE_SECONDS, p_kind: 'usage', p_reason: 'Message vocal', p_reference: `voice-message:${userId}:${requestId}` });
+    if (debit.error) return { ok: false, error: /insufficient/i.test(debit.error.message) ? 'insufficient' : 'failed' };
+  }
+  /** Nothing was delivered: the time, or the trial, is given back. */
   const refund = async () => {
+    if (trial) {
+      const r = await admin.from('voice_trials').delete().eq('user_id', userId);
+      if (r.error) console.error('voice trial release failed', r.error.message);
+      return;
+    }
     const r = await admin.rpc('post_audio_operation', { p_user_id: userId, p_seconds: VOICE_MESSAGE_SECONDS, p_kind: 'refund', p_reason: 'Message vocal non créé : temps rendu', p_reference: `voice-message-refund:${userId}:${requestId}` });
     if (r.error) console.error('voice refund failed', r.error.message);
   };
@@ -102,11 +129,15 @@ export async function createVoiceMessage(input: VoiceMessageInput, deps: VoiceDe
       // 15 s of fast speech stays well under this; the cap only guards the provider cost.
       text = text.slice(0, VOICE_MESSAGE_MAX_CHARS * 2);
     }
-    const mp3 = await speak(keys.palabra, text, input.language, input.voiceId);
+    let mp3 = await speak(keys.palabra, trial ? text.slice(0, TRIAL_MAX_CHARS) : text, input.language, input.voiceId);
+    if (trial) {
+      mp3 = trimMp3(mp3, VOICE_TRIAL_SECONDS);
+      if (!mp3.length) throw new Error('trial_empty');
+    }
     let s = ''; for (let i = 0; i < mp3.length; i += 0x8000) s += String.fromCharCode(...mp3.subarray(i, i + 0x8000));
     const total = await admin.from('audio_time_transactions').select('seconds').eq('user_id', userId);
     const balance = (total.data ?? []).reduce((n, r) => n + Number(r.seconds), 0);
-    return { ok: true, audio: btoa(s), balance };
+    return { ok: true, audio: btoa(s), balance, trial };
   } catch (e) {
     console.error('voice message', e instanceof Error ? e.message : e);
     await refund();

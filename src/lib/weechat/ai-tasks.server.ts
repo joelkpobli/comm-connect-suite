@@ -1,5 +1,8 @@
+import { mp3Seconds } from './mp3';
 import { mp4DurationSeconds } from './mp4-duration';
-import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, type AiTaskKind, type CharacterSwapScenery } from './ai-pricing';
+import { billedSeconds, estimateSpeechSeconds, type TalkingPhotoRequest } from './talking-photo';
+import { base64ToBytes, bytesToBase64, wavSeconds } from './voice-message';
+import { aiTaskCost, aiTaskReference, CHARACTER_SWAP_MAX_BYTES, CHARACTER_SWAP_MAX_SECONDS, TALKING_PHOTO_MAX_SECONDS, type AiTaskKind, type CharacterSwapScenery } from './ai-pricing';
 import type { AiTaskResult } from './ai-tasks.functions';
 
 // Job tickets bind a provider job id to its owner so one user cannot poll another user's results.
@@ -50,6 +53,34 @@ export async function run(kind: AiTaskKind, userId: string, units: number, submi
   }
 }
 
+
+export type TalkingPhotoResult = AiTaskResult | { ok: false; error: 'too_long' | 'audio_invalid' };
+export type TalkingPhotoDeps = { balance: () => Promise<number>; voiceKey: string | undefined; speak?: typeof import('./voice-message.server').palabraSpeak };
+
+/** The video lasts as long as the voice, so the price is measured here from the voice itself. */
+export async function startTalkingPhoto(userId: string, input: TalkingPhotoRequest, deps: TalkingPhotoDeps): Promise<TalkingPhotoResult> {
+  let audio: string, voiceSeconds: number, billed: number;
+  if (input.mode === 'audio') {
+    const seconds = wavSeconds(base64ToBytes(input.audio));
+    if (seconds === null || seconds <= 0) return { ok: false, error: 'audio_invalid' };
+    if (seconds > TALKING_PHOTO_MAX_SECONDS + 0.4) return { ok: false, error: 'too_long' };
+    audio = `data:audio/wav;base64,${input.audio}`; voiceSeconds = seconds; billed = billedSeconds(seconds);
+  } else {
+    if (!deps.voiceKey) return { ok: false, error: 'provider_not_configured' };
+    const most = estimateSpeechSeconds(input.script);
+    // Checked before the voice is made, so an empty account cannot spend the voice provider's credit.
+    if (await deps.balance() < aiTaskCost('talking_photo', most)) return { ok: false, error: 'insufficient' };
+    const speak = deps.speak ?? (await import('./voice-message.server')).palabraSpeak;
+    let mp3: Uint8Array;
+    try { mp3 = await speak(deps.voiceKey, input.script, input.language, input.voice === 'female' ? 'default_high' : 'default_low'); }
+    catch (e) { console.error('talking photo voice', e instanceof Error ? e.message : e); return { ok: false, error: 'provider_failed' }; }
+    voiceSeconds = mp3Seconds(mp3);
+    if (voiceSeconds <= 0) return { ok: false, error: 'provider_failed' };
+    if (voiceSeconds > TALKING_PHOTO_MAX_SECONDS + 0.4) return { ok: false, error: 'too_long' };
+    audio = `data:audio/mpeg;base64,${bytesToBase64(mp3)}`; billed = Math.min(most, billedSeconds(voiceSeconds));
+  }
+  return run('talking_photo', userId, billed, (a) => a.submitTalkingPhoto({ image: input.image, audio, seconds: Math.ceil(voiceSeconds) }));
+}
 
 export type CharacterSwapResult = AiTaskResult | { ok: false; error: 'video_too_long' | 'video_unreadable' };
 

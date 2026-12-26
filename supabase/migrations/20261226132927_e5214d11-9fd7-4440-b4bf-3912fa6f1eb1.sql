@@ -1,0 +1,1 @@
+CREATE POLICY "voice_trials_server_only" ON public.voice_trials FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

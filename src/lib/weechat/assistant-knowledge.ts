@@ -5,7 +5,7 @@ import { AFFILIATE_RATE_PCT, MIN_PAYOUT_XOF, PAYOUT_METHODS, REFERRAL_DISCOUNT_P
 import { audioPlans, cameraLicense, landingCopy, momoOperators, swapPlans } from './landing-copy';
 import { SWAP_POINTS_PER_SECOND, SWAP_VOICE_AVAILABLE, SWAP_VOICE_POINTS_PER_SECOND } from './usage-meter';
 import { CAMERA_STREAM_DAYS } from './stream-pass';
-import { AUDIO_TRIAL_SECONDS, CAMERA_SWAP_GIFT_MINUTES } from './gifts';
+import { CAMERA_SWAP_GIFT_MINUTES, VOICE_TRIAL_SECONDS } from './gifts';
 import { AI_TASK_PRICES } from './ai-pricing';
 import { VOICE_MESSAGE_SECONDS } from './voice-message';
 import { studioBonusHours, studioPacks } from './studio-hours';
@@ -52,9 +52,9 @@ export function assistantKnowledge(): string {
       'Il faut copier l’adresse de diffusion (rtmp://) et la clé de diffusion depuis la plateforme, puis les ajouter dans Weechat. La clé est personnelle.',
       'TikTok LIVE : avec une clé de diffusion, via Weechat Streaming ; sans clé, via TikTok LIVE Studio avec Weechat Camera. L’accès au LIVE et la clé dépendent du compte TikTok.',
       `Transformation vidéo (uniquement dans le logiciel Windows) : remplace la personne d’une vidéo de 15 secondes maximum par celle d’une photo, ${AI_TASK_PRICES.characterSwapPerSecond} points par seconde. La voix de la vidéo d’origine est conservée. Décor au choix : photo ou vidéo.`,
-      `Photo parlante (sur le site, ${SITE}/swap-photo) : une photo dit votre texte, ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde.`,
+      `Photo parlante (sur le site, ${SITE}/swap-photo) : une photo parle avec votre texte ou votre propre voix importée ou enregistrée (16 s maximum), ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde.`,
       `Message Vocal (sur le site, ${SITE}/message-vocal) : changer sa voix à partir d’un enregistrement ou d’un fichier, ou transformer un texte en voix, ${VOICE_MESSAGE_SECONDS} s maximum ; chaque message prend ${VOICE_MESSAGE_SECONDS} s du solde audio.`,
-      `Activation de Weechat Camera : ${CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live Visuel offertes, une fois. Chaque compte a ${AUDIO_TRIAL_SECONDS / 60} minute audio offerte pour essayer.`,
+      `Activation de Weechat Camera : ${CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live Visuel offertes, une fois. Aucune minute audio offerte : seul Message Vocal a un essai gratuit de ${VOICE_TRIAL_SECONDS} secondes, une fois par compte, à écouter avant de payer.`,
       `Guides pas à pas : ${SITE}/telecharger`,
     ]),
     '## Prix (FCFA, sans abonnement)',

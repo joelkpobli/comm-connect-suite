@@ -5,7 +5,7 @@ import { CameraDemos } from './camera-demos';
 import { CameraBenefits } from './camera-benefits';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
 import { streamStatus } from './stream-offers';
-import { AUDIO_TRIAL_SECONDS, CAMERA_SWAP_GIFT_MINUTES } from '@/lib/weechat/gifts';
+import { CAMERA_SWAP_GIFT_MINUTES, VOICE_TRIAL_SECONDS } from '@/lib/weechat/gifts';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { creditsQuery, audioQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
@@ -87,7 +87,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
       <Button size="sm" variant="ghost" role="radio" aria-checked={method === 'mobile'} aria-pressed={method === 'mobile'} onClick={() => { setMethod('mobile'); setCur('XOF'); setPayError(false); }}><Smartphone size={15} />Mobile Money</Button>
       <Button size="sm" variant="ghost" role="radio" aria-checked={method === 'card'} aria-pressed={method === 'card'} onClick={() => { setMethod('card'); setPayError(false); }}><CreditCard size={15} />{en ? 'Bank card' : 'Carte bancaire'}</Button>
     </div>
-    {kind === 'audio' && <p className="offer-note">{en ? `Used by live translation and voice messages. ${AUDIO_TRIAL_SECONDS / 60} free minute to try before buying.` : `Utilisé par la traduction en direct et les messages vocaux. ${AUDIO_TRIAL_SECONDS / 60} minute offerte pour essayer avant d’acheter.`}</p>}
+    {kind === 'audio' && <p className="offer-note">{en ? `Used by live translation and voice messages. Voice message: free ${VOICE_TRIAL_SECONDS}-second trial before buying.` : `Utilisé par la traduction en direct et les messages vocaux. Message Vocal : essai gratuit de ${VOICE_TRIAL_SECONDS} secondes avant d’acheter.`}</p>}
     {kind === 'studio' && <p className="offer-note">{en ? 'One pass for your lives (camera, screen, recorded video) and the loop broadcast in calls.' : 'Un seul pass pour vos lives (caméra, écran, vidéo enregistrée) et la diffusion en boucle dans vos appels.'}{pass?.ready && <span className="stream-state">{streamStatus(pass, locale).map(s => <span key={s.key} data-active={s.active}>{s.name} : {s.text}</span>)}</span>}</p>}
     {kind !== 'camera' && <OfferSelector key={kind} plans={list} currency={cur} locale={locale} action={buy} />}
     {kind !== 'camera' && <ReferralBox en={en} />}

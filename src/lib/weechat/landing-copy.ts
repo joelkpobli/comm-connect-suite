@@ -103,9 +103,9 @@ const fr = {
   tabs: ['Swap Live', 'Traduction en direct', 'Weechat Streaming', 'Message Vocal et photo parlante'],
   panels: [
     { title: 'Votre avatar en direct, avec ou sans voix traduite.', text: `Dans le logiciel Windows : Visuel à ${SWAP_POINTS_PER_SECOND} points/s, ou Voix & Traduction à ${SWAP_VOICE_POINTS_PER_SECOND} points/s. Choisissez un avatar ou importez votre photo, puis sélectionnez « Weechat Camera » dans votre application d’appel.`, points: [`${CAMERA_SWAP_GIFT_MINUTES} min offertes à l’activation de la caméra`, 'Aperçu privé de votre webcam avant le direct', 'Sans carte graphique : calcul en ligne'], status: 'Logiciel Windows' },
-    { title: 'Parlez votre langue, l’autre entend la sienne.', text: 'Appels et lives traduits dans les deux sens, avec la voix et les sous-titres. Plus de 50 langues.', points: ['1 minute offerte pour essayer', 'Voix traduite et sous-titres en direct', 'Temps décompté à la seconde'], status: 'Navigateur et logiciel Windows' },
+    { title: 'Parlez votre langue, l’autre entend la sienne.', text: 'Appels et lives traduits dans les deux sens, avec la voix et les sous-titres. Plus de 50 langues.', points: ['Traduction comptée dans les deux sens', 'Voix traduite et sous-titres en direct', 'Temps décompté à la seconde'], status: 'Navigateur et logiciel Windows' },
     { title: 'Vos lives TikTok, YouTube, Facebook et plus.', text: 'Passez en direct avec votre avatar, votre caméra, votre écran ou une vidéo enregistrée. Pour vos appels WhatsApp ou Telegram, la diffusion en boucle montre une vidéo à la place de votre webcam.', points: ['Guide pas à pas pour chaque plateforme', 'Plusieurs réseaux à la fois', `Sans points (avatar en direct : ${SWAP_POINTS_PER_SECOND} points/s)`], status: 'Logiciel Windows' },
-    { title: 'Des messages avec une autre voix, des photos qui parlent.', text: `Changez votre voix ou transformez un texte en message audio (${VOICE_MESSAGE_SECONDS} s maximum). Ou faites dire votre texte à une photo.`, points: ['Message Vocal : sur votre solde audio', `Photo parlante : ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde`, `Transformation vidéo dans le logiciel : ${AI_TASK_PRICES.characterSwapPerSecond} points par seconde`], status: 'Sur le site' },
+    { title: 'Des messages avec une autre voix, des photos qui parlent.', text: `Changez votre voix ou transformez un texte en message audio (${VOICE_MESSAGE_SECONDS} s maximum). Ou faites parler une photo avec votre voix ou votre texte.`, points: ['Message Vocal : sur votre solde audio', `Photo parlante : ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde`, `Transformation vidéo dans le logiciel : ${AI_TASK_PRICES.characterSwapPerSecond} points par seconde`], status: 'Sur le site' },
   ],
   studioDemo: { video: 'Ma vidéo.mp4', photo: 'Photo du visage', result: 'Vidéo avatar.mp4', loop: 'Lecture en boucle', cam: 'Weechat Camera', mic: 'Micro virtuel', processing: 'Transformation…' },
   bubbles: ['Bonjour, vous m’entendez bien ?', 'Hello, can you hear me clearly?'],
@@ -144,7 +144,7 @@ const fr = {
     ['Suis-je responsable des contenus que je crée ?', 'Oui. Vous devez signaler les contenus générés comme tels et respecter les lois en vigueur dans votre pays.'],
   ],
   helpTitle: 'Besoin d’aide pour installer ?', helpText: 'L’installation ou la caméra virtuelle vous résiste ? Écrivez-nous, on vous accompagne pas à pas.', helpCta: 'Nous contacter',
-  finalTitle: 'Lancez votre premier essai aujourd’hui.', finalText: 'Créez votre compte : 1 minute audio offerte pour essayer.', signup: 'Créer mon compte', haveAccount: 'J’ai déjà un compte',
+  finalTitle: 'Lancez votre premier essai aujourd’hui.', finalText: `Créez votre compte et essayez Message Vocal : ${VOICE_TRIAL_SECONDS} secondes offertes.`, signup: 'Créer mon compte', haveAccount: 'J’ai déjà un compte',
   footerLegal: 'Conditions d’utilisation', footerPrivacy: 'Confidentialité', footerResp: 'Usage responsable · 18+',
 };
 const en: typeof fr = {
@@ -163,9 +163,9 @@ const en: typeof fr = {
   tabs: ['Swap Live', 'Live translation', 'Weechat Streaming', 'Voice messages and talking photo'],
   panels: [
     { title: 'Your live avatar, with or without translated speech.', text: `In the Windows app: Visual at ${SWAP_POINTS_PER_SECOND} points/s, or Voice & Translation at ${SWAP_VOICE_POINTS_PER_SECOND} points/s. Pick an avatar or import your photo, then select “Weechat Camera” in your calling app.`, points: [`${CAMERA_SWAP_GIFT_MINUTES} free minutes when you activate the camera`, 'Private webcam preview before going live', 'No graphics card: computed online'], status: 'Windows app' },
-    { title: 'Speak your language, they hear theirs.', text: 'Calls and lives translated both ways, with voice and subtitles. More than 50 languages.', points: ['1 free minute to try', 'Live translated voice and subtitles', 'Time counted by the second'], status: 'Browser and Windows app' },
+    { title: 'Speak your language, they hear theirs.', text: 'Calls and lives translated both ways, with voice and subtitles. More than 50 languages.', points: ['Two-way translation', 'Live translated voice and subtitles', 'Time counted by the second'], status: 'Browser and Windows app' },
     { title: 'Your TikTok, YouTube, Facebook lives and more.', text: 'Go live with your avatar, your camera, your screen or a recorded video. For WhatsApp or Telegram calls, the loop broadcast shows a video instead of your webcam.', points: ['Step-by-step guide for each platform', 'Several networks at once', `No points (live avatar: ${SWAP_POINTS_PER_SECOND} points/s)`], status: 'Windows app' },
-    { title: 'Messages in another voice, photos that talk.', text: `Change your voice or turn text into an audio message (${VOICE_MESSAGE_SECONDS} s max). Or make a photo say your words.`, points: ['Voice messages: from your audio balance', `Talking photo: ${AI_TASK_PRICES.talkingPhotoPerSecond} points per second`, `Video transformation in the app: ${AI_TASK_PRICES.characterSwapPerSecond} points per second`], status: 'On the website' },
+    { title: 'Messages in another voice, photos that talk.', text: `Change your voice or turn text into an audio message (${VOICE_MESSAGE_SECONDS} s max). Or make a photo speak with your voice or your text.`, points: ['Voice messages: from your audio balance', `Talking photo: ${AI_TASK_PRICES.talkingPhotoPerSecond} points per second`, `Video transformation in the app: ${AI_TASK_PRICES.characterSwapPerSecond} points per second`], status: 'On the website' },
   ],
   studioDemo: { video: 'My video.mp4', photo: 'Face photo', result: 'Avatar video.mp4', loop: 'Loop playback', cam: 'Weechat Camera', mic: 'Virtual mic', processing: 'Transforming…' },
   bubbles: ['Bonjour, vous m’entendez bien ?', 'Hello, can you hear me clearly?'],
@@ -204,7 +204,7 @@ const en: typeof fr = {
     ['Am I responsible for the content I create?', 'Yes. You must disclose generated content as such and comply with the laws of your country.'],
   ],
   helpTitle: 'Need help installing?', helpText: 'Struggling with setup or the virtual camera? Write to us, we’ll guide you step by step.', helpCta: 'Contact us',
-  finalTitle: 'Start your first trial today.', finalText: 'Create your account: 1 free audio minute to try.', signup: 'Create my account', haveAccount: 'I already have an account',
+  finalTitle: 'Start your first trial today.', finalText: `Create your account and try Voice message: ${VOICE_TRIAL_SECONDS} free seconds.`, signup: 'Create my account', haveAccount: 'I already have an account',
   footerLegal: 'Terms of use', footerPrivacy: 'Privacy', footerResp: 'Responsible use · 18+',
 };
 export const landingCopy = (l: L) => (l === 'en' ? en : fr);

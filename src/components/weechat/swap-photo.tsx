@@ -8,7 +8,7 @@ import { TalkingPhoto } from './talking-photo';
 
 export function SwapPhotoPage() {
   const { locale } = useDemo(); const fr = locale === 'fr';
-  return <><PageTitle title={fr ? 'Photo parlante' : 'Talking photo'} subtitle={fr ? `Une photo dit votre texte · ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde.` : `A photo says your words · ${AI_TASK_PRICES.talkingPhotoPerSecond} points per second.`} />
+  return <><PageTitle title={fr ? 'Photo parlante' : 'Talking photo'} subtitle={fr ? `Une photo parle avec votre voix ou votre texte · ${AI_TASK_PRICES.talkingPhotoPerSecond} points par seconde.` : `A photo speaks with your voice or your text · ${AI_TASK_PRICES.talkingPhotoPerSecond} points per second.`} />
     <TalkingPhoto />
     <aside className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5">
       <p className="flex min-w-0 items-start gap-3 text-sm"><Monitor size={20} className="shrink-0 text-primary" />{fr ? `La transformation vidéo (${CHARACTER_SWAP_MAX_SECONDS} s max, ${AI_TASK_PRICES.characterSwapPerSecond} points par seconde) se fait dans le logiciel Windows.` : `Video transformation (${CHARACTER_SWAP_MAX_SECONDS} s max, ${AI_TASK_PRICES.characterSwapPerSecond} points per second) is done in the Windows app.`}</p>

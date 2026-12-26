@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CHARACTER_SWAP_MAX_BYTES } from './ai-pricing';
-import type { CharacterSwapResult } from './ai-tasks.server';
+import type { CharacterSwapResult, TalkingPhotoResult } from './ai-tasks.server';
 import { talkingPhotoSchema } from './talking-photo';
 
 const core = () => import('./ai-tasks.server');
@@ -27,5 +27,12 @@ export const getAiTaskStatus = createServerFn({ method: 'GET' }).middleware([req
 
 export const startTalkingPhotoTask = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((d) => talkingPhotoSchema.parse(d))
-  .handler(async ({ data, context }): Promise<AiTaskResult> => (await core()).run('talking_photo', context.userId, data.seconds,
-    a => a.submitTalkingPhoto({ image: data.image, script: data.script, seconds: data.seconds, language: data.language, voice: data.voice })));
+  .handler(async ({ data, context }): Promise<TalkingPhotoResult> => (await core()).startTalkingPhoto(context.userId, data, {
+    voiceKey: process.env['PALABRA_API_KEY'],
+    balance: async () => {
+      const r = await context.supabase.rpc('get_credit_totals');
+      if (r.error) throw new Error('Balance unavailable');
+      const row = Array.isArray(r.data) ? r.data[0] : r.data;
+      return Number(row?.balance ?? 0);
+    },
+  }));

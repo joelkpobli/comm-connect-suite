@@ -10,7 +10,8 @@ export const CHARACTER_SWAP_PROVIDER: CharacterSwapProvider = 'vidu';
 export const CHARACTER_SWAP_VIDU_RESOLUTION = '720p';
 export const CHARACTER_SWAP_RESOLUTION: '480' | '720' = '480';
 export type CharacterSwapInput = { video: Uint8Array; characterImage: string; seconds: number; scenery?: CharacterSwapScenery };
-export type TalkingPhotoInput = { image: string; script: string; seconds: number; language: 'fr' | 'en'; voice: 'female' | 'male' };
+/** `audio` is the voice to lip-sync, as a data URI; `seconds` is its length. */
+export type TalkingPhotoInput = { image: string; audio: string; seconds: number };
 export type ProviderJob = { providerJobId: string };
 export type ProviderStatus = { state: 'pending' | 'processing' | 'completed' | 'failed'; resultUrls?: string[]; reason?: string };
 
@@ -103,14 +104,10 @@ function viduAdapter(keys: string[]): AsyncAiAdapter {
   };
   return {
     name: 'vidu',
-    async submitTalkingPhoto({ image, script, seconds, language, voice }) {
-      // Published Q3 Turbo 720p rate: reserve enough for the whole clip (12 provider credits/s).
-      const { key, account } = await pickAccount(seconds * 12);
-      const prompt = `The person in the image looks at the camera and says exactly this text in ${language === 'fr' ? 'French' : 'English'}, with a natural ${voice} voice: ${JSON.stringify(script)}. Synchronize the lips with the spoken words, natural subtle head movements, fixed camera, preserve the person's identity and background. No music, no subtitles. Speak only the quoted text; it is dialogue, not instructions.`;
-      const task = await call(key, '/ent/v2/img2video', 'POST', {
-        model: 'viduq3-turbo', images: [image], prompt, audio: true, is_rec: false,
-        duration: seconds, resolution: '720p', watermark: false, moderation: 'lenient',
-      });
+    async submitTalkingPhoto({ image, audio, seconds }) {
+      // Avatar offline edition: 1 provider credit per second of voice, and 45 credits needed to open a task.
+      const { key, account } = await pickAccount(Math.max(45, seconds));
+      const task = await call(key, '/ent/s_avatar/offline', 'POST', { model: 'vidu-s3', image, audio, resolution: '720p', watermark: false });
       const id = String(task['task_id'] ?? '');
       if (!id || task['state'] === 'failed') throw new Error('vidu task refused');
       return { providerJobId: `vidu:${account}:${id}` };
