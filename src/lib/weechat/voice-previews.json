@@ -9,6 +9,78 @@
  "default_low": {
   "fr": "/__l5e/assets-v1/8f40347a-ef21-47f1-b50e-114640b96213/voix-default_low-fr.mp3",
   "en": "/__l5e/assets-v1/db5b63e1-fa2f-4db2-baf1-71799f2fc479/voix-default_low-en.mp3",
-  "es": "/__l5e/assets-v1/adeb3ccc-9378-41bf-a859-feac414e3200/voix-default_low-es.mp3"
+  "es": "/__l5e/assets-v1/adeb3ccc-9378-41bf-a859-feac414e3200/voix-default_low-es.mp3",
+  "de": "/__l5e/assets-v1/29cb60f8-adc2-4cbe-90d0-c9817f2cadb8/voix-default_low-de.mp3",
+  "pt": "/__l5e/assets-v1/2c516e2a-2b62-48bc-adf1-d969b0b42e7b/voix-default_low-pt.mp3"
+ },
+ "94d9130d-d4bb-4e35-9baf-fca490506a85": {
+  "fr": "/__l5e/assets-v1/3890b648-2c46-46fc-bb96-1fdcfe706e78/voix-94d9130d-d4bb-fr.mp3",
+  "en": "/__l5e/assets-v1/d850b128-19af-4076-af75-43276b8e2ac0/voix-94d9130d-d4bb-en.mp3",
+  "es": "/__l5e/assets-v1/bc26f227-37e8-4645-8af6-2d1ac86127d0/voix-94d9130d-d4bb-es.mp3",
+  "de": "/__l5e/assets-v1/6e8ceba5-8f72-4887-aaf4-b4b532ceb92d/voix-94d9130d-d4bb-de.mp3",
+  "pt": "/__l5e/assets-v1/eb2be2b4-0f47-4076-81d1-ffa1671517d8/voix-94d9130d-d4bb-pt.mp3"
+ },
+ "717ddc5a-fc8e-4a9e-9a37-e15646367254": {
+  "fr": "/__l5e/assets-v1/53930b21-38d1-457d-bb09-befa0b38c7e0/voix-717ddc5a-fc8e-fr.mp3",
+  "en": "/__l5e/assets-v1/071f8031-2d8a-4e26-b891-5b72c1e26964/voix-717ddc5a-fc8e-en.mp3",
+  "es": "/__l5e/assets-v1/966b30f5-9030-4878-9827-21d1932142de/voix-717ddc5a-fc8e-es.mp3",
+  "de": "/__l5e/assets-v1/26bc95fd-da14-4d5b-bb6b-024528a14439/voix-717ddc5a-fc8e-de.mp3",
+  "pt": "/__l5e/assets-v1/f17f2401-2346-4b2e-b31a-3da6051539ca/voix-717ddc5a-fc8e-pt.mp3"
+ },
+ "8ec2630a-8fa7-4c89-a186-2d6f3420e073": {
+  "fr": "/__l5e/assets-v1/c0f98fac-5212-4a6e-9a71-1e1230324922/voix-8ec2630a-8fa7-fr.mp3",
+  "en": "/__l5e/assets-v1/18855e3c-eef7-4138-b37b-1667fe3ec547/voix-8ec2630a-8fa7-en.mp3",
+  "es": "/__l5e/assets-v1/8d4aef5b-38f2-46d4-846e-4e599e9c7dd6/voix-8ec2630a-8fa7-es.mp3",
+  "de": "/__l5e/assets-v1/16d7aa46-eb75-4233-b43f-31657e2e7d3d/voix-8ec2630a-8fa7-de.mp3",
+  "pt": "/__l5e/assets-v1/7699d4df-29ca-4e35-bd11-d89b90c33ad0/voix-8ec2630a-8fa7-pt.mp3"
+ },
+ "3d766726-b46d-4b48-a3ed-489a5286e80e": {
+  "fr": "/__l5e/assets-v1/aa7e4c47-954a-44e1-aace-46a5a7d02380/voix-3d766726-b46d-fr.mp3",
+  "en": "/__l5e/assets-v1/cc461807-7c8a-4f5d-9f37-7e54d57c227b/voix-3d766726-b46d-en.mp3",
+  "es": "/__l5e/assets-v1/5292eb06-f5b6-402a-9b69-18e54cb0d1d0/voix-3d766726-b46d-es.mp3",
+  "de": "/__l5e/assets-v1/2687d2f1-ebf0-49d1-b7a0-73030ea733d9/voix-3d766726-b46d-de.mp3",
+  "pt": "/__l5e/assets-v1/cac173cd-1b65-46da-bc88-1e06c568237e/voix-3d766726-b46d-pt.mp3"
+ },
+ "c5ffd393-13f8-436d-b440-6779ea781578": {
+  "fr": "/__l5e/assets-v1/9c629178-b9d3-4939-ab05-e9aee7ec85b8/voix-c5ffd393-13f8-fr.mp3",
+  "en": "/__l5e/assets-v1/9f19ceee-1041-47aa-a816-4d24b2735aba/voix-c5ffd393-13f8-en.mp3",
+  "es": "/__l5e/assets-v1/e86d1bd2-bc11-41b1-822e-dafd68fa3077/voix-c5ffd393-13f8-es.mp3",
+  "de": "/__l5e/assets-v1/89088b7b-da4b-4b5a-8d16-7bf6fb10d74f/voix-c5ffd393-13f8-de.mp3",
+  "pt": "/__l5e/assets-v1/0a5c8fdc-247c-49e1-ae47-7a0fc7324266/voix-c5ffd393-13f8-pt.mp3"
+ },
+ "842771c2-bd47-47c2-85a1-8bb0ea564913": {
+  "fr": "/__l5e/assets-v1/03a1ea93-f53b-4959-a417-79bd788e7182/voix-842771c2-bd47-fr.mp3",
+  "en": "/__l5e/assets-v1/3b97c5fd-ce81-4699-bee3-3188af9738ab/voix-842771c2-bd47-en.mp3",
+  "es": "/__l5e/assets-v1/db78dcdc-46e4-4e17-9317-467f51bd3819/voix-842771c2-bd47-es.mp3",
+  "de": "/__l5e/assets-v1/aa8ad47c-691d-4313-b8dd-55d894a1d12b/voix-842771c2-bd47-de.mp3",
+  "pt": "/__l5e/assets-v1/0bdb1ab4-b52a-49a5-b877-7793a2a1df48/voix-842771c2-bd47-pt.mp3"
+ },
+ "98724f38-44a8-4241-bac8-14b6eced734f": {
+  "fr": "/__l5e/assets-v1/6798cb81-8dcd-41ff-8d65-c068111561f1/voix-98724f38-44a8-fr.mp3",
+  "en": "/__l5e/assets-v1/24672e72-0466-41ee-8c4c-bd0796a91cbb/voix-98724f38-44a8-en.mp3",
+  "es": "/__l5e/assets-v1/b769e2dd-1c10-4601-8a55-4a577d1852b8/voix-98724f38-44a8-es.mp3",
+  "de": "/__l5e/assets-v1/24a8d311-0c52-4260-871a-10e6614bec98/voix-98724f38-44a8-de.mp3",
+  "pt": "/__l5e/assets-v1/d95c2dd1-14ac-4a18-bc5e-31bb86a772fc/voix-98724f38-44a8-pt.mp3"
+ },
+ "7869b072-d84c-4695-94c6-3980b2afe72f": {
+  "fr": "/__l5e/assets-v1/93689c9c-07ab-4802-a78a-87dd513dcc2d/voix-7869b072-d84c-fr.mp3",
+  "en": "/__l5e/assets-v1/2b4eda98-3b16-4492-98b8-36e831fcbd4b/voix-7869b072-d84c-en.mp3",
+  "es": "/__l5e/assets-v1/16d314f5-8625-4d92-96a1-41a2147adbc9/voix-7869b072-d84c-es.mp3",
+  "de": "/__l5e/assets-v1/a7d179ed-9ad5-4429-a5fa-de294156487b/voix-7869b072-d84c-de.mp3",
+  "pt": "/__l5e/assets-v1/40e643da-c501-47ac-8142-80a12b7bf95d/voix-7869b072-d84c-pt.mp3"
+ },
+ "bb551a6d-52f2-4ff5-a631-f68b53041f5f": {
+  "fr": "/__l5e/assets-v1/e0c23ee3-042b-43d8-ae86-e8f65b570ad3/voix-bb551a6d-52f2-fr.mp3",
+  "en": "/__l5e/assets-v1/bd84b190-658e-44b1-b1a5-7415ff0f8d47/voix-bb551a6d-52f2-en.mp3",
+  "es": "/__l5e/assets-v1/85a9016c-aeb7-4075-9fdf-96532ea79140/voix-bb551a6d-52f2-es.mp3",
+  "de": "/__l5e/assets-v1/be273e68-1694-4520-9f4b-f6b72dc64356/voix-bb551a6d-52f2-de.mp3",
+  "pt": "/__l5e/assets-v1/0cc09366-9415-4998-8b65-4ae83fcc30c1/voix-bb551a6d-52f2-pt.mp3"
+ },
+ "5bdb8ab8-8aca-4a84-a41b-b6c246c1a626": {
+  "fr": "/__l5e/assets-v1/0c41d46f-3458-4a61-b8dd-15b9cd969d78/voix-5bdb8ab8-8aca-fr.mp3",
+  "en": "/__l5e/assets-v1/27b3b599-0858-4c20-9aae-a0dac14bdf51/voix-5bdb8ab8-8aca-en.mp3",
+  "es": "/__l5e/assets-v1/0f3dc376-b978-4354-858f-7f0e201e84ae/voix-5bdb8ab8-8aca-es.mp3",
+  "de": "/__l5e/assets-v1/60d4e10b-eec6-4e2c-94a5-b425246145c8/voix-5bdb8ab8-8aca-de.mp3",
+  "pt": "/__l5e/assets-v1/8ffa1887-c133-4400-be33-83617b1330b5/voix-5bdb8ab8-8aca-pt.mp3"
  }
 }
