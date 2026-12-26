@@ -22,8 +22,8 @@ export type SendOutcome = { kind: 'sent'; id: string } | { kind: 'refused'; stat
 
 export async function sendViaResend(mail: RecoveryMail, idempotencyKey: string, fetcher: typeof fetch = fetch): Promise<SendOutcome> {
   const gateway = process.env['LOVABLE_API_KEY'];
-  // RESEND_API_KEY_1 is the connection that holds the verified mail.weechat.online domain.
-  const resend = process.env['RESEND_API_KEY_1'];
+  // The linked owner's connection holds the verified mail.weechat.online domain.
+  const resend = process.env['RESEND_API_KEY'];
   if (!gateway || !resend) return { kind: 'refused', status: 0, detail: 'Connexion Resend non configurée' };
   try {
     const response = await fetcher('https://connector-gateway.lovable.dev/resend/emails', {

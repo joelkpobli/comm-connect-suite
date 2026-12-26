@@ -39,10 +39,13 @@ describe('une seule relance par étape et par personne', () => {
 });
 
 it('envoie depuis mail.weechat.online avec la désinscription en un clic', async () => {
-  vi.stubEnv('LOVABLE_API_KEY', 'gateway'); vi.stubEnv('RESEND_API_KEY_1', 'resend');
+  vi.stubEnv('LOVABLE_API_KEY', 'gateway'); vi.stubEnv('RESEND_API_KEY', 'resend');
+  vi.stubEnv('RESEND_API_KEY_1', 'obsolete-connection');
   const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 'mail-1' }), { status: 200 }));
   const outcome = await sendViaResend({ to: 'awa@example.com', subject: 's', html: '<p>h</p>', text: 'h', unsubscribe: 'https://www.weechat.online/u' }, 'key-1', fetcher);
   expect(outcome).toEqual({ kind: 'sent', id: 'mail-1' });
+  expect(fetcher.mock.calls[0]![0]).toBe('https://connector-gateway.lovable.dev/resend/emails');
+  expect(fetcher.mock.calls[0]![1].headers['X-Connection-Api-Key']).toBe('resend');
   const body = JSON.parse(fetcher.mock.calls[0]![1].body as string);
   expect(body.from).toContain('@mail.weechat.online');
   expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
