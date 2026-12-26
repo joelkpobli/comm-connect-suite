@@ -34,7 +34,7 @@ describe('video transformation on Vidu', () => {
       if (url === 'https://storage.test/put') return new Response(null, { headers: { etag: '"abc"' } });
       if (url.endsWith('/finish')) return Response.json({ uri: 'ssupload:?id=7' });
       if (url.endsWith('/ent/s_editing/offline')) return Response.json({ task_id: '42', state: 'created' });
-      if (url.endsWith('/ent/v2/img2video')) return Response.json({ task_id: '43', state: 'created' });
+      if (url.endsWith('/ent/s_avatar/offline')) return Response.json({ task_id: '43', state: 'created' });
       return Response.json(provider);
     }));
   });
@@ -73,14 +73,14 @@ describe('video transformation on Vidu', () => {
 
   it('charges 250 points for a 10-second talking photo and refunds the same reference on failure', async () => {
     const tasks = await import('@/lib/weechat/ai-tasks.server');
-    const started = await tasks.run('talking_photo', 'owner', 10, a => a.submitTalkingPhoto({ image: 'data:image/png;base64,YQ==', script: 'Bonjour !', seconds: 10, language: 'fr', voice: 'female' }));
+    const started = await tasks.run('talking_photo', 'owner', 10, a => a.submitTalkingPhoto({ image: 'data:image/png;base64,YQ==', audio: 'data:audio/wav;base64,AA==', seconds: 10 }));
     if (!started.ok) throw new Error(started.error);
     expect(started.cost).toBe(250);
     expect(rpc).toHaveBeenCalledWith('post_credit_operation', expect.objectContaining({ p_amount: -250, p_reason: 'Photo parlante', p_reference: `ai:talking_photo:owner:${started.taskId}` }));
-    const request = JSON.parse(sent.find(s => s.url.endsWith('/img2video'))?.body ?? '{}') as Record<string, unknown>;
-    expect(request).toMatchObject({ model: 'viduq3-turbo', duration: 10, audio: true, resolution: '720p', images: ['data:image/png;base64,YQ=='] });
-    expect(request['prompt']).toContain('French');
-    expect(request['prompt']).toContain('Bonjour !');
+    const call = sent.find(s => s.url.endsWith('/ent/s_avatar/offline'));
+    expect(JSON.parse(call?.body ?? '{}')).toEqual({ model: 'vidu-s3', image: 'data:image/png;base64,YQ==', audio: 'data:audio/wav;base64,AA==', resolution: '720p', watermark: false });
+    // Account 1 holds 3 credits, under the 45 needed to open a task.
+    expect(call?.auth).toBe('k2');
     expect(await tasks.taskStatus('other-user', 'talking_photo', started.providerJobId)).toMatchObject({ error: 'not_found' });
     expect(await tasks.taskStatus('owner', 'character_swap', started.providerJobId)).toMatchObject({ error: 'not_found' });
     provider = { state: 'failed' };

@@ -321,8 +321,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Essai complet depuis un compte connecté après publication : attend le propriétaire, aucune session disponible pour le Supabase externe. Aucun nouvel essai payant lancé.
 
 ## Voix personnelle et essai Message Vocal (26 décembre)
-- [ ] Photo parlante sur la vidéo parlante Vidu (photo + voix importée ou texte)
-- [ ] Bouton d’écoute sur chaque voix de Message Vocal
-- [ ] Essai gratuit de 5 secondes de Message Vocal, annoncé avant achat
+- [x] Photo parlante sur la vidéo parlante Vidu (photo + voix importée ou texte)
+- [x] Bouton d’écoute sur chaque voix de Message Vocal
+- [x] Essai gratuit de 5 secondes de Message Vocal, annoncé avant achat
 - [ ] Essai réel de la photo parlante par le propriétaire après publication (il a refusé un essai de ma part)
-- [ ] Supprimer la minute audio offerte (décision du propriétaire) ; les 5 secondes de Message Vocal sont le seul essai audio
+- [x] Supprimer la minute audio offerte (décision du propriétaire) ; les 5 secondes de Message Vocal sont le seul essai audio

@@ -1,0 +1,14 @@
+{
+ "default_high": {
+  "fr": "/__l5e/assets-v1/b1f5aa98-0b50-4ed2-9dbd-413028b011dd/voix-default_high-fr.mp3",
+  "en": "/__l5e/assets-v1/eceb6a0e-5b49-4af0-b30b-c7b5b4920d7d/voix-default_high-en.mp3",
+  "es": "/__l5e/assets-v1/a893778c-d9e6-43cf-ad04-2f0010b05cdb/voix-default_high-es.mp3",
+  "de": "/__l5e/assets-v1/735b2052-1399-484f-9469-bbb6222da8bb/voix-default_high-de.mp3",
+  "pt": "/__l5e/assets-v1/dc33d57c-d5d1-4576-8d5f-06f9b71b9a08/voix-default_high-pt.mp3"
+ },
+ "default_low": {
+  "fr": "/__l5e/assets-v1/8f40347a-ef21-47f1-b50e-114640b96213/voix-default_low-fr.mp3",
+  "en": "/__l5e/assets-v1/db5b63e1-fa2f-4db2-baf1-71799f2fc479/voix-default_low-en.mp3",
+  "es": "/__l5e/assets-v1/adeb3ccc-9378-41bf-a859-feac414e3200/voix-default_low-es.mp3"
+ }
+}

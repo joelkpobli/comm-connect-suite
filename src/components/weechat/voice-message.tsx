@@ -136,8 +136,8 @@ export function VoiceMessagePage() {
 
   return <div className="mx-auto max-w-2xl space-y-6">
     <PageTitle title={c.title} subtitle={c.subtitle} />
-    {trial ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary bg-card px-4 py-3 text-sm">
-      <p className="min-w-0 flex-1"><strong>{trialUsed ? c.trialUsed : c.trialOffer}</strong>{!trialUsed && <span className="block text-muted-foreground">{c.trialAfter}</span>}</p>
+    {trial ? <div className="flex flex-col items-start gap-3 rounded-lg border border-primary bg-card px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p className="min-w-0 sm:flex-1"><strong>{trialUsed ? c.trialUsed : c.trialOffer}</strong>{!trialUsed && <span className="block text-muted-foreground">{c.trialAfter}</span>}</p>
       <Button asChild size="sm" variant="outline"><Link to="/credits" hash="audio">{c.seePacks}</Link></Button>
     </div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
       <p>{c.balance} : <strong>{minutes}</strong><span className="block text-muted-foreground">{c.cost}</span></p>

@@ -1,6 +1,6 @@
 import { SWAP_POINTS_PER_SECOND, SWAP_VOICE_AVAILABLE, SWAP_VOICE_POINTS_PER_SECOND } from './usage-meter';
 import { AI_TASK_PRICES } from './ai-pricing';
-import { CAMERA_SWAP_GIFT_MINUTES } from './gifts';
+import { CAMERA_SWAP_GIFT_MINUTES, VOICE_TRIAL_SECONDS } from './gifts';
 import { VOICE_MESSAGE_SECONDS } from './voice-message';
 // Landing page content (fr/en). Faces are real Unsplash photographs (Unsplash License, free commercial use, adults).
 // Hero clips are short excerpts from the owner's own facEvo demo recordings (user-provided material).
