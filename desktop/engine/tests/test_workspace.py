@@ -42,11 +42,13 @@ class WorkspaceTests(unittest.TestCase):
                         root.update()
                         self.assertEqual(app.mode.get(), 'voice' if page == 'voice' else 'visual')
                         self.assertEqual(bool(app.voice_box.winfo_viewable()), page == 'voice')
-                        # Languages and voice stay in sight above the avatar, on the translation screen only.
+                        # Languages and voice stay in the dedicated left workspace.
                         self.assertEqual(bool(app.voice_bar.winfo_viewable()), page == 'voice')
                         if page == 'voice':
-                            for box in (app.speak, app.hear, app.voice):
+                            for box in (app.speak, app.hear, app.voice, app.dialog_text):
                                 self.assertTrue(box.winfo_viewable())
+                                self.assertLessEqual(box.winfo_rooty() + box.winfo_height(), root.winfo_rooty() + height)
+                            self.assertGreater(app.dialog_text.winfo_height(), 60)
                         action = app.btn if page in ('voice', 'visual') else app.studio_btn if page == 'studio' else app.apply_btn if page == 'stream' else app.transform_btn
                         self.assertTrue(action.winfo_viewable())
                         self.assertLessEqual(action.winfo_rooty() + action.winfo_height(), root.winfo_rooty() + height)

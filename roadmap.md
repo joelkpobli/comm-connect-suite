@@ -326,3 +326,9 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Essai gratuit de 5 secondes de Message Vocal, annoncé avant achat
 - [ ] Essai réel de la photo parlante par le propriétaire après publication (il a refusé un essai de ma part)
 - [x] Supprimer la minute audio offerte (décision du propriétaire) ; les 5 secondes de Message Vocal sont le seul essai audio
+
+## Voix & Traduction (26 décembre)
+- [ ] Écran gauche : deux langues, voix naturelles écoutables et import personnel
+- [ ] Fil bidirectionnel temporaire à côté de l’avatar, consentement conservé
+- [ ] Tests du flux et de la fenêtre à deux tailles, sans appel payant
+- [ ] Livraison et essai physique : attend publication, compilation Windows et PC du propriétaire

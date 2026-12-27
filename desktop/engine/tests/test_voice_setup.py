@@ -35,7 +35,7 @@ class VoiceSetupTests(unittest.TestCase):
         methods = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('refresh_cable', 'show_voice')]
         ns = {'weechat_voice': voice, 'SUCCESS': 'ok', 'WARN': 'warn'}
         exec(compile(ast.Module(body=methods, type_ignores=[]), '<actual UI methods>', 'exec'), ns)
-        app = types.SimpleNamespace(mode=Mock(), cable_status=Mock(), mode_hint=Mock(), voice_box=Mock(), live_intro=Mock(), load_voice=Mock())
+        app = types.SimpleNamespace(mode=Mock(), cable_status=Mock(), mode_hint=Mock(), voice_box=Mock(), voice_bar=Mock(), conversation=Mock(), live_intro=Mock(), load_voice=Mock())
         app.refresh_cable = lambda: ns['refresh_cable'](app)
         app.mode.get.return_value = 'voice'
         with patch.object(voice, 'cable_output', return_value=0) as check:

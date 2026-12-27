@@ -242,7 +242,7 @@ def mix(data):
     return (np.clip(a, -1.0, 1.0) * 32767).astype(np.int16)
 
 
-async def captions(ticket, source, target, stop, on_text, feed=None):
+async def captions(ticket, source, target, stop, on_text, feed=None, on_original=None):
     """Sous-titre en `target` ce qui est dit en `source` dans le son du PC, jusqu'à `stop`.
 
     Aucune voix n'est jouée : seul le texte traduit est remis à `on_text`. `feed` remplace le son du PC pendant les essais.
@@ -257,7 +257,7 @@ async def captions(ticket, source, target, stop, on_text, feed=None):
             raise VoiceError("Le son de l'appel ne peut pas être lu sur ce PC : sous-titres indisponibles.")
     try:
         return await run(ticket, source, target, VOICES["Voix masculine"], stop,
-                         on_text=lambda kind, text: kind == "heard" and on_text(text), feed=queue, sink=lambda _pcm: None)
+                         on_text=lambda kind, text: on_text(text) if kind == "heard" else on_original(text) if on_original else None, feed=queue, sink=lambda _pcm: None)
     finally:
         if capture:
             capture.close()
@@ -358,3 +358,42 @@ async def run(ticket, source, target, voice, stop, log=print, on_text=None, on_r
             mic.close()
         if speaker:
             speaker.close()
+
+
+def play_preview(url, stop):
+    """Existing public sample, on this PC only. No TTS, provider session or debit."""
+    import urllib.request
+    from urllib.parse import urlparse
+    import imageio_ffmpeg
+    import tempfile
+    from pathlib import Path
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "www.weechat.online" or not parsed.path.startswith("/__l5e/assets-v1/"):
+        raise VoiceError("Extrait audio inconnu.")
+    if stop.is_set():
+        return
+    with urllib.request.urlopen(url, timeout=15) as response:
+        data = response.read(2 * 1024 * 1024 + 1)
+    if len(data) > 2 * 1024 * 1024:
+        raise VoiceError("Extrait trop lourd.")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "preview.mp3"
+        path.write_bytes(data)
+        result = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", str(path),
+                                 "-t", "15", "-f", "s16le", "-ac", "2", "-ar", "48000", "pipe:1"],
+                                capture_output=True, timeout=20, creationflags=0x08000000 if os.name == "nt" else 0)
+    if result.returncode or not result.stdout:
+        raise VoiceError("Extrait illisible.")
+    # Never monitor into the call's virtual microphone.
+    import sounddevice as sd
+    device = sd.query_devices(kind="output")
+    if "cable" in device["name"].lower():
+        raise VoiceError("Choisissez votre casque comme sortie Windows pour écouter sans diffuser dans l’appel.")
+    if stop.is_set():
+        return
+    pcm = np.frombuffer(result.stdout, dtype=np.int16).reshape(-1, 2)
+    with sd.OutputStream(samplerate=48000, channels=2, dtype="int16") as stream:
+        for offset in range(0, len(pcm), 4800):
+            if stop.is_set():
+                break
+            stream.write(pcm[offset:offset + 4800])

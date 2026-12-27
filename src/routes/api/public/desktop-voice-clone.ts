@@ -9,6 +9,7 @@ const json = (d: unknown, status = 200) => Response.json(d, { status, headers: n
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('import'), type: z.enum(['wav', 'mp3', 'm4a', 'flac']), lang: z.enum(SAMPLE_LANGS) }),
   z.object({ action: z.literal('status') }),
+  z.object({ action: z.literal('catalogue') }),
   z.object({ action: z.literal('delete') }),
 ]);
 
@@ -28,6 +29,11 @@ export const Route = createFileRoute('/api/public/desktop-voice-clone')({
         const { cloneDeps, importVoice, removeVoice, voiceStatus } = await import('@/lib/weechat/voice-clone.server');
         const deps = cloneDeps(key, supabaseAdmin);
         const body = parsed.data;
+        if (body.action === 'catalogue') {
+          const { listVoices } = await import('@/lib/weechat/voice-message.server');
+          const { default: previews } = await import('@/lib/weechat/voice-previews.json');
+          return json({ ok: true, voices: await listVoices(supabaseAdmin, data.user.id, key), previews });
+        }
         // A database lease serializes voice changes across requests and servers. No deleting someone else's
         // old voice or replacing one's own voice while another request is still changing these shared places.
         const lease = crypto.randomUUID();

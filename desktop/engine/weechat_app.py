@@ -263,6 +263,13 @@ class App:
         self.pass_state = None
         self.subtitles = Subtitles(root)
         self.caption_call = None
+        self.voice_names = dict(weechat_voice.VOICES)
+        self.voice_previews = {}
+        self.preview_stop = threading.Event()
+        self.dialog_call = None
+        self.dialog_rows = {}
+        self.dialog_turns = []
+        self.voice_dialog = None
         root.title("Weechat")
         try:
             root.tk.call("tk", "scaling", root.winfo_fpixels("1i") / 72.0)
@@ -326,7 +333,7 @@ class App:
         # Cadre de la vraie webcam : l'utilisateur se voit ici, l'avatar occupe le grand écran.
         self.cam_box = tk.Frame(right, bg="black", height=172)   # 16:9 sur toute la largeur du volet
         self.cam_box.pack_propagate(False)
-        right.bind("<Configure>", lambda e: self.cam_box.config(height=max(90, int((e.width - 24) * 9 / 16))), add="+")
+        right.bind("<Configure>", lambda e: self.cam_box.config(height=60 if self.page == "voice" else max(90, int((e.width - 24) * 9 / 16))), add="+")
         self.cam_view = tk.Label(self.cam_box, bg="black", fg=MUTED, text="Votre caméra", font=(FONT, 9))
         self.cam_view.pack(fill="both", expand=True)
         self.cam_view.image = None
@@ -350,22 +357,42 @@ class App:
         self.wide_btn.pack(side="right", padx=(0, 8))
         self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
         self.badge.pack(side="right", padx=(0, 8))
-        # Voix & Traduction : langues et voix restent sous les yeux, au-dessus de l'avatar.
-        self.voice_bar = tk.Frame(left, bg=PANEL)
+        # Dedicated left workspace: settings, transient conversation, then the pinned action.
+        self.voice_workspace = tk.Frame(nb, bg=PANEL)
+        self.voice_bar = tk.Frame(self.voice_workspace, bg=PANEL)
+        self.voice_bar.pack(fill="x", padx=10, pady=(0, 4))
         names = list(weechat_voice.LANGUAGES.values())
         boxes = []
-        for column, (text, values, first) in enumerate((("Je parle", names, weechat_voice.LANGUAGES["fr"]),
-                                                        ("L'autre entend", names, weechat_voice.LANGUAGES["en"]),
-                                                        ("Voix de l'avatar", list(weechat_voice.VOICES), next(iter(weechat_voice.VOICES))))):
-            self.voice_bar.columnconfigure(column, weight=1, uniform="voice")
+        for index, (text, values, first) in enumerate((("Ma langue", names, weechat_voice.LANGUAGES["fr"]),
+                                    ("Langue de mon interlocuteur", names, weechat_voice.LANGUAGES["en"]),
+                                    ("Voix de l’avatar", list(self.voice_names), next(iter(self.voice_names))))):
             cell = tk.Frame(self.voice_bar, bg=PANEL)
-            cell.grid(row=0, column=column, sticky="ew", padx=4)
-            lbl(cell, text, fg=MUTED, size=9, bold=True).pack(anchor="w")
-            box = ttk.Combobox(cell, values=values, state="readonly", width=12)
+            cell.grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=2)
+            self.voice_bar.columnconfigure(index % 2, weight=1, uniform="langs")
+            lbl(cell, text, fg=MUTED, size=8, bold=True, wraplength=140, justify="left").pack(anchor="w")
+            box = ttk.Combobox(cell, values=values, state="readonly", width=10)
             box.set(first)
-            box.pack(fill="x", pady=(2, 0))
+            box.pack(fill="x", pady=(1, 0))
             boxes.append(box)
         self.speak, self.hear, self.voice = boxes
+        btn(self.voice_bar, "Écouter les voix", self.choose_natural_voice, bg="#33406a", padx=4, pady=3).grid(row=1, column=1, sticky="ew", padx=2)
+        self.voice_box = tk.Frame(self.voice_workspace, bg=PANEL)
+        self.conversation = tk.Frame(self.voice_workspace, bg=BG)
+        
+        title_row = tk.Frame(self.conversation, bg=BG)
+        title_row.pack(fill="x", padx=6, pady=4)
+        lbl(title_row, "ÉCHANGE EN DIRECT", bg=BG, bold=True, size=9).pack(side="left")
+        btn(title_row, "Effacer", self.clear_conversation, bg=PANEL, padx=5, pady=1).pack(side="right")
+        self.dialog_text = tk.Text(self.conversation, bg=BG, fg=FG, font=(FONT, 10), wrap="word", height=6,
+                                   relief="flat", state="disabled", padx=8, pady=6, takefocus=True)
+        dialog_scroll = ttk.Scrollbar(self.conversation, command=self.dialog_text.yview)
+        dialog_scroll.pack(side="right", fill="y")
+        self.dialog_text.config(yscrollcommand=dialog_scroll.set)
+        self.dialog_text.pack(fill="both", expand=True)
+        self.dialog_text.tag_configure("me", foreground=SUCCESS, spacing1=8)
+        self.dialog_text.tag_configure("other", foreground=ACCENT, spacing1=8)
+        self.dialog_text.tag_configure("hint", foreground=MUTED)
+        self.clear_conversation()
         # Grand écran au centre ; la bibliothèque est rangée dans une colonne étroite à droite pour laisser toute la hauteur à l'avatar.
         stage = tk.Frame(left, bg=PANEL)
         self.stage = stage
@@ -408,8 +435,8 @@ class App:
         live_tab = tk.Frame(nb, bg=PANEL)
         self.live_tab = live_tab
         live_tab.pack(fill="both", expand=True)
-        self.btn = btn(live_tab, "2. Démarrer le Swap Live", self.toggle, bg=OK)
-        self.btn.pack(side="bottom", fill="x", padx=10, pady=4)
+        self.btn = btn(nb, "2. Démarrer le Swap Live", self.toggle, bg=OK)
+        self.btn.pack(side="bottom", fill="x", padx=10, pady=4, in_=nb)
         scroll = tk.Canvas(live_tab, bg=PANEL, highlightthickness=0, width=280)
         bar = ttk.Scrollbar(live_tab, orient="vertical", command=scroll.yview)
         bar.pack(side="right", fill="y")
@@ -517,33 +544,21 @@ class App:
         lbl(live, "Paysage : appel sur ordinateur. Portrait : appel sur téléphone ou live vertical. Plein cadre recadre sans étirer. Le cadrage final dépend aussi de l'application du correspondant.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
-        self.voice_box = tk.Frame(live, bg=PANEL)
-        lbl(self.voice_box, "AVANT L’APPEL · VOIX & TRADUCTION", fg=GOLD, bold=True,
-            wraplength=285, justify="left").pack(anchor="w", pady=(6, 4))
-        self.cable_status = lbl(self.voice_box, "VB-CABLE : à vérifier", fg=WARN,
-                                wraplength=285, justify="left")
-        self.cable_status.pack(anchor="w")
-        btn(self.voice_box, "Installer VB-CABLE · site officiel", lambda: webbrowser.open("https://vb-audio.com/Cable/"),
-            bg=PANEL).pack(fill="x", pady=3)
-        btn(self.voice_box, "Revérifier VB-CABLE", self.refresh_cable, bg=PANEL).pack(fill="x", pady=3)
-        btn(self.voice_box, "Mode d’emploi en 6 étapes", self.show_voice_guide, bg=PANEL).pack(fill="x", pady=3)
         r = tk.Frame(self.voice_box, bg=PANEL)
-        r.pack(fill="x", pady=(4, 2))
-        self.import_btn = btn(r, "Importer ma voix…", self.import_voice, bg="#33406a")
-        self.import_btn.config(padx=8, pady=3)
+        r.pack(fill="x")
+        self.import_btn = btn(r, "Importer ma voix…", self.import_voice, bg="#33406a", padx=6, pady=3)
         self.import_btn.pack(side="left")
-        self.drop_btn = btn(r, "Supprimer", self.drop_voice, bg="#33406a")
-        self.drop_btn.config(padx=8, pady=3)
-        self.own_lbl = lbl(self.voice_box, "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
-                           fg=MUTED, wraplength=285, justify="left")
-        self.own_lbl.pack(anchor="w")
+        self.drop_btn = btn(r, "Supprimer", self.drop_voice, bg="#33406a", padx=6, pady=3)
+        self.own_lbl = lbl(self.voice_box, "Audio : 30 s minimum · avec autorisation", fg=MUTED, size=9, wraplength=260, justify="left")
+        self.own_lbl.pack(fill="x", pady=2)
         self.captions = tk.BooleanVar(value=False)
-        tk.Checkbutton(self.voice_box, text="Sous-titrer ce que dit mon interlocuteur", variable=self.captions, command=self.caption_consent, bg=PANEL,
-                       fg=FG, selectcolor=BG, activebackground=PANEL, activeforeground=FG, font=(FONT, 10),
-                       anchor="w", wraplength=260, justify="left").pack(fill="x", pady=(4, 0))
-        lbl(self.voice_box, "Dans votre application d'appel, choisissez le micro « CABLE Output » : votre interlocuteur "
-                            "entend la voix traduite, pas votre micro.", fg=MUTED, wraplength=285,
-            justify="left").pack(anchor="w", pady=(2, 0))
+        self.caption_check = tk.Checkbutton(self.voice_box, text="Traduire les réponses de mon interlocuteur", variable=self.captions,
+                       command=self.caption_consent, bg=PANEL, fg=FG, selectcolor=BG, activebackground=PANEL,
+                       activeforeground=FG, font=(FONT, 9), anchor="w", wraplength=260, justify="left")
+        self.caption_check.pack(fill="x", pady=2)
+        self.cable_status = lbl(self.voice_box, "VB-CABLE : à vérifier", fg=WARN, size=9, wraplength=260, justify="left")
+        self.cable_status.pack(fill="x")
+        btn(self.voice_box, "Configuration audio · guide", self.show_voice_guide, bg=PANEL, pady=1).pack(fill="x")
 
         diff = tk.Frame(nb, bg=PANEL)
         self.studio_tab = diff
@@ -645,7 +660,7 @@ class App:
             "en administrateur, puis redémarrez le PC. Il s’installe séparément de Weechat.\n\n"
             "2. Dans Windows, gardez votre vrai micro comme entrée par défaut. Choisissez votre casque comme "
             "sortie par défaut, jamais CABLE Input.\n\n"
-            "3. Ci-dessous, choisissez « Je parle », « L’autre entend » et une voix féminine, masculine ou importée "
+            "3. Ci-dessous, choisissez « Ma langue », « Langue de mon interlocuteur » et une voix féminine, masculine ou importée "
             "avec autorisation. Choisissez aussi votre avatar et son décor, puis démarrez le Swap Live.\n\n"
             "4. Dans l’application d’appel sur ce PC : caméra = Weechat Camera Portrait en portrait, Weechat Camera en paysage ; micro = CABLE Output "
             "(VB-Audio Virtual Cable), pas votre vrai micro ; haut-parleurs = le même casque que dans Windows.\n\n"
@@ -1314,12 +1329,19 @@ class App:
             self.scene_btn.pack(side="right")
         self.camera_hint.config(text="Sélectionnez « Weechat Camera » dans votre application d’appel. Votre vraie caméra, à gauche, reste privée : seul l'avatar est envoyé." if page in ("visual", "voice") else "Choisissez « Weechat Camera » et le micro « CABLE Output » dans votre application pour diffuser le fichier." if page == "studio" else "Le direct part de ce PC vers vos pages : gardez Weechat ouvert et la connexion stable. Vos clés restent sur ce PC." if page == "stream" else "Le résultat sera enregistré sur le Bureau. Vous pourrez ensuite le choisir dans Diffusion en boucle.")
         self.update_camera_hint()
-        for frame in (self.live_tab, self.studio_tab, self.transform_tab, self.stream_tab):
+        for frame in (self.live_tab, self.voice_workspace, self.studio_tab, self.transform_tab, self.stream_tab):
             frame.pack_forget()
-        frame = self.live_tab if page in ("visual", "voice") else self.studio_tab if page == "studio" else self.stream_tab if page == "stream" else self.transform_tab
+        frame = self.voice_workspace if page == "voice" else self.live_tab if page == "visual" else self.studio_tab if page == "studio" else self.stream_tab if page == "stream" else self.transform_tab
+        self.btn.pack_forget()
+        if page in ("visual", "voice"):
+            self.btn.pack(side="bottom", fill="x", padx=10, pady=4)
         frame.pack(fill="both", expand=True)
         # Weechat Streaming a sa propre colonne plus large : deux grandes vignettes côte à côte.
         self.layout_widths()
+        self.cam_box.config(height=60 if page == "voice" else max(90, int((self.settings_panel.winfo_width() - 24) * 9 / 16)))
+        self.preview_stop.set()
+        if page != "voice":
+            self.clear_conversation()
         titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
                   "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
                   "studio": ("Diffusion en boucle", "Pour vos appels WhatsApp, Telegram… · sans points"),
@@ -1330,9 +1352,6 @@ class App:
         self.page_rate.config(text=rate)
         self.mode.set("voice" if page == "voice" else "visual")
         self.show_voice()
-        self.voice_bar.pack_forget()
-        if page == "voice":
-            self.voice_bar.pack(fill="x", padx=8, pady=(0, 4), before=self.stage)
         self.cam_box.pack_forget()
         if page in ("visual", "voice"):
             self.cam_box.pack(fill="x", padx=12, pady=(0, 8), before=self.settings_host)
@@ -1901,6 +1920,10 @@ class App:
 
     def logout(self):
         self.stop.set()
+        self.preview_stop.set()
+        self.clear_conversation()
+        self.voice_names = dict(weechat_voice.VOICES)
+        self.voice_previews = {}
         weechat_account.sign_out()
         self.session = None
         self.account_profile = None
@@ -1977,13 +2000,15 @@ class App:
     def show_voice(self):
         """Les réglages de voix n'apparaissent que dans le mode Voix & Traduction."""
         if self.mode.get() == "voice":
-            self.voice_box.pack(fill="x", padx=10, pady=4, before=self.live_intro)
+            self.voice_box.pack(fill="x", padx=10, pady=2, after=self.voice_bar)
+            self.conversation.pack(fill="both", expand=True, padx=10, pady=(4, 6), after=self.voice_box)
             self.mode_hint.config(text="Voix & Traduction : l’avatar suit vos mouvements ; votre interlocuteur entend "
                                        "la voix choisie dans la langue sélectionnée. VB-CABLE est nécessaire.")
             self.refresh_cable()
             self.load_voice()
         else:
             self.voice_box.pack_forget()
+            self.conversation.pack_forget()
             self.mode_hint.config(text="Visuel : l’avatar suit vos mouvements, sans traduction de voix. Dans l’application "
                                        "d’appel, choisissez Weechat Camera et votre micro habituel. VB-CABLE n’est pas nécessaire.")
 
@@ -1999,18 +2024,22 @@ class App:
             messagebox.showwarning("Weechat", weechat_voice.CABLE_MISSING)
             return None
         # "custom" : la voix importée du compte, remise par le site à l'ouverture de l'appel.
-        return source, target, weechat_voice.VOICES.get(self.voice.get(), "custom"), bool(self.captions.get())
+        return source, target, self.voice_names.get(self.voice.get(), "custom"), bool(self.captions.get())
 
     def caption_consent(self):
+        if self.busy():
+            self.captions.set(not self.captions.get())
+            messagebox.showinfo("Weechat", "Choisissez la traduction des réponses avant de démarrer l’appel.")
+            return
         if self.captions.get() and not messagebox.askyesno("Weechat", "Pour les sous-titres, le son joué sur votre PC est envoyé au service de traduction, sans enregistrement.\n\n"
                                                          "Informez votre interlocuteur. Coupez les autres applications sonores et choisissez le même casque dans Windows et WhatsApp.\n\nActiver les sous-titres ?"):
             self.captions.set(False)
 
     # ---------- Voix importée ----------
     VOICE_NOTES = {
-        "none": "Fichier audio de 30 s minimum : une seule personne, sans bruit de fond.",
+        "none": "Audio : 30 s minimum · une personne · sans bruit",
         "pending": "Préparation de votre voix… (une à deux minutes)",
-        "ready": "Votre voix importée est prête : choisissez « Ma voix importée » ci-dessus.",
+        "ready": "Voix prête · choisissez « Ma voix importée »",
         "rejected": "Fichier refusé : il faut 30 s minimum, une seule personne et pas de bruit de fond.",
     }
     VOICE_ERRORS = {
@@ -2024,7 +2053,7 @@ class App:
 
     def set_voice(self, status, note=None):
         """Affiche l'état de la voix importée et l'ajoute (ou la retire) de la liste des voix."""
-        names = list(weechat_voice.VOICES) + ([weechat_voice.MY_VOICE] if status == "ready" else [])
+        names = list(self.voice_names) + ([weechat_voice.MY_VOICE] if status == "ready" else [])
         self.voice.config(values=names)
         if self.voice.get() not in names:
             self.voice.set(names[0])
@@ -2058,6 +2087,22 @@ class App:
     def load_voice(self):
         if self.session:
             self.voice_job(lambda: weechat_account.voice_clone(self.live(), "status").get("status", "none"))
+            owner = (self.session or {}).get("user", {}).get("id")
+            def catalogue():
+                try:
+                    data = weechat_account.voice_clone(self.live(), "catalogue")
+                except Exception:
+                    return
+                def apply():
+                    if owner != (self.session or {}).get("user", {}).get("id") or self.busy():
+                        return
+                    for item in data.get("voices", []):
+                        if item.get("group") != "mine" and isinstance(item.get("id"), str) and isinstance(item.get("name"), str):
+                            self.voice_names[item["name"]] = item["id"]
+                    self.voice_previews = data.get("previews", {})
+                    self.voice.config(values=list(self.voice_names) + ([weechat_voice.MY_VOICE] if self.drop_btn.winfo_manager() else []))
+                self.root.after(0, apply)
+            threading.Thread(target=catalogue, daemon=True).start()
 
     def import_voice(self):
         if self.busy():
@@ -2077,9 +2122,9 @@ class App:
         lang = {name: code for code, name in weechat_voice.LANGUAGES.items()}[self.speak.get()]
         if lang not in weechat_voice.SAMPLE_LANGS:
             messagebox.showwarning("Weechat", f"Une voix ne peut pas être importée en {self.speak.get()}. "
-                                              "Choisissez dans « Je parle » la langue parlée dans le fichier.")
+                                              "Choisissez dans « Ma langue » la langue parlée dans le fichier.")
             return
-        if not messagebox.askyesno("Weechat", f"La personne du fichier parle : {self.speak.get()} (réglage « Je parle »).\n\n"
+        if not messagebox.askyesno("Weechat", f"La personne du fichier parle : {self.speak.get()} (réglage « Ma langue »).\n\n"
                                               "Je confirme avoir l'accord de la personne dont j'importe la voix.\n"
                                               "Cette voix remplacera celle déjà importée sur mon compte."):
             return
@@ -2205,6 +2250,11 @@ class App:
         self.stop.set()
         self.stop_mirror()  # la webcam doit être libre : pendant l'appel, c'est la liaison vidéo qui l'utilise
         self.stop = threading.Event()
+        self.preview_stop.set()
+        self.clear_conversation()
+        self.dialog_call = self.stop
+        for box in (self.speak, self.hear, self.voice):
+            box.config(state="disabled" if self.page == "voice" else "readonly")
         return self.stop
 
     def stop_mirror(self):
@@ -2250,7 +2300,7 @@ class App:
         self.caption_call = call
         def show(text):
             if self.caption_call is call and not call.is_set():
-                self.subtitles.show(text)
+                self.add_dialog(call, "other", "heard", text)
         call.wait(3)  # la voix d'abord
         ticket = self.voice_ticket(call, "captions")
         try:
@@ -2258,7 +2308,8 @@ class App:
                 raise weechat_voice.VoiceError("Sous-titres indisponibles pour cet appel.")
             # L'interlocuteur parle la langue qu'il entend ; ses paroles sont affichées dans la langue de l'utilisateur.
             asyncio.run(weechat_voice.captions(ticket, target, source, call,
-                                               on_text=lambda text: self.root.after(0, lambda: show(text))))
+                                               on_text=lambda text: self.root.after(0, lambda: show(text)),
+                                               on_original=lambda text: self.root.after(0, lambda: self.add_dialog(call, "other", "said", text))))
         except weechat_voice.VoiceError as exc:
             if not call.is_set():
                 self.note(f"{exc} L'appel et la voix traduite continuent.")
@@ -2288,7 +2339,7 @@ class App:
             try:
                 asyncio.run(weechat_voice.run(
                     ticket, source, target, voice_id, call,
-                    on_text=lambda kind, text: kind == "heard" and self.note("Votre interlocuteur entend : " + text),
+                    on_text=lambda kind, text: self.root.after(0, lambda: self.add_dialog(call, "me", kind, text)),
                     on_ready=lambda: self.log("Voix traduite active : parlez, votre interlocuteur vous entend dans sa langue.")))
             except weechat_voice.VoiceError as exc:
                 message = f"{exc} Appel arrêté, le débit des points est stoppé."
@@ -2298,8 +2349,96 @@ class App:
             call.set()
             self.log(message)
 
+    def clear_conversation(self):
+        self.dialog_rows = {}
+        self.dialog_turns = []
+        self.dialog_call = None
+        if hasattr(self, "dialog_text"):
+            self.dialog_text.config(state="normal")
+            self.dialog_text.delete("1.0", "end")
+            self.dialog_text.insert("end", "Vos paroles et les réponses traduites apparaîtront ici.\nActivez les réponses avec votre accord. Aucun échange n’est enregistré.", "hint")
+            self.dialog_text.config(state="disabled")
+
+    def add_dialog(self, call, who, kind, text):
+        # Late callbacks cannot contaminate the next call or another account.
+        if call is not self.dialog_call or call.is_set() or self.page != "voice":
+            return
+        if kind not in ("said", "heard") or who not in ("me", "other"):
+            return
+        if kind == "said" or who not in self.dialog_rows:
+            row = {"who": who, "said": "", "heard": ""}
+            self.dialog_rows[who] = row
+            self.dialog_turns.append(row)
+            self.dialog_turns = self.dialog_turns[-80:]
+        self.dialog_rows[who][kind] = text[:4000]
+        self.dialog_text.config(state="normal")
+        self.dialog_text.delete("1.0", "end")
+        for row in self.dialog_turns:
+            person = row["who"]
+            label = "● Moi · " + self.speak.get() if person == "me" else "● Interlocuteur · " + self.hear.get()
+            value = label + "\n" + row["said"] + ("\n→ " + row["heard"] if row["heard"] else "") + "\n\n"
+            self.dialog_text.insert("end", value, person)
+        self.dialog_text.see("end")
+        self.dialog_text.config(state="disabled")
+
+    def choose_natural_voice(self):
+        if self.busy():
+            messagebox.showinfo("Weechat", "Arrêtez l’appel avant de changer ou d’écouter une voix.")
+            return
+        d = tk.Toplevel(self.root, bg=PANEL)
+        d.title("Voix naturelles · écouter avant de choisir")
+        d.geometry("460x570")
+        lbl(d, "Choisissez la voix que votre interlocuteur entendra", bold=True, wraplength=420, justify="left").pack(fill="x", padx=12, pady=10)
+        self.preview_note = lbl(d, "Extraits existants · écoute sur ce PC seulement", fg=MUTED, wraplength=410, justify="left")
+        self.preview_note.pack(fill="x", padx=12)
+        def close():
+            self.preview_stop.set()
+            d.destroy()
+        d.protocol("WM_DELETE_WINDOW", close)
+        btn(d, "Arrêter l’écoute", lambda: self.preview_stop.set(), bg=PANEL).pack(side="bottom", fill="x", padx=12, pady=8)
+        content = self.scroll_settings(d)
+        for name, ident in self.voice_names.items():
+            row = tk.Frame(content, bg=PANEL)
+            row.pack(fill="x", padx=10, pady=5)
+            lbl(row, name, bold=True, wraplength=210, justify="left").pack(side="left", fill="x", expand=True)
+            def select(n=name):
+                self.voice.set(n)
+                close()
+            btn(row, "Choisir", select, bg=OK, padx=6, pady=3).pack(side="right")
+            btn(row, "Écouter", lambda i=ident: self.listen_voice(i, d), bg="#33406a", padx=6, pady=3).pack(side="right", padx=4)
+        if not self.voice_previews:
+            self.preview_note.config(text="Connectez-vous et actualisez l’écran pour charger les extraits. Aucun son n’est généré à vos frais.")
+
+    def listen_voice(self, ident, dialog):
+        self.preview_stop.set()
+        stop = self.preview_stop = threading.Event()
+        code = {name: code for code, name in weechat_voice.LANGUAGES.items()}.get(self.hear.get(), "fr")
+        samples = self.voice_previews.get(ident, {})
+        language = code if samples.get(code) else "fr"
+        path = samples.get(language)
+        if not path:
+            self.preview_note.config(text="Pas d’extrait disponible pour cette voix. Vous pouvez la choisir sans écoute.")
+            return
+        self.preview_note.config(text="Extrait en " + weechat_voice.LANGUAGES[language] + " · écoute privée")
+        def work():
+            try:
+                weechat_voice.play_preview(weechat_account.SITE + path, stop)
+            except Exception as exc:
+                message = str(exc) if isinstance(exc, weechat_voice.VoiceError) else "Impossible de lire l’extrait. Vérifiez votre connexion et votre casque."
+                def show():
+                    if dialog.winfo_exists() and self.preview_stop is stop:
+                        self.preview_note.config(text=message)
+                self.root.after(0, show)
+        threading.Thread(target=work, daemon=True).start()
+
     def busy(self):
-        return self.worker is not None and self.worker.is_alive()
+        active = self.worker is not None and self.worker.is_alive()
+        if not active:
+            if self.dialog_call is not None and self.dialog_call.is_set():
+                self.clear_conversation()
+            for box in (self.speak, self.hear, self.voice):
+                box.config(state="readonly")
+        return active
 
     def toggle_studio(self):
         if self.busy():
