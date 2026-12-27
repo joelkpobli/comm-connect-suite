@@ -328,7 +328,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Supprimer la minute audio offerte (décision du propriétaire) ; les 5 secondes de Message Vocal sont le seul essai audio
 
 ## Voix & Traduction (26 décembre)
-- [ ] Écran gauche : deux langues, voix naturelles écoutables et import personnel
-- [ ] Fil bidirectionnel temporaire à côté de l’avatar, consentement conservé
-- [ ] Tests du flux et de la fenêtre à deux tailles, sans appel payant
-- [ ] Livraison et essai physique : attend publication, compilation Windows et PC du propriétaire
+- [x] Écran gauche : deux langues, voix naturelles écoutables et import personnel
+- [x] Fil bidirectionnel temporaire à côté de l’avatar, consentement conservé, réponses aussi par-dessus l’appel
+- [x] Tests du flux et de la fenêtre à 920 / 1280 / 1440 px sous écran simulé, sans appel payant
+- [ ] Livraison et essai physique (écoute des voix, vrai appel) : attend publication, compilation Windows et PC du propriétaire

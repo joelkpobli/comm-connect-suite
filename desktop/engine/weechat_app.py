@@ -364,7 +364,7 @@ class App:
         names = list(weechat_voice.LANGUAGES.values())
         boxes = []
         for index, (text, values, first) in enumerate((("Ma langue", names, weechat_voice.LANGUAGES["fr"]),
-                                    ("Langue de mon interlocuteur", names, weechat_voice.LANGUAGES["en"]),
+                                    ("Mon interlocuteur", names, weechat_voice.LANGUAGES["en"]),
                                     ("Voix de l’avatar", list(self.voice_names), next(iter(self.voice_names))))):
             cell = tk.Frame(self.voice_bar, bg=PANEL)
             cell.grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=2)
@@ -553,10 +553,10 @@ class App:
         btn(r, "Conseils", lambda: messagebox.showinfo("Avant de démarrer", CALL_TIPS +
             "\n\nChaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite."),
             bg=GOLD, padx=6, pady=3).pack(side="right")
-        self.own_lbl = lbl(self.voice_box, "Audio : 30 s minimum · une personne · sans bruit", fg=MUTED, size=9, wraplength=260, justify="left")
+        self.own_lbl = lbl(self.voice_box, "30 s minimum · une seule personne", fg=MUTED, size=9, wraplength=260, justify="left", anchor="w")
         self.own_lbl.pack(fill="x", pady=(2, 0))
         self.captions = tk.BooleanVar(value=False)
-        self.caption_check = tk.Checkbutton(self.voice_box, text="Traduire les réponses de mon interlocuteur", variable=self.captions,
+        self.caption_check = tk.Checkbutton(self.voice_box, text="Traduire ses réponses pour moi", variable=self.captions,
                        command=self.caption_consent, bg=PANEL, fg=FG, selectcolor=BG, activebackground=PANEL,
                        activeforeground=FG, font=(FONT, 9), anchor="w", wraplength=260, justify="left")
         self.caption_check.pack(fill="x")
@@ -666,13 +666,13 @@ class App:
             "en administrateur, puis redémarrez le PC. Il s’installe séparément de Weechat.\n\n"
             "2. Dans Windows, gardez votre vrai micro comme entrée par défaut. Choisissez votre casque comme "
             "sortie par défaut, jamais CABLE Input.\n\n"
-            "3. Ci-dessous, choisissez « Ma langue », « Langue de mon interlocuteur » et une voix féminine, masculine ou importée "
+            "3. Ci-dessous, choisissez « Ma langue », « Mon interlocuteur » et une voix féminine, masculine ou importée "
             "avec autorisation. Choisissez aussi votre avatar et son décor, puis démarrez le Swap Live.\n\n"
             "4. Dans l’application d’appel sur ce PC : caméra = Weechat Camera Portrait en portrait, Weechat Camera en paysage ; micro = CABLE Output "
             "(VB-Audio Virtual Cable), pas votre vrai micro ; haut-parleurs = le même casque que dans Windows.\n\n"
             "5. Weechat envoie automatiquement la voix traduite dans CABLE Input. Aucun choix de sortie n’est "
             "nécessaire ici. Faites un appel court avec une personne consentante pour vérifier image et traduction.\n\n"
-            "6. Pour lire la réponse traduite, activez les sous-titres avec votre consentement. Arrêtez le Swap Live "
+            "6. Pour lire les réponses traduites, cochez « Traduire ses réponses pour moi » avant de démarrer : elles s’affichent dans « Échange en direct » et par-dessus votre appel. Arrêtez le Swap Live "
             "à la fin de l’appel.\n\n"
             "Ces réglages nécessitent une application qui permet de choisir sa caméra et son micro ; "
             "ils ne garantissent pas la compatibilité de tous les réseaux sociaux. La traduction peut avoir un délai : "
@@ -1999,7 +1999,7 @@ class App:
         """Vérification locale du périphérique, sans capture ni ouverture d'appel."""
         found = weechat_voice.cable_output() is not None
         self.cable_status.config(
-            text="✓ VB-CABLE détecté" if found else "VB-CABLE non détecté · voir le guide",
+            text="✓ VB-CABLE détecté" if found else "VB-CABLE non détecté",
             fg=SUCCESS if found else WARN)
 
     def show_voice(self):
@@ -2036,13 +2036,13 @@ class App:
             self.captions.set(not self.captions.get())
             messagebox.showinfo("Weechat", "Choisissez la traduction des réponses avant de démarrer l’appel.")
             return
-        if self.captions.get() and not messagebox.askyesno("Weechat", "Pour les sous-titres, le son joué sur votre PC est envoyé au service de traduction, sans enregistrement.\n\n"
-                                                         "Informez votre interlocuteur. Coupez les autres applications sonores et choisissez le même casque dans Windows et WhatsApp.\n\nActiver les sous-titres ?"):
+        if self.captions.get() and not messagebox.askyesno("Weechat", "Pour traduire ses réponses, le son joué sur votre PC est envoyé au service de traduction, sans enregistrement.\n\n"
+                                                         "Informez votre interlocuteur. Coupez les autres applications sonores et choisissez le même casque dans Windows et WhatsApp.\n\nActiver la traduction de ses réponses ?"):
             self.captions.set(False)
 
     # ---------- Voix importée ----------
     VOICE_NOTES = {
-        "none": "Audio : 30 s minimum · une personne · sans bruit",
+        "none": "30 s minimum · une seule personne",
         "pending": "Préparation de votre voix… (une à deux minutes)",
         "ready": "Voix prête · choisissez « Ma voix importée »",
         "rejected": "Fichier refusé : il faut 30 s minimum, une seule personne et pas de bruit de fond.",
@@ -2258,8 +2258,10 @@ class App:
         self.preview_stop.set()
         self.clear_conversation()
         self.dialog_call = self.stop
-        for box in (self.speak, self.hear, self.voice):
-            box.config(state="disabled" if self.page == "voice" else "readonly")
+        if self.page == "voice":
+            for box in (self.speak, self.hear, self.voice):
+                box.config(state="disabled")
+            self.root.after(3000, lambda call=self.stop: self.unlock_voice(call))
         return self.stop
 
     def stop_mirror(self):
@@ -2305,6 +2307,7 @@ class App:
         self.caption_call = call
         def show(text):
             if self.caption_call is call and not call.is_set():
+                self.subtitles.show(text)   # lisible par-dessus l'application d'appel
                 self.add_dialog(call, "other", "heard", text)
         call.wait(3)  # la voix d'abord
         ticket = self.voice_ticket(call, "captions")
@@ -2386,8 +2389,8 @@ class App:
         for row in self.dialog_turns:
             person = row["who"]
             label = "● Moi · " + self.speak.get() if person == "me" else "● Interlocuteur · " + self.hear.get()
-            value = label + "\n" + row["said"] + ("\n→ " + row["heard"] if row["heard"] else "") + "\n\n"
-            self.dialog_text.insert("end", value, person)
+            value = label + "\n" + row["said"] + ("\n→ " + row["heard"] if row["heard"] else "")
+            self.dialog_text.insert("end", value + ("" if row is self.dialog_turns[-1] else "\n"), person)
         self.dialog_text.see("end")
         self.dialog_text.config(state="disabled")
 
@@ -2442,13 +2445,17 @@ class App:
         threading.Thread(target=work, daemon=True).start()
 
     def busy(self):
-        active = self.worker is not None and self.worker.is_alive()
-        if not active:
-            if self.dialog_call is not None and self.dialog_call.is_set():
-                self.clear_conversation()
-            for box in (self.speak, self.hear, self.voice):
-                box.config(state="readonly")
-        return active
+        return self.worker is not None and self.worker.is_alive()
+
+    def unlock_voice(self, call):
+        """Languages and voice are fixed for a call; they open again once it has ended. The exchange stays readable until the next call."""
+        if call is not self.stop:
+            return
+        if self.busy():
+            self.root.after(500, lambda: self.unlock_voice(call))
+            return
+        for box in (self.speak, self.hear, self.voice):
+            box.config(state="readonly")
 
     def toggle_studio(self):
         if self.busy():
