@@ -381,10 +381,13 @@ class App:
         
         title_row = tk.Frame(self.conversation, bg=BG)
         title_row.pack(fill="x", padx=6, pady=4)
-        lbl(title_row, "ÉCHANGE EN DIRECT", bg=BG, bold=True, size=9).pack(side="left")
-        btn(title_row, "Effacer", self.clear_conversation, bg=PANEL, padx=5, pady=1).pack(side="right")
+        lbl(title_row, "ÉCHANGE EN DIRECT", bg=BG, bold=True, size=8).pack(side="left")
+        clear_btn = btn(title_row, "Effacer", self.clear_conversation, bg=PANEL, padx=5, pady=1)
+        clear_btn.config(font=(FONT, 8, "bold"))
+        clear_btn.pack(side="right")
         self.personalize_btn = btn(title_row, "Personnaliser", self.personalize_dialog, bg=PANEL, padx=5, pady=1)
         self.personalize_btn.pack(side="right", padx=3)
+        self.personalize_btn.config(font=(FONT, 8, "bold"))
         self.dialog_names = {"me": "Moi", "other": "Interlocuteur"}
         self.dialog_text = tk.Text(self.conversation, bg=BG, fg=FG, font=(FONT, 10), wrap="word", height=6,
                                    relief="flat", state="disabled", padx=8, pady=6, takefocus=True)
@@ -392,8 +395,8 @@ class App:
         dialog_scroll.pack(side="right", fill="y")
         self.dialog_text.config(yscrollcommand=dialog_scroll.set)
         self.dialog_text.pack(fill="both", expand=True)
-        self.dialog_text.tag_configure("me", foreground=FG, background=PANEL, justify="right", spacing1=6, spacing3=6)
-        self.dialog_text.tag_configure("other", foreground=FG, background=PANEL, justify="left", spacing1=6, spacing3=6)
+        self.dialog_text.tag_configure("me", foreground=FG, background=PANEL, justify="right", spacing1=2, spacing3=3)
+        self.dialog_text.tag_configure("other", foreground=FG, background=PANEL, justify="left", spacing1=2, spacing3=3)
         self.dialog_text.tag_configure("me_name", foreground=SUCCESS, font=(FONT, 10, "bold"))
         self.dialog_text.tag_configure("other_name", foreground=ACCENT, font=(FONT, 10, "bold"))
         self.dialog_text.tag_configure("translation", font=(FONT, 10, "bold"))
@@ -1324,7 +1327,7 @@ class App:
         """Keep labels readable at desktop scaling without squeezing the avatar away."""
         compact = self.root.winfo_width() < 1180
         self.navigation_panel.config(width=170 if compact else 210)
-        self.settings_panel.config(width=(320 if compact else 400) if self.page == "voice" else 280 if compact else 370 if self.page == "stream" else 350)
+        self.settings_panel.config(width=(300 if compact else 400) if self.page == "voice" else 280 if compact else 370 if self.page == "stream" else 350)
         self.library_column.config(width=150 if compact else LIBRARY_WIDTH)
         self.nav_buttons["transform"].config(text="Motion\nTransfer" if compact else "Motion Transfer")
         self.nav_buttons["stream"].config(text="Weechat\nStreaming\nNouveau" if compact else "Weechat Streaming\nNouveau")

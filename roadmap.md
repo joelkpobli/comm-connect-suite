@@ -334,7 +334,7 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Livraison et essai physique (écoute des voix, vrai appel) : attend publication, compilation Windows et PC du propriétaire
 
 ## Lisibilité des échanges Voix & Traduction (27 décembre)
-- [ ] Noms personnalisés temporaires, profils à initiales et messages décalés
-- [ ] Plus d’espace de traduction et retour du bouton correct après l’appel
-- [ ] Tests locaux et contrôle visuel de trois tailles de fenêtre, sans appel payant
+- [x] Noms personnalisés temporaires, profils à initiales et messages décalés
+- [x] Plus d’espace de traduction et retour du bouton correct après l’appel
+- [x] Tests locaux et contrôle visuel de trois tailles de fenêtre, sans appel payant
 - [ ] Essai physique sur Windows : attend livraison du logiciel et PC du propriétaire

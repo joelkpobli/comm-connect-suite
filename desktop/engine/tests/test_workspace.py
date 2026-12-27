@@ -49,6 +49,7 @@ class WorkspaceTests(unittest.TestCase):
                                 self.assertTrue(box.winfo_viewable())
                                 self.assertLessEqual(box.winfo_rooty() + box.winfo_height(), root.winfo_rooty() + height)
                             self.assertGreater(app.dialog_text.winfo_height(), 60)
+                            app.set_dialog_names('Joel', 'Anna')
                         action = app.btn if page in ('voice', 'visual') else app.studio_btn if page == 'studio' else app.apply_btn if page == 'stream' else app.transform_btn
                         self.assertTrue(action.winfo_viewable())
                         self.assertLessEqual(action.winfo_rooty() + action.winfo_height(), root.winfo_rooty() + height)
@@ -69,7 +70,29 @@ class WorkspaceTests(unittest.TestCase):
                             self.assertTrue(app.preview_btn.winfo_viewable())
                             self.assertLessEqual(app.preview_btn.winfo_rooty() + app.preview_btn.winfo_height(), root.winfo_rooty() + height)
                             self.assertLessEqual(app.studio_balance_lbl.winfo_rooty() + app.studio_balance_lbl.winfo_height(), root.winfo_rooty() + height)
+                app.select_page('voice'); root.update()
+                app.set_dialog_names('Joel', 'Anna')
+                call = app.stop = A.threading.Event()
+                app.dialog_call = call
+                app.add_dialog(call, 'me', 'said', 'Bonjour')
+                app.add_dialog(call, 'other', 'said', 'Hello')
+                app.add_dialog(call, 'me', 'heard', 'Good morning')
+                app.add_dialog(call, 'other', 'heard', 'Salut')
+                app.voice_tools_btn.invoke(); root.update()
+                self.assertTrue(app.import_btn.winfo_viewable())
+                app.voice_tools_btn.invoke(); root.update()
+                self.assertFalse(app.import_btn.winfo_viewable())
+                app.worker = types.SimpleNamespace(is_alive=lambda: True)
+                app.toggle()
+                self.assertTrue(call.is_set())
+                self.assertEqual(app.btn.cget('text'), 'Démarrer avec la voix')
+                app.worker = None
+                app.stop = A.threading.Event()  # subsequent independent fullscreen tests start idle
                 app.select_page('visual'); root.update()
+                self.assertEqual(app.dialog_names, {'me': 'Moi', 'other': 'Interlocuteur'})
+                self.assertEqual(app.dialog_turns, [])
+                app.reset_start_button()
+                self.assertEqual(app.btn.cget('text'), 'Démarrer le Swap Live')
                 # Rarely changed picture settings are folded; avatar scroll arrows are always there.
                 self.assertFalse(app.advanced.winfo_manager())
                 app.advanced_btn.invoke(); root.update()

@@ -15,12 +15,14 @@ class ConversationTests(unittest.TestCase):
         self.root = tk.Tk()
         tree = ast.parse((Path(__file__).resolve().parents[1] / 'weechat_app.py').read_text())
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'App')
-        methods = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('clear_conversation', 'add_dialog')]
+        methods = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('clear_conversation', 'add_dialog', 'render_conversation', 'set_dialog_names')]
         ns = {}
         exec(compile(ast.Module(body=methods, type_ignores=[]), '<actual UI>', 'exec'), ns)
         self.call = threading.Event()
         self.app = types.SimpleNamespace(dialog_text=tk.Text(self.root), dialog_rows={}, dialog_turns=[], dialog_call=self.call,
-                                         page='voice', speak=Mock(), hear=Mock())
+                                         page='voice', speak=Mock(), hear=Mock(), dialog_names={'me':'Moi','other':'Interlocuteur'})
+        self.app.render_conversation=lambda: ns['render_conversation'](self.app)
+        self.names=lambda me,other: ns['set_dialog_names'](self.app,me,other)
         self.app.speak.get.return_value='Français'
         self.app.hear.get.return_value='English'
         self.add=lambda who, kind, text, call=None: ns['add_dialog'](self.app, call or self.call, who, kind, text)
@@ -33,9 +35,31 @@ class ConversationTests(unittest.TestCase):
         self.add('me','heard','Good morning')
         self.add('other','heard','Salut')
         text=self.app.dialog_text.get('1.0','end')
-        self.assertIn('Moi · Français\nBonjour\n→ Good morning',text)
-        self.assertIn('Interlocuteur · English\nHello\n→ Salut',text)
+        self.assertEqual(self.app.dialog_turns,[{'who':'me','said':'Bonjour','heard':'Good morning'},
+                                              {'who':'other','said':'Hello','heard':'Salut'}])
+        self.assertIn('Good morning',text)
+        self.assertIn('Salut',text)
         self.assertEqual(len(self.app.dialog_turns),2)
+    def test_personalized_names_are_local_single_line_labels(self):
+        self.names('  Joel\n Kpobli  ','  Anna ')
+        self.add('me','said','Bonjour')
+        self.add('other','said','Hello')
+        text=self.app.dialog_text.get('1.0','end')
+        self.assertIn('[JK] Joel Kpobli',text)
+        self.assertIn('[A] Anna',text)
+        self.assertEqual(self.app.dialog_names,{'me':'Joel Kpobli','other':'Anna'})
+    def test_personalization_does_not_destroy_exchange_and_clear_keeps_names(self):
+        self.add('me','said','Bonjour')
+        self.names('Joel','Anna')
+        self.assertEqual(self.app.dialog_turns[0]['said'],'Bonjour')
+        self.assertIn('Joel',self.app.dialog_text.get('1.0','end'))
+        self.clear()
+        self.assertEqual(self.app.dialog_names,{'me':'Joel','other':'Anna'})
+    def test_blank_names_default_and_long_names_are_bounded(self):
+        self.names('   ','\n\t')
+        self.assertEqual(self.app.dialog_names,{'me':'Moi','other':'Interlocuteur'})
+        self.names('a'*100,'b'*100)
+        self.assertEqual(self.app.dialog_names,{'me':'a'*32,'other':'b'*32})
     def test_stale_call_and_stopped_call_cannot_write(self):
         self.add('me','said','old',threading.Event())
         self.assertEqual(self.app.dialog_turns,[])
