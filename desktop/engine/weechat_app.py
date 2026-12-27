@@ -333,7 +333,7 @@ class App:
         # Cadre de la vraie webcam : l'utilisateur se voit ici, l'avatar occupe le grand écran.
         self.cam_box = tk.Frame(right, bg="black", height=172)   # 16:9 sur toute la largeur du volet
         self.cam_box.pack_propagate(False)
-        right.bind("<Configure>", lambda e: self.cam_box.config(height=60 if self.page == "voice" else max(90, int((e.width - 24) * 9 / 16))), add="+")
+        right.bind("<Configure>", lambda e: self.size_camera(e.width), add="+")
         self.cam_view = tk.Label(self.cam_box, bg="black", fg=MUTED, text="Votre caméra", font=(FONT, 9))
         self.cam_view.pack(fill="both", expand=True)
         self.cam_view.image = None
@@ -549,16 +549,22 @@ class App:
         self.import_btn = btn(r, "Importer ma voix…", self.import_voice, bg="#33406a", padx=6, pady=3)
         self.import_btn.pack(side="left")
         self.drop_btn = btn(r, "Supprimer", self.drop_voice, bg="#33406a", padx=6, pady=3)
-        self.own_lbl = lbl(self.voice_box, "Audio : 30 s minimum · avec autorisation", fg=MUTED, size=9, wraplength=260, justify="left")
-        self.own_lbl.pack(fill="x", pady=2)
+        # Same four tips as the visual screen, one click away so the exchange keeps its room.
+        btn(r, "Conseils", lambda: messagebox.showinfo("Avant de démarrer", CALL_TIPS +
+            "\n\nChaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite."),
+            bg=GOLD, padx=6, pady=3).pack(side="right")
+        self.own_lbl = lbl(self.voice_box, "Audio : 30 s minimum · une personne · sans bruit", fg=MUTED, size=9, wraplength=260, justify="left")
+        self.own_lbl.pack(fill="x", pady=(2, 0))
         self.captions = tk.BooleanVar(value=False)
         self.caption_check = tk.Checkbutton(self.voice_box, text="Traduire les réponses de mon interlocuteur", variable=self.captions,
                        command=self.caption_consent, bg=PANEL, fg=FG, selectcolor=BG, activebackground=PANEL,
                        activeforeground=FG, font=(FONT, 9), anchor="w", wraplength=260, justify="left")
-        self.caption_check.pack(fill="x", pady=2)
-        self.cable_status = lbl(self.voice_box, "VB-CABLE : à vérifier", fg=WARN, size=9, wraplength=260, justify="left")
-        self.cable_status.pack(fill="x")
-        btn(self.voice_box, "Configuration audio · guide", self.show_voice_guide, bg=PANEL, pady=1).pack(fill="x")
+        self.caption_check.pack(fill="x")
+        r = tk.Frame(self.voice_box, bg=PANEL)
+        r.pack(fill="x")
+        btn(r, "Guide audio", self.show_voice_guide, bg=PANEL, padx=6, pady=2).pack(side="right")
+        self.cable_status = tk.Label(r, text="VB-CABLE : à vérifier", bg=theme_color(PANEL), fg=theme_color(WARN), font=(FONT, 9), anchor="w")
+        self.cable_status.pack(side="left", fill="x", expand=True)
 
         diff = tk.Frame(nb, bg=PANEL)
         self.studio_tab = diff
@@ -1338,7 +1344,7 @@ class App:
         frame.pack(fill="both", expand=True)
         # Weechat Streaming a sa propre colonne plus large : deux grandes vignettes côte à côte.
         self.layout_widths()
-        self.cam_box.config(height=60 if page == "voice" else max(90, int((self.settings_panel.winfo_width() - 24) * 9 / 16)))
+        self.size_camera(self.settings_panel.winfo_width())
         self.preview_stop.set()
         if page != "voice":
             self.clear_conversation()
@@ -1993,8 +1999,7 @@ class App:
         """Vérification locale du périphérique, sans capture ni ouverture d'appel."""
         found = weechat_voice.cable_output() is not None
         self.cable_status.config(
-            text="VB-CABLE détecté · vérifiez CABLE Output dans l’appel." if found else
-                 "VB-CABLE non détecté · installez-le puis redémarrez le PC. La voix traduite ne peut pas démarrer sans lui.",
+            text="✓ VB-CABLE détecté" if found else "VB-CABLE non détecté · voir le guide",
             fg=SUCCESS if found else WARN)
 
     def show_voice(self):
@@ -2348,6 +2353,11 @@ class App:
         if not call.is_set():
             call.set()
             self.log(message)
+
+    def size_camera(self, width):
+        """16:9 on the visual screen; a shorter strip on the translation screen, which needs the height for the exchange."""
+        full = max(90, int((width - 24) * 9 / 16))
+        self.cam_box.config(height=full if getattr(self, "page", "visual") != "voice" else 60 if self.root.winfo_height() < 760 else min(full, 110))
 
     def clear_conversation(self):
         self.dialog_rows = {}
@@ -2821,10 +2831,15 @@ class App:
                    "4. Choisissez un autre numéro de webcam ou « auto », puis refaites le test.\n\n"
                    "Ouvrir les réglages caméra de Windows maintenant ?")
 
+    def show_check(self, text, fg):
+        self.check_lbl.config(text=text, fg=fg)
+        if self.page == "voice":
+            self.status.config(text=text)
+
     def reset_check(self):
         self.cam_ok = None
         self.stop_mirror()
-        self.check_lbl.config(text="Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN)
+        self.show_check(text="Webcam non vérifiée : faites le test avant de démarrer.", fg=WARN)
 
     def check_camera(self):
         if self.busy():
@@ -2833,7 +2848,7 @@ class App:
         self.stop_mirror()
         stop = self.mirror_stop = threading.Event()
         self.check_btn.config(state="disabled")
-        self.check_lbl.config(text="Test de la webcam en cours (3 secondes)...", fg=MUTED)
+        self.show_check(text="Test de la webcam en cours (3 secondes)...", fg=MUTED)
         choice = self.cam.get()
 
         def job():
@@ -2876,14 +2891,14 @@ class App:
     def _camera_passed(self, index):
         self.cam_ok, self.cam_index = self.cam.get(), index
         self.check_btn.config(state="normal")
-        self.check_lbl.config(text=f"✓ Webcam {index} autorisée et fonctionnelle. Vous pouvez démarrer.", fg=SUCCESS)
+        self.show_check(text=f"✓ Webcam {index} autorisée et fonctionnelle. Vous pouvez démarrer.", fg=SUCCESS)
         self.log("Webcam vérifiée : aperçu correct.")
 
     def _camera_failed(self, reason):
         self.cam_ok = None
         self.mirror = None
         self.check_btn.config(state="normal")
-        self.check_lbl.config(text="✗ Webcam inaccessible : suivez le guide puis refaites le test.", fg=WARN)
+        self.show_check(text="✗ Webcam inaccessible : suivez le guide puis refaites le test.", fg=WARN)
         self.log(reason)
         if messagebox.askyesno("Weechat — webcam", reason + "\n\n" + self.CAMERA_HELP):
             try:
