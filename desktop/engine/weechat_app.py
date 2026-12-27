@@ -327,7 +327,7 @@ class App:
         self.page_title.pack(fill="x", padx=12, pady=(14, 4))
         self.page_title.config(anchor="w")
         self.page_rate = lbl(right, "2 points / seconde · sans voix traduite", fg=WARN, wraplength=285, justify="left")
-        self.page_rate.pack(fill="x", padx=12, pady=(0, 8))
+        self.page_rate.pack(fill="x", padx=12, pady=(0, 4))
         self.page_rate.config(anchor="w")
         self.page_rate.bind("<Configure>", lambda e: self.page_rate.config(wraplength=max(120, e.width)))
         # Cadre de la vraie webcam : l'utilisateur se voit ici, l'avatar occupe le grand écran.
@@ -367,7 +367,7 @@ class App:
         names = list(weechat_voice.LANGUAGES.values())
         boxes = []
         for index, (text, values, first) in enumerate((("Ma langue", names, weechat_voice.LANGUAGES["fr"]),
-                                    ("Mon interlocuteur", names, weechat_voice.LANGUAGES["en"]),
+                                    ("Interlocuteur", names, weechat_voice.LANGUAGES["en"]),
                                     ("Voix de l’avatar", list(self.voice_names), next(iter(self.voice_names))))):
             cell = tk.Frame(self.voice_bar, bg=PANEL)
             cell.grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=2)
@@ -384,7 +384,7 @@ class App:
         
         title_row = tk.Frame(self.conversation, bg=BG)
         title_row.pack(fill="x", padx=6, pady=4)
-        lbl(title_row, "ÉCHANGE EN DIRECT", bg=BG, bold=True, size=8).pack(side="left")
+        lbl(title_row, "ÉCHANGE", bg=BG, bold=True, size=8).pack(side="left")
         clear_btn = btn(title_row, "Effacer", self.clear_conversation, bg=PANEL, padx=5, pady=1)
         clear_btn.config(font=(FONT, 8, "bold"))
         clear_btn.pack(side="right")
@@ -407,7 +407,8 @@ class App:
         self.dialog_text.bind("<Configure>", self.size_dialog)
         self.clear_conversation()
         # The horizontal library sits below the entire preview, never beside the avatar.
-        self.library_column = tk.Frame(left, bg=PANEL, height=186)
+        self.library_open = False
+        self.library_column = tk.Frame(left, bg=PANEL, height=66)
         self.library_column.pack(side="bottom", fill="x", padx=12, pady=(6, 8))
         self.library_column.pack_propagate(False)
         stage = tk.Frame(left, bg=PANEL)
@@ -557,8 +558,10 @@ class App:
         lbl(live, "Paysage : appel sur ordinateur. Portrait : appel sur téléphone ou live vertical. Plein cadre recadre sans étirer. Le cadrage final dépend aussi de l'application du correspondant.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
-        self.voice_tools_btn = btn(self.voice_box, "Voix importée…", self.toggle_voice_tools, bg=PANEL, padx=6, pady=2)
-        self.voice_tools_btn.pack(fill="x")
+        self.voice_actions = tk.Frame(self.voice_box, bg=PANEL)
+        self.voice_actions.pack(fill="x")
+        self.voice_tools_btn = btn(self.voice_actions, "Voix…", self.toggle_voice_tools, bg=PANEL, padx=4, pady=2)
+        self.voice_tools_btn.pack(side="left")
         self.voice_tools = tk.Frame(self.voice_box, bg=PANEL)
         r = tk.Frame(self.voice_tools, bg=PANEL)
         r.pack(fill="x")
@@ -576,10 +579,9 @@ class App:
                        command=self.caption_consent, bg=PANEL, fg=FG, selectcolor=BG, activebackground=PANEL,
                        activeforeground=FG, font=(FONT, 9), anchor="w", wraplength=260, justify="left")
         self.caption_check.pack(fill="x")
-        r = tk.Frame(self.voice_box, bg=PANEL)
-        r.pack(fill="x")
-        btn(r, "Guide audio", self.show_voice_guide, bg=PANEL, padx=6, pady=2).pack(side="right")
-        self.cable_status = tk.Label(r, text="VB-CABLE : à vérifier", bg=theme_color(PANEL), fg=theme_color(WARN), font=(FONT, 9), anchor="w")
+        r = self.voice_actions
+        btn(r, "Guide", self.show_voice_guide, bg=PANEL, padx=6, pady=2).pack(side="right")
+        self.cable_status = tk.Label(r, text="VB-CABLE : à vérifier", bg=theme_color(PANEL), fg=theme_color(WARN), font=(FONT, 8), anchor="w")
         self.cable_status.pack(side="left", fill="x", expand=True)
 
         diff = tk.Frame(nb, bg=PANEL)
@@ -925,7 +927,7 @@ class App:
         self.outfit, self.outfit_id = path, ident
         self.outfit_lbl.config(text="✓ Tenue prête : " + name, fg=SUCCESS)
         self.outfit_preview.config(text=name + " · Habillage après Démarrer")
-        self.outfit_preview.pack(side="bottom", fill="x", before=self.library_credit)
+        self.outfit_preview.pack(side="bottom", fill="x")
         self.outfit_drop.pack(side="left", padx=(6, 0))
         self.status.config(text="Tenue choisie : " + name + ". Elle apparaît sur l’avatar après le démarrage.")
         self.reload_pictures()
@@ -1328,7 +1330,7 @@ class App:
         compact = self.root.winfo_width() < 1180
         self.navigation_panel.config(width=170 if compact else 210)
         self.settings_panel.config(width=(300 if compact else 400) if self.page == "voice" else 280 if compact else 370 if self.page == "stream" else 350)
-        self.library_column.config(height=176 if self.root.winfo_height() < 760 else 186)
+        self.library_column.config(height=(176 if self.root.winfo_height() < 760 else 186) if self.library_open else 66)
         self.nav_buttons["transform"].config(text="Motion\nTransfer" if compact else "Motion Transfer")
         self.nav_buttons["stream"].config(text="Weechat\nStreaming\nNouveau" if compact else "Weechat Streaming\nNouveau")
 
@@ -1360,7 +1362,7 @@ class App:
             self.clear_conversation()
             self.dialog_names = {"me": "Moi", "other": "Interlocuteur"}
         titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
-                  "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
+                  "voice": ("Voix & Traduction", "5 points / seconde"),
                   "studio": ("Diffusion en boucle", "Pour vos appels WhatsApp, Telegram… · sans points"),
                   "transform": ("Motion Transfer", f"{TRANSFORM_POINTS_PER_SECOND} points / seconde · 15 s maximum"),
                   "stream": ("Weechat Streaming", "Vos lives sur TikTok, YouTube, Facebook… · sans points (avec avatar : 2 points/s)")}
@@ -1418,7 +1420,7 @@ class App:
         self.kind_buttons = {}
         for index, (kind, text) in enumerate((("avatars", "Avatars"), ("mine", "Mes avatars"), ("outfits", "Tenues"), ("backgrounds", "Décors"))):
             self.gallery_bar.columnconfigure(index, weight=1, uniform="kinds")
-            b = btn(self.gallery_bar, text, lambda k=kind: self.switch_library(k), padx=2, pady=4)
+            b = btn(self.gallery_bar, text, lambda k=kind: self.toggle_library(k), padx=2, pady=4)
             b.config(font=(FONT, 9, "bold"))
             b.grid(row=0, column=index, sticky="ew", padx=1, pady=1)
             self.kind_buttons[kind] = b
@@ -1433,6 +1435,7 @@ class App:
         self.outfit_preview = lbl(parent, "", fg=SUCCESS, size=8, wraplength=500, justify="left")
         # A selected garment is described above the images; its large image never squeezes the avatar.
         carousel = tk.Frame(parent, bg=BG)
+        self.gallery_carousel = carousel
         carousel.pack(fill="both", expand=True)
         self.gallery_up = btn(carousel, "◀", lambda: self.gallery_canvas.xview_scroll(-1, "pages"), bg=PANEL, padx=4)
         self.gallery_up.pack(side="left", fill="y")
@@ -1445,6 +1448,19 @@ class App:
         self.gallery_inner.bind("<Configure>", lambda e: self.gallery_canvas.configure(scrollregion=self.gallery_canvas.bbox("all")))
         self.bind_library_scroll(self.gallery_canvas)
         self.switch_library("avatars", load=False)
+        self.gallery_carousel.pack_forget()
+        self.library_credit.pack_forget()
+
+    def toggle_library(self, kind):
+        self.library_open = not self.library_open or kind != self.library_kind
+        if self.library_open:
+            self.gallery_carousel.pack(fill="both", expand=True)
+            self.library_credit.pack(side="bottom", fill="x")
+            self.switch_library(kind)
+        else:
+            self.gallery_carousel.pack_forget()
+            self.library_credit.pack_forget()
+        self.layout_widths()
 
     def bind_library_scroll(self, widget):
         canvas = self.gallery_canvas
@@ -1555,6 +1571,8 @@ class App:
                     else:
                         self.set_background(image, entry.get("title") or entry.get("id") or "Décor choisi")
                     self.library_credit.config(text=entry.get("credit", ""))
+                    if self.library_open:
+                        self.toggle_library(self.library_kind)
                 self.root.after(0, apply)
             except Exception:
                 self.root.after(0, lambda: messagebox.showwarning("Weechat", "Image indisponible. Importez une image de votre appareil ou réessayez."))
@@ -2425,10 +2443,10 @@ class App:
     def toggle_voice_tools(self):
         if self.voice_tools.winfo_manager():
             self.voice_tools.pack_forget()
-            self.voice_tools_btn.config(text="Voix importée…")
+            self.voice_tools_btn.config(text="Voix…")
         else:
-            self.voice_tools.pack(fill="x", after=self.voice_tools_btn, pady=3)
-            self.voice_tools_btn.config(text="Masquer l’import de voix")
+            self.voice_tools.pack(fill="x", after=self.voice_actions, pady=3)
+            self.voice_tools_btn.config(text="Fermer")
 
     def add_dialog(self, call, who, kind, text):
         # Late callbacks cannot contaminate the next call or another account.

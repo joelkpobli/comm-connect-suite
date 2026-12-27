@@ -340,6 +340,6 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Essai physique sur Windows : attend livraison du logiciel et PC du propriétaire
 
 ## Grand aperçu Windows (27 décembre)
-- [ ] Bibliothèque horizontale sous l’avatar, vraie webcam 16:9 et commandes sans chevauchement
-- [ ] Tests et captures des deux Swap Live à plusieurs tailles, sans appel fournisseur
+- [x] Bibliothèque horizontale dépliante sous l’avatar, vraie webcam 16:9 et commandes sans chevauchement
+- [x] Tests et captures des deux Swap Live à 920 / 1280 / 1440 px, défilement et quatre catalogues, sans appel fournisseur
 - [ ] Livraison et véritable appel : attend publication, installateur Windows et PC du propriétaire

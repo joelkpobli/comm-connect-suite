@@ -59,7 +59,7 @@ class WorkspaceTests(unittest.TestCase):
                         self.assertEqual(bool(app.cam_box.winfo_viewable()), page in ('visual', 'voice'))
                         if page in ('visual', 'voice'):
                             self.assertGreaterEqual(app.library_column.winfo_rooty(), app.preview_holder.winfo_rooty() + app.preview_holder.winfo_height())
-                            self.assertGreater(app.preview_holder.winfo_width(), 380)
+                            self.assertEqual(app.preview_holder.winfo_width(), app.stage.winfo_width() - 24)
                             self.assertLess(abs(app.cam_box.winfo_height() - (app.cam_box.winfo_width() * 9 / 16)), 3)
                             for widget in (app.license_btn, app.wide_btn, app.fullscreen_btn):
                                 self.assertTrue(widget.winfo_viewable())
@@ -107,8 +107,10 @@ class WorkspaceTests(unittest.TestCase):
                 app.advanced_btn.invoke(); root.update()
                 self.assertTrue(app.advanced.winfo_manager())
                 app.advanced_btn.invoke(); root.update()
+                app.kind_buttons["avatars"].invoke(); root.update()
                 self.assertTrue(app.gallery_up.winfo_viewable())
                 self.assertTrue(app.gallery_down.winfo_viewable())
+                app.kind_buttons["avatars"].invoke(); root.update()
                 self.assertEqual(A.TRANSFORM_POINTS_PER_SECOND, 3)
                 app.select_page('visual')
                 app.mirror = A.weechat_cloud.read_image(path)
