@@ -338,3 +338,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Plus d’espace de traduction et retour du bouton correct après l’appel
 - [x] Tests locaux et contrôle visuel de trois tailles de fenêtre, sans appel payant
 - [ ] Essai physique sur Windows : attend livraison du logiciel et PC du propriétaire
+
+## Grand aperçu Windows (27 décembre)
+- [ ] Bibliothèque horizontale sous l’avatar, vraie webcam 16:9 et commandes sans chevauchement
+- [ ] Tests et captures des deux Swap Live à plusieurs tailles, sans appel fournisseur
+- [ ] Livraison et véritable appel : attend publication, installateur Windows et PC du propriétaire

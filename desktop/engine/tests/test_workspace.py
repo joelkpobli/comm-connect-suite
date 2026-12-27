@@ -57,6 +57,15 @@ class WorkspaceTests(unittest.TestCase):
                         self.assertGreater(app.view.winfo_width(), 150)
                         # The real webcam has its own frame beside the avatar on live screens only.
                         self.assertEqual(bool(app.cam_box.winfo_viewable()), page in ('visual', 'voice'))
+                        if page in ('visual', 'voice'):
+                            self.assertGreaterEqual(app.library_column.winfo_rooty(), app.preview_holder.winfo_rooty() + app.preview_holder.winfo_height())
+                            self.assertGreater(app.preview_holder.winfo_width(), 380)
+                            self.assertLess(abs(app.cam_box.winfo_height() - (app.cam_box.winfo_width() * 9 / 16)), 3)
+                            for widget in (app.license_btn, app.wide_btn, app.fullscreen_btn):
+                                self.assertTrue(widget.winfo_viewable())
+                                self.assertLessEqual(widget.winfo_rootx() + widget.winfo_width(), root.winfo_rootx() + width)
+                            self.assertLessEqual(app.license_btn.winfo_rooty() + app.license_btn.winfo_height(), app.wide_btn.winfo_rooty())
+
                         if page == 'stream':
                             # Weechat Streaming: source choice on the big screen, platforms, go-live and scene always on screen.
                             for widget in (app.chooser, app.platforms_btn, app.stream_btn, app.apply_btn, app.pass_lbl, app.stream_mic, app.stream_format):

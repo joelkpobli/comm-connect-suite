@@ -350,12 +350,15 @@ class App:
         # Ordre de placement = priorité quand la fenêtre est étroite : licence et plein écran restent visibles, l'état passe en dernier.
         # État de la licence à côté de l'écran : sans elle, ce bouton mène à l'achat ; rien ne démarre et rien n'est débité.
         self.license_btn = btn(top, "Activer Weechat Camera", self.activate_camera, bg=LOCKED, padx=8, pady=4)
-        self.license_btn.pack(side="left")
-        self.fullscreen_btn = btn(top, "Plein écran", self.open_fullscreen, bg=ACCENT, padx=8, pady=4)
+        self.license_btn.pack(anchor="w", pady=(0, 4))
+        tools = tk.Frame(top, bg=PANEL)
+        self.preview_tools = tools
+        tools.pack(fill="x")
+        self.fullscreen_btn = btn(tools, "Plein écran", self.open_fullscreen, bg=ACCENT, padx=8, pady=4)
         self.fullscreen_btn.pack(side="right")
-        self.wide_btn = btn(top, "Vue large", self.toggle_wide, bg=PANEL, padx=8, pady=4)
+        self.wide_btn = btn(tools, "Vue large", self.toggle_wide, bg=PANEL, padx=8, pady=4)
         self.wide_btn.pack(side="right", padx=(0, 8))
-        self.badge = lbl(top, "● VEILLE", fg=MUTED, bold=True, size=9)
+        self.badge = lbl(tools, "● VEILLE", fg=MUTED, bold=True, size=9)
         self.badge.pack(side="right", padx=(0, 8))
         # Dedicated left workspace: settings, transient conversation, then the pinned action.
         self.voice_workspace = tk.Frame(nb, bg=PANEL)
@@ -403,13 +406,13 @@ class App:
         self.dialog_text.tag_configure("hint", foreground=MUTED)
         self.dialog_text.bind("<Configure>", self.size_dialog)
         self.clear_conversation()
-        # Grand écran au centre ; la bibliothèque est rangée dans une colonne étroite à droite pour laisser toute la hauteur à l'avatar.
+        # The horizontal library sits below the entire preview, never beside the avatar.
+        self.library_column = tk.Frame(left, bg=PANEL, height=186)
+        self.library_column.pack(side="bottom", fill="x", padx=12, pady=(6, 8))
+        self.library_column.pack_propagate(False)
         stage = tk.Frame(left, bg=PANEL)
         self.stage = stage
         stage.pack(fill="both", expand=True)
-        self.library_column = tk.Frame(stage, bg=PANEL, width=LIBRARY_WIDTH)
-        self.library_column.pack(side="right", fill="y", padx=(0, 10), pady=6)
-        self.library_column.pack_propagate(False)
         # L'écran garde la forme de Weechat Camera (16:9) : l'image le remplit, sans bandes noires autour.
         holder = tk.Frame(stage, bg=PANEL)
         holder.pack(side="left", fill="both", expand=True, padx=12, pady=6)
@@ -921,11 +924,8 @@ class App:
             return
         self.outfit, self.outfit_id = path, ident
         self.outfit_lbl.config(text="✓ Tenue prête : " + name, fg=SUCCESS)
-        with Image.open(path) as source:
-            thumbnail = weechat_library.tile(source, 76, pad=True)
-        photo = ImageTk.PhotoImage(thumbnail, master=self.root)
-        self.outfit_preview.config(image=photo, text=name + "\nRéférence choisie\nHabillage après Démarrer")
-        self.outfit_preview.image = photo
+        self.outfit_preview.config(text=name + " · Habillage après Démarrer")
+        self.outfit_preview.pack(side="bottom", fill="x", before=self.library_credit)
         self.outfit_drop.pack(side="left", padx=(6, 0))
         self.status.config(text="Tenue choisie : " + name + ". Elle apparaît sur l’avatar après le démarrage.")
         self.reload_pictures()
@@ -1328,12 +1328,9 @@ class App:
         compact = self.root.winfo_width() < 1180
         self.navigation_panel.config(width=170 if compact else 210)
         self.settings_panel.config(width=(300 if compact else 400) if self.page == "voice" else 280 if compact else 370 if self.page == "stream" else 350)
-        self.library_column.config(width=150 if compact else LIBRARY_WIDTH)
+        self.library_column.config(height=176 if self.root.winfo_height() < 760 else 186)
         self.nav_buttons["transform"].config(text="Motion\nTransfer" if compact else "Motion Transfer")
         self.nav_buttons["stream"].config(text="Weechat\nStreaming\nNouveau" if compact else "Weechat Streaming\nNouveau")
-        for index, button in enumerate(self.kind_buttons.values()):
-            button.grid_configure(row=index if compact else index // 2, column=0 if compact else index % 2,
-                                  columnspan=2 if compact else 1)
 
     def select_page(self, page):
         if page != self.page and self.busy():
@@ -1410,37 +1407,39 @@ class App:
             self.status.config(text="Choisissez une photo et une vidéo de 15 s maximum. Vérifiez l'estimation avant de lancer la transformation.")
         self.library_column.pack_forget()
         if page in ("visual", "voice"):
-            self.library_column.pack(side="right", fill="y", padx=(0, 10), pady=6, before=self.preview_holder)
+            self.library_column.pack(side="bottom", fill="x", padx=12, pady=(6, 8), before=self.stage)
             if self.library_kind == "avatars":
                 self.load_library()
 
     def build_library(self, parent):
-        """Colonne étroite à droite de l'aperçu : catégories en haut, vignettes défilant verticalement."""
+        """Horizontal catalogue below the preview, with private local selection unchanged."""
         self.gallery_bar = tk.Frame(parent, bg=PANEL)
         self.gallery_bar.pack(fill="x")
-        kinds = tk.Frame(self.gallery_bar, bg=PANEL)
-        kinds.pack(fill="x")
         self.kind_buttons = {}
-        for index, (kind, text) in enumerate((("avatars", "Avatars"), ("mine", "Mes\navatars"), ("outfits", "Tenues"), ("backgrounds", "Décors"))):
-            kinds.columnconfigure(index % 2, weight=1, uniform="kinds")
-            b = btn(kinds, text, lambda k=kind: self.switch_library(k), padx=4, pady=7)
+        for index, (kind, text) in enumerate((("avatars", "Avatars"), ("mine", "Mes avatars"), ("outfits", "Tenues"), ("backgrounds", "Décors"))):
+            self.gallery_bar.columnconfigure(index, weight=1, uniform="kinds")
+            b = btn(self.gallery_bar, text, lambda k=kind: self.switch_library(k), padx=2, pady=4)
             b.config(font=(FONT, 9, "bold"))
-            b.grid(row=index // 2, column=index % 2, sticky="ew", padx=1, pady=1)
+            b.grid(row=0, column=index, sticky="ew", padx=1, pady=1)
             self.kind_buttons[kind] = b
-        self.library_cat = ttk.Combobox(self.gallery_bar, state="readonly", width=12)
-        self.library_cat.pack(fill="x", pady=(0, 3))
+        filters = tk.Frame(parent, bg=PANEL)
+        filters.pack(fill="x", pady=2)
+        self.library_cat = ttk.Combobox(filters, state="readonly", width=12)
+        self.library_cat.pack(side="left", fill="x", expand=True)
         self.library_cat.bind("<<ComboboxSelected>>", lambda e: self.load_library())
-        btn(self.gallery_bar, "+ Importer", self.import_library, bg=PANEL, padx=4, pady=3).pack(fill="x")
-        self.library_credit = lbl(parent, "Bibliothèque gratuite · molette pour parcourir", fg=MUTED, size=8, wraplength=LIBRARY_WIDTH - 6, justify="left")
-        self.library_credit.pack(side="bottom", fill="x", pady=(3, 0))
-        self.outfit_preview = lbl(parent, "", fg=SUCCESS, size=9, wraplength=150, justify="center", compound="top")
-        self.outfit_preview.pack(side="bottom", fill="x", pady=6)
-        self.gallery_up = btn(parent, "▲", lambda: self.gallery_canvas.yview_scroll(-1, "pages"), bg=PANEL, pady=1)
-        self.gallery_up.pack(fill="x", pady=(6, 0))
-        self.gallery_down = btn(parent, "▼", lambda: self.gallery_canvas.yview_scroll(1, "pages"), bg=PANEL, pady=1)
-        self.gallery_down.pack(side="bottom", fill="x")
-        self.gallery_canvas = tk.Canvas(parent, bg=BG, highlightthickness=0, width=LIBRARY_WIDTH)
-        self.gallery_canvas.pack(fill="both", expand=True, pady=(3, 3))
+        btn(filters, "+ Importer", self.import_library, bg=PANEL, padx=5, pady=2).pack(side="right", padx=(4, 0))
+        self.library_credit = lbl(parent, "Bibliothèque gratuite", fg=MUTED, size=8, wraplength=500, justify="left")
+        self.library_credit.pack(side="bottom", fill="x")
+        self.outfit_preview = lbl(parent, "", fg=SUCCESS, size=8, wraplength=500, justify="left")
+        # A selected garment is described above the images; its large image never squeezes the avatar.
+        carousel = tk.Frame(parent, bg=BG)
+        carousel.pack(fill="both", expand=True)
+        self.gallery_up = btn(carousel, "◀", lambda: self.gallery_canvas.xview_scroll(-1, "pages"), bg=PANEL, padx=4)
+        self.gallery_up.pack(side="left", fill="y")
+        self.gallery_down = btn(carousel, "▶", lambda: self.gallery_canvas.xview_scroll(1, "pages"), bg=PANEL, padx=4)
+        self.gallery_down.pack(side="right", fill="y")
+        self.gallery_canvas = tk.Canvas(carousel, bg=BG, highlightthickness=0, height=120, width=1)
+        self.gallery_canvas.pack(fill="both", expand=True, padx=3)
         self.gallery_inner = tk.Frame(self.gallery_canvas, bg=BG)
         self.gallery_canvas.create_window(0, 0, window=self.gallery_inner, anchor="nw")
         self.gallery_inner.bind("<Configure>", lambda e: self.gallery_canvas.configure(scrollregion=self.gallery_canvas.bbox("all")))
@@ -1449,11 +1448,11 @@ class App:
 
     def bind_library_scroll(self, widget):
         canvas = self.gallery_canvas
-        widget.bind("<Up>", lambda e: canvas.yview_scroll(-2, "units"))
-        widget.bind("<Down>", lambda e: canvas.yview_scroll(2, "units"))
-        widget.bind("<MouseWheel>", lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"))
-        widget.bind("<Button-4>", lambda e: canvas.yview_scroll(-1, "units"))
-        widget.bind("<Button-5>", lambda e: canvas.yview_scroll(1, "units"))
+        widget.bind("<Left>", lambda e: canvas.xview_scroll(-2, "units"))
+        widget.bind("<Right>", lambda e: canvas.xview_scroll(2, "units"))
+        widget.bind("<MouseWheel>", lambda e: canvas.xview_scroll(-1 if e.delta > 0 else 1, "units"))
+        widget.bind("<Button-4>", lambda e: canvas.xview_scroll(-1, "units"))
+        widget.bind("<Button-5>", lambda e: canvas.xview_scroll(1, "units"))
 
     def switch_library(self, kind, load=True):
         self.library_kind = kind
@@ -1481,19 +1480,19 @@ class App:
             entries = self.outfit_entries(category)
         else:
             entries = weechat_library.filtered(self.catalogue[kind], category, kind)
-        self.gallery_canvas.yview_moveto(0)
+        self.gallery_canvas.xview_moveto(0)
         if kind == "outfits":
             keep = btn(self.gallery_inner, "Tenue\nd’origine", self.drop_outfit, bg=PANEL, width=13, height=3)
-            keep.pack(padx=4, pady=4)
+            keep.pack(side="left", padx=4, pady=4)
             self.bind_library_scroll(keep)
         if kind == "backgrounds":
             keep = btn(self.gallery_inner, "Décor de\nl’avatar", self.clear_background, bg=PANEL, width=11, height=4)
-            keep.pack(padx=4, pady=4)
+            keep.pack(side="left", padx=4, pady=4)
             self.bind_library_scroll(keep)
         buttons = []
         for entry in entries:
             b = btn(self.gallery_inner, "Chargement…", lambda e=entry, k=kind: self.choose_library(e, k), bg=PANEL, width=13, height=6, padx=4, pady=4)
-            b.pack(padx=4, pady=5)
+            b.pack(side="left", padx=4, pady=3)
             self.bind_library_scroll(b)
             b.configure(highlightthickness=3, highlightcolor="#19B5FE", highlightbackground=GOLD if self.chosen(entry, kind) else BG, bg=BG, activebackground=BG, bd=0)
             if kind == "avatars":
@@ -1510,12 +1509,12 @@ class App:
                 try:
                     path = weechat_library.image_path(entry)
                     with Image.open(path) as source:
-                        thumb = weechat_library.tile(source, 108, pad=kind == "outfits")
+                        thumb = weechat_library.tile(source, 80, pad=kind == "outfits")
                     def apply(image=thumb, b=button, name=entry.get("name", "") if kind == "outfits" else ""):
                         if self.library_generation == generation and b.winfo_exists():
                             photo = ImageTk.PhotoImage(image, master=self.root)
                             self.library_photos.append(photo)
-                            b.config(image=photo, text=name, compound="top" if name else "none", font=(FONT, 9), width=114, height=130 if name else 112, padx=0, pady=0)
+                            b.config(image=photo, text=name, compound="top" if name else "none", font=(FONT, 9), width=86, height=104 if name else 86, padx=0, pady=0)
                     self.root.after(0, apply)
                 except Exception:
                     def fail(b=button):
@@ -1526,13 +1525,13 @@ class App:
 
     def reveal_library_button(self, button):
         self.root.update_idletasks()
-        total = max(1, self.gallery_inner.winfo_reqheight())
-        start, end = self.gallery_canvas.yview()
-        top, bottom = button.winfo_y() / total, (button.winfo_y() + button.winfo_height()) / total
+        total = max(1, self.gallery_inner.winfo_reqwidth())
+        start, end = self.gallery_canvas.xview()
+        top, bottom = button.winfo_x() / total, (button.winfo_x() + button.winfo_width()) / total
         if top < start:
-            self.gallery_canvas.yview_moveto(top)
+            self.gallery_canvas.xview_moveto(top)
         elif bottom > end:
-            self.gallery_canvas.yview_moveto(max(0, bottom - (end - start)))
+            self.gallery_canvas.xview_moveto(max(0, bottom - (end - start)))
 
     def choose_library(self, entry, kind):
         if self.busy():
@@ -1763,6 +1762,7 @@ class App:
         self.outfit_lbl.config(text="Tenue de la photo d'avatar.", fg=MUTED)
         self.outfit_preview.config(image="", text="")
         self.outfit_preview.image = None
+        self.outfit_preview.pack_forget()
         self.outfit_drop.pack_forget()
         self.reload_pictures()
 
@@ -1844,7 +1844,7 @@ class App:
             self.license_btn.pack_forget()
             return
         if not self.license_btn.winfo_manager():
-            self.license_btn.pack(side="left")
+            self.license_btn.pack(anchor="w", pady=(0, 4), before=self.preview_tools)
         if self.session and self.license:
             self.license_btn.config(text="✔ Caméra activée à vie", bg=OK, fg=FG)
         else:
@@ -2373,9 +2373,9 @@ class App:
             self.log(message)
 
     def size_camera(self, width):
-        """16:9 on the visual screen; a shorter strip on the translation screen, which needs the height for the exchange."""
+        """A true 16:9 self-view on both live screens, never a flattened translation strip."""
         full = max(90, int((width - 24) * 9 / 16))
-        self.cam_box.config(height=full if getattr(self, "page", "visual") != "voice" else 60 if self.root.winfo_height() < 760 else min(full, 110))
+        self.cam_box.config(height=full)
 
     def clear_conversation(self):
         self.dialog_rows = {}
