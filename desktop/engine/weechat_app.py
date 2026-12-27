@@ -383,15 +383,22 @@ class App:
         title_row.pack(fill="x", padx=6, pady=4)
         lbl(title_row, "ÉCHANGE EN DIRECT", bg=BG, bold=True, size=9).pack(side="left")
         btn(title_row, "Effacer", self.clear_conversation, bg=PANEL, padx=5, pady=1).pack(side="right")
+        self.personalize_btn = btn(title_row, "Personnaliser", self.personalize_dialog, bg=PANEL, padx=5, pady=1)
+        self.personalize_btn.pack(side="right", padx=3)
+        self.dialog_names = {"me": "Moi", "other": "Interlocuteur"}
         self.dialog_text = tk.Text(self.conversation, bg=BG, fg=FG, font=(FONT, 10), wrap="word", height=6,
                                    relief="flat", state="disabled", padx=8, pady=6, takefocus=True)
         dialog_scroll = ttk.Scrollbar(self.conversation, command=self.dialog_text.yview)
         dialog_scroll.pack(side="right", fill="y")
         self.dialog_text.config(yscrollcommand=dialog_scroll.set)
         self.dialog_text.pack(fill="both", expand=True)
-        self.dialog_text.tag_configure("me", foreground=SUCCESS, spacing1=8)
-        self.dialog_text.tag_configure("other", foreground=ACCENT, spacing1=8)
+        self.dialog_text.tag_configure("me", foreground=FG, background=PANEL, justify="right", spacing1=6, spacing3=6)
+        self.dialog_text.tag_configure("other", foreground=FG, background=PANEL, justify="left", spacing1=6, spacing3=6)
+        self.dialog_text.tag_configure("me_name", foreground=SUCCESS, font=(FONT, 10, "bold"))
+        self.dialog_text.tag_configure("other_name", foreground=ACCENT, font=(FONT, 10, "bold"))
+        self.dialog_text.tag_configure("translation", font=(FONT, 10, "bold"))
         self.dialog_text.tag_configure("hint", foreground=MUTED)
+        self.dialog_text.bind("<Configure>", self.size_dialog)
         self.clear_conversation()
         # Grand écran au centre ; la bibliothèque est rangée dans une colonne étroite à droite pour laisser toute la hauteur à l'avatar.
         stage = tk.Frame(left, bg=PANEL)
@@ -544,7 +551,10 @@ class App:
         lbl(live, "Paysage : appel sur ordinateur. Portrait : appel sur téléphone ou live vertical. Plein cadre recadre sans étirer. Le cadrage final dépend aussi de l'application du correspondant.", fg=MUTED, wraplength=285, justify="left", size=9).pack(anchor="w", padx=10, pady=(0, 6))
         # The navigation selects the mode; it cannot be changed while a call is running.
         self.mode = tk.StringVar(value="visual")
-        r = tk.Frame(self.voice_box, bg=PANEL)
+        self.voice_tools_btn = btn(self.voice_box, "Voix importée…", self.toggle_voice_tools, bg=PANEL, padx=6, pady=2)
+        self.voice_tools_btn.pack(fill="x")
+        self.voice_tools = tk.Frame(self.voice_box, bg=PANEL)
+        r = tk.Frame(self.voice_tools, bg=PANEL)
         r.pack(fill="x")
         self.import_btn = btn(r, "Importer ma voix…", self.import_voice, bg="#33406a", padx=6, pady=3)
         self.import_btn.pack(side="left")
@@ -553,7 +563,7 @@ class App:
         btn(r, "Conseils", lambda: messagebox.showinfo("Avant de démarrer", CALL_TIPS +
             "\n\nChaque seconde d'appel consomme des points : réglez d'abord, démarrez ensuite."),
             bg=GOLD, padx=6, pady=3).pack(side="right")
-        self.own_lbl = lbl(self.voice_box, "30 s minimum · une seule personne", fg=MUTED, size=9, wraplength=260, justify="left", anchor="w")
+        self.own_lbl = lbl(self.voice_tools, "30 s minimum · une seule personne", fg=MUTED, size=9, wraplength=260, justify="left", anchor="w")
         self.own_lbl.pack(fill="x", pady=(2, 0))
         self.captions = tk.BooleanVar(value=False)
         self.caption_check = tk.Checkbutton(self.voice_box, text="Traduire ses réponses pour moi", variable=self.captions,
@@ -1314,7 +1324,7 @@ class App:
         """Keep labels readable at desktop scaling without squeezing the avatar away."""
         compact = self.root.winfo_width() < 1180
         self.navigation_panel.config(width=170 if compact else 210)
-        self.settings_panel.config(width=280 if compact else 370 if self.page == "stream" else 350)
+        self.settings_panel.config(width=(320 if compact else 400) if self.page == "voice" else 280 if compact else 370 if self.page == "stream" else 350)
         self.library_column.config(width=150 if compact else LIBRARY_WIDTH)
         self.nav_buttons["transform"].config(text="Motion\nTransfer" if compact else "Motion Transfer")
         self.nav_buttons["stream"].config(text="Weechat\nStreaming\nNouveau" if compact else "Weechat Streaming\nNouveau")
@@ -1348,6 +1358,7 @@ class App:
         self.preview_stop.set()
         if page != "voice":
             self.clear_conversation()
+            self.dialog_names = {"me": "Moi", "other": "Interlocuteur"}
         titles = {"visual": ("Swap Live Visuel", "2 points / seconde · sans voix traduite"),
                   "voice": ("Voix & Traduction", "5 points / seconde · voix et langues"),
                   "studio": ("Diffusion en boucle", "Pour vos appels WhatsApp, Telegram… · sans points"),
@@ -1928,6 +1939,7 @@ class App:
         self.stop.set()
         self.preview_stop.set()
         self.clear_conversation()
+        self.dialog_names = {"me": "Moi", "other": "Interlocuteur"}
         self.voice_names = dict(weechat_voice.VOICES)
         self.voice_previews = {}
         weechat_account.sign_out()
@@ -2372,6 +2384,49 @@ class App:
             self.dialog_text.insert("end", "Vos paroles et les réponses traduites apparaîtront ici.\nActivez les réponses avec votre accord. Aucun échange n’est enregistré.", "hint")
             self.dialog_text.config(state="disabled")
 
+    def size_dialog(self, event):
+        """Reserve space on the opposite side, including wrapped lines."""
+        gap = max(28, int(event.width * .15))
+        self.dialog_text.tag_configure("me", lmargin1=gap, lmargin2=gap, rmargin=6)
+        self.dialog_text.tag_configure("other", lmargin1=6, lmargin2=6, rmargin=gap)
+
+    def set_dialog_names(self, me, other):
+        # Local display labels only: never transmitted, saved or treated as verified identity.
+        self.dialog_names = {who: " ".join(value.split())[:32] or fallback
+                             for who, value, fallback in (("me", me, "Moi"), ("other", other, "Interlocuteur"))}
+        if self.dialog_turns:
+            self.render_conversation()
+
+    def personalize_dialog(self):
+        d = tk.Toplevel(self.root, bg=PANEL)
+        d.title("Personnaliser l’échange")
+        d.transient(self.root)
+        d.resizable(False, False)
+        lbl(d, "Noms affichés dans ce logiciel uniquement", bold=True).pack(padx=18, pady=(14, 6))
+        fields = []
+        for who, title in (("me", "Mon nom"), ("other", "Nom de mon interlocuteur")):
+            lbl(d, title, fg=MUTED).pack(anchor="w", padx=18, pady=(8, 2))
+            entry = ttk.Entry(d, width=36)
+            entry.insert(0, self.dialog_names[who])
+            entry.pack(fill="x", padx=18)
+            fields.append(entry)
+        lbl(d, "32 caractères maximum · rien n’est enregistré", fg=MUTED, size=9).pack(padx=18, pady=10)
+        def apply():
+            self.set_dialog_names(fields[0].get(), fields[1].get())
+            d.destroy()
+        btn(d, "Appliquer", apply, bg=OK).pack(fill="x", padx=18, pady=(0, 14))
+        d.bind("<Return>", lambda e: apply())
+        d.bind("<Escape>", lambda e: d.destroy())
+        fields[0].focus_set()
+
+    def toggle_voice_tools(self):
+        if self.voice_tools.winfo_manager():
+            self.voice_tools.pack_forget()
+            self.voice_tools_btn.config(text="Voix importée…")
+        else:
+            self.voice_tools.pack(fill="x", after=self.voice_tools_btn, pady=3)
+            self.voice_tools_btn.config(text="Masquer l’import de voix")
+
     def add_dialog(self, call, who, kind, text):
         # Late callbacks cannot contaminate the next call or another account.
         if call is not self.dialog_call or call.is_set() or self.page != "voice":
@@ -2384,13 +2439,24 @@ class App:
             self.dialog_turns.append(row)
             self.dialog_turns = self.dialog_turns[-80:]
         self.dialog_rows[who][kind] = text[:4000]
+        self.render_conversation()
+
+    def render_conversation(self):
+        # Keep a paired original/translation together, never mix the two speakers.
         self.dialog_text.config(state="normal")
         self.dialog_text.delete("1.0", "end")
         for row in self.dialog_turns:
             person = row["who"]
-            label = "● Moi · " + self.speak.get() if person == "me" else "● Interlocuteur · " + self.hear.get()
-            value = label + "\n" + row["said"] + ("\n→ " + row["heard"] if row["heard"] else "")
-            self.dialog_text.insert("end", value + ("" if row is self.dialog_turns[-1] else "\n"), person)
+            name = self.dialog_names[person]
+            initials = "".join(word[0] for word in name.split()[:2]).upper()
+            language = self.speak.get() if person == "me" else self.hear.get()
+            self.dialog_text.insert("end", f"[{initials}] {name} · {language}\n", (person, person + "_name"))
+            if row["said"]:
+                self.dialog_text.insert("end", "Original : " + row["said"] + "\n", person)
+            if row["heard"]:
+                target = self.hear.get() if person == "me" else self.speak.get()
+                self.dialog_text.insert("end", "Traduction · " + target + "\n" + row["heard"] + "\n", (person, "translation"))
+            self.dialog_text.insert("end", "\n", "hint")
         self.dialog_text.see("end")
         self.dialog_text.config(state="disabled")
 
@@ -2696,7 +2762,7 @@ class App:
                 self.mirror = None  # l'appel est terminé : la liaison vidéo a rendu la webcam
                 if opened:
                     self.release_cloud(sid)
-                self.root.after(0, lambda: self.btn.config(text="2. Démarrer le Swap Live"))
+                self.root.after(0, self.reset_start_button)
         self.worker = threading.Thread(target=job, daemon=True)
         self.worker.start()
 
@@ -2916,7 +2982,7 @@ class App:
     def toggle(self):
         if self.worker and self.worker.is_alive():
             self.stop.set()
-            self.btn.config(text="2. Démarrer le Swap Live")
+            self.reset_start_button()
             return
         if getattr(self, "cam_ok", None) != self.cam.get():
             messagebox.showwarning("Weechat", "Vérifiez d'abord votre webcam avec le bouton "
@@ -2945,7 +3011,10 @@ class App:
             self.log(f"Erreur : {exc}")
         finally:
             stop.set()  # arrête le débit dès que le Swap Live s'arrête
-            self.root.after(0, lambda: self.btn.config(text="2. Démarrer le Swap Live"))
+            self.root.after(0, self.reset_start_button)
+
+    def reset_start_button(self):
+        self.btn.config(text="Démarrer avec la voix" if self.page == "voice" else "Démarrer le Swap Live")
 
     def prepare_models(self):
         """Téléchargement unique des modèles au premier lancement, reprise automatique."""

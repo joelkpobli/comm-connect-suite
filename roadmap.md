@@ -332,3 +332,9 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Fil bidirectionnel temporaire à côté de l’avatar, consentement conservé, réponses aussi par-dessus l’appel
 - [x] Tests du flux et de la fenêtre à 920 / 1280 / 1440 px sous écran simulé, sans appel payant
 - [ ] Livraison et essai physique (écoute des voix, vrai appel) : attend publication, compilation Windows et PC du propriétaire
+
+## Lisibilité des échanges Voix & Traduction (27 décembre)
+- [ ] Noms personnalisés temporaires, profils à initiales et messages décalés
+- [ ] Plus d’espace de traduction et retour du bouton correct après l’appel
+- [ ] Tests locaux et contrôle visuel de trois tailles de fenêtre, sans appel payant
+- [ ] Essai physique sur Windows : attend livraison du logiciel et PC du propriétaire
