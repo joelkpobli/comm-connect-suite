@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { grantItem } from '@/lib/weechat/fulfillment.server';
 import { findItem } from '@/lib/weechat/catalog';
 const { rpc, getUser } = vi.hoisted(() => ({ rpc: vi.fn(), getUser: vi.fn() }));
-vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { rpc, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }), auth: { admin: { getUserById: getUser } } } }));
+vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { rpc, from: () => { const q = { select: () => q, eq: () => q, in: () => q, lt: () => q, limit: async () => ({ data: [], error: null }), maybeSingle: async () => ({ data: null, error: null }) }; return q; }, auth: { admin: { getUserById: getUser } } } }));
 beforeEach(() => {
   vi.clearAllMocks();
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === 'studio_hours_ready' ? true : 1 }));

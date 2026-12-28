@@ -345,7 +345,8 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Livraison et véritable appel : attend publication, installateur Windows et PC du propriétaire
 
 ## Licence à 5 999 FCFA (28 décembre)
-- [ ] Prix 5 999 FCFA partout (site, Mobile Money, carte Whop, logiciel Windows), anciens paiements ouverts à 10 000 toujours livrés
-- [ ] 3 minutes de Swap Live offertes ; 10 minutes conservées jusqu'au 31 décembre pour les destinataires de l'e-mail (confirmé)
-- [ ] Numéro WhatsApp facultatif (après inscription, avant achat, réglages) et visible dans l'espace fondateur
+- [x] Prix 5 999 FCFA partout (site, Mobile Money, carte Whop, logiciel Windows), anciens paiements ouverts à 10 000 toujours livrés
+- [x] 3 minutes de Swap Live offertes ; 10 minutes conservées jusqu'au 31 décembre pour les destinataires de l'e-mail (confirmé)
+- [x] Numéro WhatsApp facultatif (après inscription, avant achat, réglages) et visible dans l'espace fondateur
 - [ ] Publicité « à partir de 5 999 FCFA » : mise de côté à la demande du propriétaire (28 décembre)
+- [ ] Publier (avant le 29 décembre pour la règle des 10 minutes), vérifier la version Windows et un vrai paiement à 5 999 FCFA : attend le propriétaire

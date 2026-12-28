@@ -6,22 +6,29 @@ import { SWAP_POINTS_PER_SECOND } from './usage-meter';
 
 type Admin = SupabaseClient<Database>;
 
-/** Swap Live time offered with the camera licence; returns the minutes of this account's gift. */
-export async function giveCameraSwapGift(admin: Admin, userId: string, now: number = Date.now()) {
+/** The minutes this account gets on activation, or already got. */
+export async function cameraGift(admin: Admin, userId: string, now: number = Date.now()) {
   const reference = `camera-swap-gift:${userId}`;
-  // The ledger refuses a reference reused with another amount, so a gift already given is left as it is.
   const given = await admin.from('credit_transactions').select('amount').eq('reference', reference).maybeSingle();
   if (given.error) throw new Error('Swap gift failed');
-  let minutes = given.data ? Number(given.data.amount) / (60 * SWAP_POINTS_PER_SECOND) : CAMERA_SWAP_GIFT_MINUTES;
-  if (!given.data && now < PROMISED_SWAP_GIFT.until) {
+  if (given.data) return { minutes: Number(given.data.amount) / (60 * SWAP_POINTS_PER_SECOND), given: true, reference };
+  let minutes = CAMERA_SWAP_GIFT_MINUTES;
+  if (now < PROMISED_SWAP_GIFT.until) {
     const promised = await admin.from('marketing_email_sends').select('id').eq('user_id', userId)
       .in('campaign', PROMISED_SWAP_GIFT.campaigns).lt('created_at', PROMISED_SWAP_GIFT.sentBefore).limit(1);
     if (promised.error) throw new Error('Swap gift failed');
     if (promised.data.length) minutes = PROMISED_SWAP_GIFT.minutes;
   }
+  return { minutes, given: false, reference };
+}
+
+/** Swap Live time offered with the camera licence; returns the minutes of this account's gift. */
+export async function giveCameraSwapGift(admin: Admin, userId: string, now: number = Date.now()) {
+  // The ledger refuses a reference reused with another amount, so a gift already given is left as it is.
+  const { minutes, given, reference } = await cameraGift(admin, userId, now);
   // Settle an elapsed validity first, so old points do not come back with the gift.
   await admin.rpc('expire_balances', { p_user_id: userId });
-  if (!given.data) {
+  if (!given) {
     const { error } = await admin.rpc('post_credit_operation', { p_user_id: userId, p_amount: minutes * 60 * SWAP_POINTS_PER_SECOND, p_kind: 'adjustment', p_reason: `Cadeau Weechat Camera : ${minutes} min de Swap Live`, p_reference: reference });
     if (error) throw new Error('Swap gift failed');
   }

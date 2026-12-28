@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-const mocks = vi.hoisted(() => ({ save: vi.fn(), upload: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), upload: vi.fn(), remove: vi.fn(), whatsapp: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
-vi.mock('@/lib/weechat/profile.functions', () => ({ getProfile: async () => ({ display_name: 'Marc Dupont', email: 'test@example.com', ui_locale: 'fr', voice_language: 'en', avatar_choice: 'initials', avatar_path: null, photoUrl: null }), saveProfile: mocks.save }));
+vi.mock('@/lib/weechat/profile.functions', () => ({ getProfile: async () => ({ display_name: 'Marc Dupont', email: 'test@example.com', ui_locale: 'fr', voice_language: 'en', avatar_choice: 'initials', avatar_path: null, whatsapp_number: null, whatsapp_prompt_dismissed_at: null, photoUrl: null }), saveProfile: mocks.save, saveWhatsapp: mocks.whatsapp, dismissWhatsappPrompt: vi.fn() }));
 vi.mock('@/components/weechat/local-media', () => ({ LocalMediaPanel: () => null }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: 'owner' } } } }) }, storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) } } }));
 import { SettingsPage } from '@/components/weechat/settings';
@@ -13,7 +13,7 @@ import { DemoProvider } from '@/components/weechat/provider';
 import { profileQuery } from '@/lib/weechat/profile-query';
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(profileQuery.queryKey, { display_name: 'Marc Dupont', email: 'test@example.com', ui_locale: 'fr', voice_language: 'en', avatar_choice: 'initials', avatar_path: null, photoUrl: null });
+  client.setQueryData(profileQuery.queryKey, { display_name: 'Marc Dupont', email: 'test@example.com', ui_locale: 'fr', voice_language: 'en', avatar_choice: 'initials', avatar_path: null, whatsapp_number: null, whatsapp_prompt_dismissed_at: null, photoUrl: null });
   return render(<QueryClientProvider client={client}><DemoProvider><SettingsPage /></DemoProvider></QueryClientProvider>);
 }
 describe('Editable account identity', () => {
@@ -34,6 +34,14 @@ describe('Editable account identity', () => {
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ data: { display_name: 'Marc Nouveau', ui_locale: 'fr', voice_language: 'en', avatar_choice: 'spark', avatar_path: null } }));
     expect(await screen.findByText('Profil enregistré.')).toBeInTheDocument();
     expect(mocks.upload).not.toHaveBeenCalled();
+  });
+  it('saves the optional WhatsApp number on its own, without submitting the profile', async () => {
+    mocks.whatsapp.mockResolvedValue({ ok: true }); mount();
+    const field = screen.getByLabelText('Numéro WhatsApp');
+    fireEvent.change(field, { target: { value: '05 04 98 95 23' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(mocks.whatsapp).toHaveBeenCalledWith({ data: { number: '+2250504989523' } }));
+    expect(mocks.save).not.toHaveBeenCalled();
   });
   it('rejects an unsupported photo without uploading it', async () => {
     mount();
