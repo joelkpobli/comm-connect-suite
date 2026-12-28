@@ -6,6 +6,8 @@ import { CameraBenefits } from './camera-benefits';
 import { studioPlans, withStudioBonuses } from '@/lib/weechat/studio-hours';
 import { streamStatus } from './stream-offers';
 import { CAMERA_SWAP_GIFT_MINUTES, VOICE_TRIAL_SECONDS } from '@/lib/weechat/gifts';
+import { profileQuery } from '@/lib/weechat/profile-query';
+import { WhatsappField, whatsappWhy } from './whatsapp-contact';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { creditsQuery, audioQuery, validityQuery, studioQuery, streamQuery, fmtExpiry } from '@/lib/weechat/credits-query';
@@ -49,6 +51,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const recheck = useServerFn(recheckMyCheckouts); const qc = useQueryClient();
   useEffect(() => { void recheck().then(r => { if (r.completed) void qc.invalidateQueries(); }).catch(() => {}); }, [recheck, qc]);
   const { data: hasLicense } = useQuery({ queryKey: ['camera-license'], queryFn: () => getCameraLicense() });
+  const { data: profile } = useQuery(profileQuery);
   const needsCamera = kind === 'studio' && !hasLicense;
   const [busy, setBusy] = useState<string | null>(null);
   const [payError, setPayError] = useState(false);
@@ -98,6 +101,7 @@ export function CreditsPage({ embedded = false }: { embedded?: boolean } = {}) {
       <p className="offer-note">{en ? `${CAMERA_SWAP_GIFT_MINUTES} minutes of Swap Live included on activation.` : `${CAMERA_SWAP_GIFT_MINUTES} minutes de Swap Live offertes à l’activation.`}</p>
       <CameraBenefits fr={!en} studioEnabled={studio?.enabled === true} />
       <p className="my-4 text-sm leading-relaxed text-muted-foreground">{en ? 'Your licence and included benefits are activated automatically after payment confirmation. Mobile Money operator fees may be added on the payment page.' : 'Votre licence et les avantages inclus sont activés automatiquement après confirmation du paiement. Des frais de l’opérateur Mobile Money peuvent s’ajouter sur la page de paiement.'}</p>
+      {!hasLicense && profile && <div className="mb-4 grid min-w-0 gap-2 rounded-lg border border-border p-4"><h4 className="font-semibold">{en ? 'Would you like help setting up? Leave your WhatsApp' : 'Envie d’être accompagné ? Laissez votre WhatsApp'}</h4><p className="text-sm leading-relaxed text-muted-foreground">{whatsappWhy(en)}</p><WhatsappField en={en} current={profile.whatsapp_number} /></div>}
       {hasLicense ? <span className="demo-badge"><span />{en ? 'Lifetime licence active' : 'Licence active à vie'}</span> : <Button size="lg" className="h-auto w-full whitespace-normal text-center text-base font-semibold" disabled={busy !== null} onClick={() => pay('camera-license')}>{busy === 'camera-license' ? '…' : (en ? 'Activate Weechat Camera' : 'Activer la caméra Weechat')}</Button>}
     </article></div></div>}
     {kind === 'swap' && <PlanCompare locale={locale} cur={cur} studioEnabled={studio?.enabled === true} />}

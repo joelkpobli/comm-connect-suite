@@ -101,7 +101,7 @@ describe('referral price at Mobile Money checkout', () => {
     await createSebpayCheckout('camera-license', 'buyer', 'https://x');
     await createSebpayCheckout('starter', 'someone-else', 'https://x');
     const sent = fetchMock.mock.calls.map(c => JSON.parse(String((c[1] as RequestInit).body)) as { amount: number; metadata: Record<string, string> });
-    expect(sent.map(b => b.amount)).toEqual([9120, 10000, 9600]);
+    expect(sent.map(b => b.amount)).toEqual([9120, 5999, 9600]);
     expect(sent.map(b => b.metadata['promo'])).toEqual([REFERRAL_PROMO, undefined, undefined]);
   });
 
@@ -114,6 +114,23 @@ describe('referral price at Mobile Money checkout', () => {
     expect((await fulfillSebpaySession('cs_1')).status).toBe('completed');
     expect(rpc).toHaveBeenCalledWith('post_credit_operation', expect.objectContaining({ p_user_id: 'buyer', p_amount: 2400, p_reference: 'sebpay:cs_1' }));
     expect(state.tables['affiliate_commissions']).toEqual([expect.objectContaining({ affiliate_user_id: 'partner', commission_xof: 1824 })]);
+  });
+});
+
+describe('licence caméra payée à l’ancien prix', () => {
+  it('livre une page de paiement ouverte à 10 000 FCFA avant la baisse, et refuse un autre montant', async () => {
+    const { fulfillSebpaySession } = await import('@/lib/weechat/sebpay.server');
+    const grant = vi.spyOn(await import('@/lib/weechat/fulfillment.server'), 'grantItem').mockResolvedValue(undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('SEBPAY_PUBLIC_KEY', 'pk_live_x'); vi.stubEnv('SEBPAY_SECRET_KEY', 'sk_live_x');
+    const answer = (amount: number) => vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(JSON.stringify({ id: 'cs_old', status: 'completed', transaction_status: 'approved', amount, currency: 'XOF', metadata: { user_id: 'buyer', item_id: 'camera-license' } }))));
+    answer(7000);
+    expect((await fulfillSebpaySession('cs_old')).status).toBe('failed');
+    answer(10000);
+    expect((await fulfillSebpaySession('cs_old')).status).toBe('completed');
+    expect(grant).toHaveBeenCalledTimes(1);
+    expect(grant.mock.calls[0]?.[4]).toBe(10000);
+    grant.mockRestore();
   });
 });
 

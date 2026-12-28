@@ -343,3 +343,9 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Bibliothèque horizontale dépliante sous l’avatar, vraie webcam 16:9 et commandes sans chevauchement
 - [x] Tests et captures des deux Swap Live à 920 / 1280 / 1440 px, défilement et quatre catalogues, sans appel fournisseur
 - [ ] Livraison et véritable appel : attend publication, installateur Windows et PC du propriétaire
+
+## Licence à 5 999 FCFA (28 décembre)
+- [ ] Prix 5 999 FCFA partout (site, Mobile Money, carte Whop, logiciel Windows), anciens paiements ouverts à 10 000 toujours livrés
+- [ ] 3 minutes de Swap Live offertes ; 10 minutes conservées jusqu'au 31 décembre pour les destinataires de l'e-mail (confirmé)
+- [ ] Numéro WhatsApp facultatif (après inscription, avant achat, réglages) et visible dans l'espace fondateur
+- [ ] Publicité « à partir de 5 999 FCFA » : mise de côté à la demande du propriétaire (28 décembre)

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { whatsappUrl } from '@/lib/weechat/whatsapp-number';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -73,11 +74,11 @@ function UsersPanel() {
   const list = useServerFn(listFounderUsers);
   const { data, isLoading } = useQuery({ queryKey: ['founder-users'], queryFn: () => list() });
   const [q, setQ] = useState(''); const [sel, setSel] = useState<U | null>(null);
-  const rows = (data ?? []).filter(u => u.email.toLowerCase().includes(q.toLowerCase()) || u.id.startsWith(q));
+  const rows = (data ?? []).filter(u => u.email.toLowerCase().includes(q.toLowerCase()) || u.id.startsWith(q) || Boolean(q && u.whatsapp?.includes(q)));
   return <div className="space-y-3">
-    <div className="relative max-w-md"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="pl-9" placeholder="Rechercher par e-mail ou identifiant" value={q} onChange={e => setQ(e.target.value)} /></div>
+    <div className="relative max-w-md"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="pl-9" placeholder="Rechercher par e-mail, WhatsApp ou identifiant" value={q} onChange={e => setQ(e.target.value)} /></div>
     {isLoading ? <p className="text-muted-foreground">Chargement…</p> : <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full text-sm"><thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr><th className="p-3">E-mail</th><th className="p-3">Inscription</th><th className="p-3 text-right">Points</th><th className="p-3 text-right">Minutes</th><th className="p-3">Statut</th><th className="p-3" /></tr></thead><tbody>
-      {rows.map(u => <tr key={u.id} className="border-t border-border"><td className="p-3">{u.email}{u.cameraLicense && <span className="ml-2 rounded bg-primary/15 px-1.5 text-xs text-primary">Camera</span>}</td><td className="p-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString('fr-FR')}</td><td className="p-3 text-right">{u.points}</td><td className="p-3 text-right">{Math.floor(u.audioSeconds / 60)}</td><td className="p-3">{u.suspended ? <span className="text-destructive">Suspendu</span> : u.confirmed ? 'Actif' : 'E-mail non confirmé'}</td><td className="p-3 text-right"><div className="flex flex-wrap justify-end gap-2">{!u.confirmed && !u.suspended && <Button size="sm" onClick={() => setSel(u)}>Relancer</Button>}<Button size="sm" variant="outline" onClick={() => setSel(u)}>Gérer</Button></div></td></tr>)}
+      {rows.map(u => <tr key={u.id} className="border-t border-border"><td className="p-3">{u.email}{u.cameraLicense && <span className="ml-2 rounded bg-primary/15 px-1.5 text-xs text-primary">Camera</span>}{u.whatsapp && <a className="block text-primary underline" href={whatsappUrl(u.whatsapp)} target="_blank" rel="noreferrer">WhatsApp {u.whatsapp}</a>}</td><td className="p-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString('fr-FR')}</td><td className="p-3 text-right">{u.points}</td><td className="p-3 text-right">{Math.floor(u.audioSeconds / 60)}</td><td className="p-3">{u.suspended ? <span className="text-destructive">Suspendu</span> : u.confirmed ? 'Actif' : 'E-mail non confirmé'}</td><td className="p-3 text-right"><div className="flex flex-wrap justify-end gap-2">{!u.confirmed && !u.suspended && <Button size="sm" onClick={() => setSel(u)}>Relancer</Button>}<Button size="sm" variant="outline" onClick={() => setSel(u)}>Gérer</Button></div></td></tr>)}
       {!rows.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">Aucun utilisateur.</td></tr>}
     </tbody></table></div>}
     <Dialog open={Boolean(sel)} onOpenChange={o => !o && setSel(null)}><DialogContent className="max-h-[90vh] overflow-y-auto">{sel && <UserActions u={sel} onDone={() => setSel(null)} />}</DialogContent></Dialog>
@@ -95,6 +96,7 @@ function UserActions({ u, onDone }: { u: U; onDone: () => void }) {
   return <>
     <DialogHeader><DialogTitle>{u.email}</DialogTitle></DialogHeader>
     <p className="text-sm text-muted-foreground">{u.points} pts · {Math.floor(u.audioSeconds / 60)} min</p>
+    {u.whatsapp && <a className="text-sm text-primary underline" href={whatsappUrl(u.whatsapp)} target="_blank" rel="noreferrer">Écrire sur WhatsApp ({u.whatsapp})</a>}
     {!u.confirmed && !u.suspended && <ConfirmationActions u={u} />}
     <section className="space-y-2"><h4 className="flex items-center gap-2 font-medium"><Wallet className="size-4" />Recharge / retrait manuel</h4>
       <div className="flex gap-2"><select className={sel} value={wallet} onChange={e => setWallet(e.target.value as typeof wallet)}><option value="points">Points</option><option value="audio_minutes">Minutes audio</option></select><Input type="number" placeholder="ex. 500 ou -100" value={amount} onChange={e => setAmount(e.target.value)} /></div>

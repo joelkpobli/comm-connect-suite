@@ -1866,7 +1866,7 @@ class App:
         if self.session and self.license:
             self.license_btn.config(text="✔ Caméra activée à vie", bg=OK, fg=FG)
         else:
-            self.license_btn.config(text="Activer la caméra · 10 000 FCFA", bg=LOCKED, fg=FG)
+            self.license_btn.config(text="Activer la caméra · 5 999 FCFA", bg=LOCKED, fg=FG)
         if not self.busy():
             state = "normal" if self.session and self.license else "disabled"
             self.btn.config(state=state)
@@ -2230,7 +2230,7 @@ class App:
             messagebox.showwarning("Weechat", f"Vérification de la licence impossible : {exc}")
             return False
         if not self.license:
-            if messagebox.askyesno("Weechat", "La licence Weechat Camera (10 000 FCFA, à vie) est requise.\n"
+            if messagebox.askyesno("Weechat", "La licence Weechat Camera (5 999 FCFA, à vie) est requise.\n"
                                               "Ouvrir la page d'achat ?"):
                 webbrowser.open(weechat_account.SITE + "/credits#camera")
             return False

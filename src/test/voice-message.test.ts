@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createVoiceMessage, voiceAccess, type VoiceDeps } from '@/lib/weechat/voice-message.server';
 import { base64ToBytes, bytesToBase64, encodeWav, VOICE_SAMPLE_RATE } from '@/lib/weechat/voice-message';
-import { giveCameraSwapGift } from '@/lib/weechat/gifts.server';
 import { mp3Seconds } from '@/lib/weechat/mp3';
 
 /** A frame of speech: MPEG-2 layer III, 24 kHz mono, 64 kbit/s, 192 bytes for 24 ms. */
@@ -96,13 +95,5 @@ describe('Essai gratuit de Message Vocal', () => {
     if (!made.ok) throw new Error(made.error);
     expect(made.trial).toBe(false);
     expect(seconds(made.audio)).toBeGreaterThan(11);
-  });
-});
-
-describe('Cadeaux', () => {
-  it('offre 10 minutes de Swap Live à l’activation, une seule fois par compte', async () => {
-    const l = ledger();
-    await giveCameraSwapGift(l.admin, 'u');
-    expect(l.rpc).toHaveBeenCalledWith('post_credit_operation', expect.objectContaining({ p_amount: 1200, p_reference: 'camera-swap-gift:u' }));
   });
 });

@@ -325,7 +325,7 @@ class WorkspaceTests(unittest.TestCase):
                 app.session, app.license = {'user': {'id': 'u'}}, False
                 app.update_license(); root.update()
                 self.assertTrue(app.license_btn.winfo_viewable())
-                self.assertIn('10 000 FCFA', app.license_btn.cget('text'))
+                self.assertIn('5 999 FCFA', app.license_btn.cget('text'))
                 self.assertEqual(app.studio_btn.cget('state'), 'disabled')
                 self.assertEqual(app.btn.cget('state'), 'disabled')
                 with patch.object(A.webbrowser, 'open') as opened:

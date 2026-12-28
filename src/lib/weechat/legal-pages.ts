@@ -11,7 +11,7 @@ export const legalPages: Record<'fr' | 'en', Record<LegalSlug, Page>> = {
     ] },
     confidentialite: { title: 'Politique de confidentialité', intro: 'Cette page explique quelles données Weechat conserve et pourquoi.', sections: [
       ['Ce que nous ne conservons pas', ['Weechat n’enregistre ni vos appels, ni vos vidéos, ni votre voix.', 'Les photos importées pour le Swap restent sur votre appareil.']],
-      ['Ce que nous conservons', ['Votre adresse e-mail, votre nom d’affichage et votre langue.', 'L’historique de vos achats et de vos consommations de points et de minutes.']],
+      ['Ce que nous conservons', ['Votre adresse e-mail, votre nom d’affichage et votre langue.', 'Votre numéro WhatsApp, seulement si vous le donnez : il sert à vous accompagner et à vous contacter au sujet de Weechat, et vous pouvez le retirer dans les réglages.', 'L’historique de vos achats et de vos consommations de points et de minutes.']],
       ['Prestataires', ['Les paiements sont traités par SebPay (Mobile Money) et Whop (carte bancaire) ; nous ne voyons ni vos données de carte ni vos codes Mobile Money.', 'La traduction vocale et les fonctions IA passent par des prestataires spécialisés, uniquement le temps du traitement.']],
       ['Vos droits', ['Vous pouvez demander la consultation, la correction ou la suppression de votre compte en nous écrivant sur WhatsApp.']],
     ] },
@@ -31,7 +31,7 @@ export const legalPages: Record<'fr' | 'en', Record<LegalSlug, Page>> = {
     ] },
     confidentialite: { title: 'Privacy policy', intro: 'This page explains what data Weechat keeps and why.', sections: [
       ['What we do not keep', ['Weechat does not record your calls, videos or voice.', 'Photos imported for Swap stay on your device.']],
-      ['What we keep', ['Your email, display name and language.', 'Your purchase history and usage of points and minutes.']],
+      ['What we keep', ['Your email, display name and language.', 'Your WhatsApp number, only if you give it: we use it to help you and to contact you about Weechat, and you can remove it in your settings.', 'Your purchase history and usage of points and minutes.']],
       ['Providers', ['Payments are processed by SebPay (Mobile Money) and Whop (bank card); we never see your card data or Mobile Money codes.', 'Voice translation and AI features use specialised providers only during processing.']],
       ['Your rights', ['You can ask to view, correct or delete your account by messaging us on WhatsApp.']],
     ] },

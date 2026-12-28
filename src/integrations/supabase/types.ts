@@ -624,6 +624,8 @@ export type Database = {
           ui_locale: string
           updated_at: string
           voice_language: string
+          whatsapp_number: string | null
+          whatsapp_prompt_dismissed_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -635,6 +637,8 @@ export type Database = {
           ui_locale?: string
           updated_at?: string
           voice_language?: string
+          whatsapp_number?: string | null
+          whatsapp_prompt_dismissed_at?: string | null
         }
         Update: {
           avatar_choice?: string
@@ -645,6 +649,8 @@ export type Database = {
           ui_locale?: string
           updated_at?: string
           voice_language?: string
+          whatsapp_number?: string | null
+          whatsapp_prompt_dismissed_at?: string | null
         }
         Relationships: []
       }

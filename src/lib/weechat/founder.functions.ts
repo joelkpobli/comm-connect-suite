@@ -85,7 +85,7 @@ export const listFounderUsers = createServerFn({ method: 'GET' }).middleware([re
     db.auth.admin.listUsers({ perPage: 1000 }),
     all<{ user_id: string; amount: number }>((a, b) => db.from('credit_transactions').select('user_id, amount').range(a, b)),
     all<{ user_id: string; seconds: number }>((a, b) => db.from('audio_time_transactions').select('user_id, seconds').range(a, b)),
-    all<{ id: string; display_name: string | null; ui_locale: string }>((a, b) => db.from('profiles').select('id, display_name, ui_locale').range(a, b)),
+    all<{ id: string; display_name: string | null; ui_locale: string; whatsapp_number: string | null }>((a, b) => db.from('profiles').select('id, display_name, ui_locale, whatsapp_number').range(a, b)),
   ]);
   const bal = (rows: { user_id: string }[], f: (r: never) => number) => { const m: Record<string, number> = {}; for (const r of rows) m[r.user_id] = (m[r.user_id] ?? 0) + f(r as never); return m; };
   const p = bal(credits, (r: { amount: number }) => r.amount), a = bal(audio, (r: { seconds: number }) => r.seconds);
@@ -96,6 +96,7 @@ export const listFounderUsers = createServerFn({ method: 'GET' }).middleware([re
     confirmationHelp: Boolean(u.app_metadata[CONFIRMATION_HELP_MARK]),
     confirmed: Boolean(u.email_confirmed_at), suspended: Boolean((u as { banned_until?: string | null }).banned_until && new Date((u as { banned_until?: string }).banned_until!) > new Date()),
     cameraLicense: (u.app_metadata as Record<string, unknown>)?.['camera_license'] === true,
+    whatsapp: profiles.find(p => p.id === u.id)?.whatsapp_number ?? null,
     points: p[u.id] ?? 0, audioSeconds: a[u.id] ?? 0,
   })).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
 });
@@ -252,18 +253,18 @@ export const listCameraRecoveryDrafts = createServerFn({ method: 'GET' }).middle
     const candidates = recoveryCandidates(checkouts ?? []);
     // Bound the preparation work per request; never silently omit older recipients.
     if (candidates.length > 100) throw new Error('Camera preparation requires pagination');
-    const rows: { userId: string; email: string; name: string; locale: 'fr' | 'en'; abandonedAt: string; sent: { step: string; status: string; at: string }[]; unsubscribed: boolean; next: '1h' | '24h' | '72h' | null }[] = [];
+    const rows: { userId: string; email: string; name: string; whatsapp: string | null; locale: 'fr' | 'en'; abandonedAt: string; sent: { step: string; status: string; at: string }[]; unsubscribed: boolean; next: '1h' | '24h' | '72h' | null }[] = [];
     const now = Date.now();
     for (const candidate of candidates) {
       const [{ data: account, error: accountError }, { data: profile, error: profileError }] = await Promise.all([
         db.auth.admin.getUserById(candidate.userId),
-        db.from('profiles').select('display_name, ui_locale').eq('id', candidate.userId).maybeSingle(),
+        db.from('profiles').select('display_name, ui_locale, whatsapp_number').eq('id', candidate.userId).maybeSingle(),
       ]);
       if (accountError || profileError || !account.user) throw new Error('Camera account unavailable');
       if (!canPrepareRecovery(account.user, now)) continue;
       const sent = (sends ?? []).filter(s => s.user_id === candidate.userId).map(s => ({ step: s.step, status: s.status, at: s.created_at }));
       const unsubscribed = (optOuts ?? []).some(o => o.user_id === candidate.userId);
-      rows.push({ ...candidate, email: account.user.email!, name: profile?.display_name ?? '', locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', sent, unsubscribed, next: unsubscribed ? null : nextRecoveryStep(candidate.abandonedAt, sent, now) });
+      rows.push({ ...candidate, email: account.user.email!, name: profile?.display_name ?? '', whatsapp: profile?.whatsapp_number ?? null, locale: (profile?.ui_locale ?? account.user.user_metadata['ui_locale']) === 'en' ? 'en' : 'fr', sent, unsubscribed, next: unsubscribed ? null : nextRecoveryStep(candidate.abandonedAt, sent, now) });
     }
     const { getRequest } = await import('@tanstack/react-start/server');
     return { rows: rows.sort((a, b) => b.abandonedAt.localeCompare(a.abandonedAt)), canSend: isPublishedHost(new URL(getRequest().url).hostname) };

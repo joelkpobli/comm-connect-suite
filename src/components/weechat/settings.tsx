@@ -15,6 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { profileAvatars, profilePhotoBucket, validProfilePhoto } from '@/lib/weechat/profile-avatar';
 import { ProfileAvatar } from './profile-avatar';
 import { LocalMediaPanel } from './local-media';
+import { WhatsappField, whatsappWhy } from './whatsapp-contact';
 import { mediaCopy } from '@/lib/weechat/media-copy';
 
 export function SettingsPage() {
@@ -83,7 +84,7 @@ export function SettingsPage() {
       if (!selected) return;
       if (!validProfilePhoto(selected)) { setFailed(true); setNotice(p.invalidPhoto); e.target.value = ''; return; }
       setFile(selected); setChoice('photo'); setNotice(''); setFailed(false);
-    }} /></label><p className="profile-note">{p.privatePhoto}</p>{(file || data.avatar_path) && <Button type="button" variant="ghost" onClick={() => { setFile(null); setChoice('initials'); setNotice(''); }}>{p.remove}</Button>}</fieldset><label className="field"><span>{c.name}</span><Input value={name} disabled={busy} maxLength={80} autoComplete="name" onChange={e => setName(e.target.value)} /></label><label className="field"><span>{c.email}</span><Input type="email" value={data.email} readOnly autoComplete="email" /></label></>}
+    }} /></label><p className="profile-note">{p.privatePhoto}</p>{(file || data.avatar_path) && <Button type="button" variant="ghost" onClick={() => { setFile(null); setChoice('initials'); setNotice(''); }}>{p.remove}</Button>}</fieldset><label className="field"><span>{c.name}</span><Input value={name} disabled={busy} maxLength={80} autoComplete="name" onChange={e => setName(e.target.value)} /></label><label className="field"><span>{c.email}</span><Input type="email" value={data.email} readOnly autoComplete="email" /></label><div className="field"><span>{locale === 'en' ? 'WhatsApp number (optional)' : 'Numéro WhatsApp (facultatif)'}</span><p className="profile-note">{whatsappWhy(locale === 'en')}</p><WhatsappField en={locale === 'en'} current={data.whatsapp_number} /></div></>}
     {tab === 'security' && <><h2>{c.password}</h2><p>{c.secure}</p><Button asChild variant="outline"><Link to="/recuperation"><ShieldCheck />{c.reset}</Link></Button></>}
     {tab === 'language' && <><h2>{c.ui}</h2><div className="language-options">{(['fr', 'en'] as const).map(l => <Button type="button" disabled={busy} key={l} variant="outline" aria-pressed={locale === l} onClick={() => setLocale(l)}><LanguageFlag language={l} /><span>{l === 'fr' ? 'Français' : 'English'}</span>{locale === l && <Check />}</Button>)}</div><label className="field"><span>{c.voice}</span><select disabled={busy} className="w-full rounded-md border border-input bg-background p-3 text-foreground" value={voice} onChange={e => setVoice(e.target.value)}>{[{ id: 'fr', name: 'Français' }, { id: 'en', name: 'English' }, { id: 'es', name: 'Español' }, { id: 'de', name: 'Deutsch' }, { id: 'pt', name: 'Português' }].map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label><p>{c.voiceNote}</p></>}
     {tab === 'media' && <><LocalMediaPanel name={data.display_name || data.email} /></>}

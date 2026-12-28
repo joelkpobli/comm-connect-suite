@@ -4,7 +4,7 @@ import { swapPlans, audioPlans, cameraLicense } from './landing-copy';
 import { studioPacks, studioBonusHours } from './studio-hours';
 import type { StreamPassKind } from './stream-pass';
 
-export type CatalogueItem = { id: string; label: string; amountXOF: number; amountUSD: number; points: number; audioSeconds: number; cameraLicense: boolean; validityDays: number; studioSeconds?: number; streamKind?: StreamPassKind; streamDays?: number };
+export type CatalogueItem = { id: string; label: string; amountXOF: number; amountUSD: number; points: number; audioSeconds: number; cameraLicense: boolean; validityDays: number; studioSeconds?: number; formerAmountsXOF?: number[]; streamKind?: StreamPassKind; streamDays?: number };
 
 const xof = (s: string) => Number(s.replace(/\D/g, ''));
 const usd = (s: string) => Number(s.replace(/\s/g, '').replace(',', '.'));
@@ -14,7 +14,7 @@ export const catalogue: CatalogueItem[] = [
   ...studioPacks.map(p => ({ id: p.id, label: `Pass Weechat Streaming ${p.name.fr}`, amountXOF: p.amountXOF, amountUSD: p.amountUSD, points: 0, audioSeconds: 0, cameraLicense: false, validityDays: p.days, studioSeconds: p.hours * 3600, streamKind: 'total' as const, streamDays: p.days })),
   ...swapPlans.map(p => ({ id: p.id, label: `Weechat ${p.name}`, amountXOF: xof(p.price.XOF), amountUSD: usd(p.price.USD), points: p.points ?? 0, audioSeconds: (p.bonusAudioMin ?? 0) * 60, cameraLicense: cameraLicense.includedIn.includes(p.id), validityDays: p.validity })),
   ...audioPlans.map(p => ({ id: p.id, label: `Weechat ${p.name}`, amountXOF: xof(p.price.XOF), amountUSD: usd(p.price.USD), points: 0, audioSeconds: (p.audioMin ?? 0) * 60, cameraLicense: false, validityDays: p.validity })),
-  { id: 'camera-license', label: 'Licence Weechat Camera (à vie)', amountXOF: cameraLicense.priceXOF, amountUSD: usd(cameraLicense.price.USD), points: 0, audioSeconds: 0, cameraLicense: true, validityDays: 0 },
+  { id: 'camera-license', label: 'Licence Weechat Camera (à vie)', amountXOF: cameraLicense.priceXOF, amountUSD: usd(cameraLicense.price.USD), points: 0, audioSeconds: 0, cameraLicense: true, validityDays: 0, formerAmountsXOF: cameraLicense.formerPricesXOF },
 ];
 
 export const catalogueIds = catalogue.map(i => i.id) as [string, ...string[]];

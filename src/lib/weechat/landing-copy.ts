@@ -74,7 +74,8 @@ export const consumption = { live: SWAP_POINTS_PER_SECOND, voice: SWAP_VOICE_POI
 // Studio points per second of video: Case 1 streams a ready video, Case 2 transforms it (costs more).
 export const studioRates = { cas1: 1, cas2: AI_TASK_PRICES.characterSwapPerSecond };
 // Weechat Camera: one-time lifetime licence (FCFA), included in Premium and Ultimate.
-export const cameraLicense = { priceXOF: 10000, price: { XOF: '10 000', EUR: '15,25', USD: '16,70' }, includedIn: ['premium', 'ultimate'] };
+// formerPricesXOF: a checkout opened before a price change is still paid at the old amount and must be delivered.
+export const cameraLicense = { priceXOF: 5999, price: { XOF: '5 999', EUR: '9,15', USD: '10,00' }, formerPricesXOF: [10000], includedIn: ['premium', 'ultimate'] };
 
 // Mobile Money coverage: 24 African countries (ISO 3166 code for the official flag + name).
 export const momoCountries: [string, string][] = [

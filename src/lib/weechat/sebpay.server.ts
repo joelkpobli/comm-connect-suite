@@ -77,9 +77,12 @@ export async function fulfillSebpaySession(sessionId: string, expectedUserId?: s
   }
   // The session metadata is written by this server only, so the promo mark is trusted.
   const expected = item && s.metadata?.promo === REFERRAL_PROMO && earnsCommission(item.id) ? discountedXOF(item.amountXOF) : item?.amountXOF;
-  if (!item || !userId || Number(s.amount) !== expected || (s.currency ?? 'XOF') !== 'XOF') { console.error('SebPay mismatch'); await entry('failed'); return { status: 'failed' }; }
+  // The amount of a session is set by this server, so a former price is a checkout opened before the change.
+  const paid = Number(s.amount);
+  const priced = paid === expected || (item?.formerAmountsXOF?.includes(paid) ?? false);
+  if (!item || !userId || !priced || (s.currency ?? 'XOF') !== 'XOF') { console.error('SebPay mismatch'); await entry('failed'); return { status: 'failed' }; }
   // The sebpay:<session id> reference makes the credit idempotent: the return page, the webhook and a recheck can all land here.
-  await grantItem(item, userId, `sebpay:${sessionId}`, 'SebPay', expected);
+  await grantItem(item, userId, `sebpay:${sessionId}`, 'SebPay', paid);
   await entry('paid');
   return { status: 'completed', itemId: item.id, userId };
 }

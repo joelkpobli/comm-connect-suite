@@ -1,6 +1,7 @@
 import { Button, Img, Link, Section, Text } from '@react-email/components';
 import type { TemplateEntry } from './registry';
 import { DASHBOARD_URL, DOWNLOAD_URL, EmailFrame, TELEGRAM_URL, emailLocale, styles, whatsappMessage } from './email-kit';
+import { CAMERA_SWAP_GIFT_MINUTES } from '../weechat/gifts';
 import { WHATSAPP_CHANNEL_URL } from '../weechat/contact';
 
 interface Props { locale?: string; name?: string; unsubscribeUrl?: string }
@@ -20,17 +21,17 @@ export function YearEndOffer({ locale, name, unsubscribeUrl }: Props) {
       {fr ? '• « Mes avatars » : vos photos importées restent à portée de main.' : '• “My avatars”: your imported photos stay one click away.'}<br />
       {fr ? '• Weechat Streaming pour vos directs sur les réseaux.' : '• Weechat Streaming for your social lives.'}<br />
       {fr ? '• Des écrans plus aérés et plus faciles à suivre.' : '• Roomier screens that are easier to follow.'}</Text>
-    <Text style={styles.text}>{fr ? 'Merci pour votre inscription sur Weechat. Pour bien terminer l’année, nous offrons 10 minutes d’appel vidéo avec avatar réaliste à tous les membres qui activent leur accès payant.' : 'Thank you for signing up to Weechat. To end the year, we are offering 10 minutes of realistic-avatar video calls to members who activate their paid access.'}</Text>
+    <Text style={styles.text}>{fr ? `Merci pour votre inscription sur Weechat. Pour bien terminer l’année, nous offrons ${CAMERA_SWAP_GIFT_MINUTES} minutes d’appel vidéo avec avatar réaliste à tous les membres qui activent leur accès payant.` : `Thank you for signing up to Weechat. To end the year, we are offering ${CAMERA_SWAP_GIFT_MINUTES} minutes of realistic-avatar video calls to members who activate their paid access.`}</Text>
     <Text style={styles.text}>{fr ? 'Utilisez votre avatar pour vos appels sur WhatsApp, Telegram et d’autres applications sur ordinateur, selon leur compatibilité avec la caméra virtuelle.' : 'Use your avatar for calls on WhatsApp, Telegram and other desktop apps, subject to their virtual-camera compatibility.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Votre accès comprend :' : 'Your access includes:'}</strong><br />
       {fr ? '• Une licence à vie, sans abonnement.' : '• A lifetime licence, with no subscription.'}<br />
-      {fr ? '• 10 minutes d’appel vidéo avec avatar offertes dans le mode visuel.' : '• 10 free minutes of avatar video calls in visual mode.'}<br />
+      {fr ? `• ${CAMERA_SWAP_GIFT_MINUTES} minutes d’appel vidéo avec avatar offertes dans le mode visuel.` : `• ${CAMERA_SWAP_GIFT_MINUTES} free minutes of avatar video calls in visual mode.`}<br />
       {fr ? '• 2 mois offerts de diffusion en direct sur vos réseaux, selon les accès de votre plateforme.' : '• 2 free months of social live broadcasting, subject to your platform’s access rules.'}<br />
       {fr ? '• 72 heures de diffusion vidéo en boucle, valables 1 an.' : '• 72 hours of looping video broadcasts, valid for 1 year.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Comment en profiter ?' : 'How to claim the offer'}</strong><br />
       {fr ? '1. Connectez-vous et activez votre accès payant.' : '1. Sign in and activate your paid access.'}<br />
       {fr ? '2. Installez Weechat sur votre PC Windows 10 ou 11, 64 bits.' : '2. Install Weechat on your 64-bit Windows 10 or 11 PC.'}<br />
-      {fr ? '3. Vos 10 minutes sont ajoutées automatiquement à votre compte, une seule fois.' : '3. Your 10 minutes are added to your account automatically, once only.'}</Text>
+      {fr ? `3. Vos ${CAMERA_SWAP_GIFT_MINUTES} minutes sont ajoutées automatiquement à votre compte, une seule fois.` : `3. Your ${CAMERA_SWAP_GIFT_MINUTES} minutes are added to your account automatically, once only.`}</Text>
     <Button href={`${SITE}/credits#camera`} style={styles.button}>{fr ? 'Profiter de l’offre Weechat' : 'Claim the Weechat offer'}</Button>
     <Text style={styles.note}>{fr ? 'Ce bonus concerne le mode visuel avec votre son d’origine ; il n’inclut pas le mode avec voix transformée et traduction. Les appels supplémentaires nécessitent un pack de points.' : 'This bonus covers visual mode with your original audio; it does not include transformed voice and translation mode. Additional calls require a points pack.'}</Text>
     <Text style={styles.text}><strong>{fr ? 'Voyez Weechat en action avant de vous lancer' : 'See Weechat in action before you start'}</strong><br /><Link href={`${SITE}/telecharger`} style={styles.link}>{fr ? 'Regarder les deux démonstrations et télécharger le logiciel' : 'Watch both demonstrations and download the software'}</Link></Text>

@@ -73,8 +73,8 @@ describe('Studio et licence caméra', () => {
   it('la transformation vidéo coûte 3 points par seconde', () => {
     expect(studioRates.cas2).toBe(3);
   });
-  it('la licence Weechat Camera coûte 10 000 FCFA une seule fois, incluse en Premium et Ultimate', () => {
-    expect(cameraLicense.priceXOF).toBe(10000);
+  it('la licence Weechat Camera coûte 5 999 FCFA une seule fois, incluse en Premium et Ultimate', () => {
+    expect(cameraLicense.priceXOF).toBe(5999);
     expect(cameraLicense.includedIn).toEqual(['premium', 'ultimate']);
   });
   it('affiche la durée d’appel de chaque pack selon ses points', () => {

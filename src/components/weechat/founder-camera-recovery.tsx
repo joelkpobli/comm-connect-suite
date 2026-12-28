@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
 import { listCameraRecoveryDrafts, previewCameraRecovery, sendCameraRecovery, sendCameraRecoveryTest } from '@/lib/weechat/founder.functions';
 import { RECOVERY_STEPS, type RecoveryStep } from '@/lib/weechat/camera-recovery';
+import { whatsappUrl } from '@/lib/weechat/whatsapp-number';
 
 const LABEL: Record<RecoveryStep, string> = { '1h': 'Relance 1', '24h': 'Relance 2', '72h': 'Dernière relance' };
 const date = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -65,6 +66,7 @@ export function FounderCameraRecovery() {
     </div>}
     {query.isPending ? <p>Chargement des dossiers…</p> : query.isError ? <p role="alert">Liste complète indisponible. Réessayez plus tard ; aucun envoi n’a été fait.</p> : !rows.length ? <p>Aucun dossier caméra à relancer.</p> : <div className="space-y-3">{rows.map(row => <div key={row.userId} className="space-y-2 border-t border-border pt-3">
       <p className="break-all text-sm font-medium">{row.name || row.email} {row.name && <span className="font-normal text-muted-foreground">· {row.email}</span>}</p>
+      {row.whatsapp && <a className="text-sm text-primary underline" href={whatsappUrl(row.whatsapp)} target="_blank" rel="noreferrer">Écrire sur WhatsApp ({row.whatsapp})</a>}
       <p className="text-xs text-muted-foreground">{row.locale.toUpperCase()} · Première tentative : {date(row.abandonedAt)}
         {row.sent.map(s => ` · ${LABEL[s.step as RecoveryStep]} ${s.status === 'sent' ? 'envoyée' : 'à vérifier dans Resend'} le ${date(s.at)}`)}
         {row.unsubscribed ? ' · Désinscrit' : row.next ? ` · Prête : ${LABEL[row.next]}` : ' · Rien à envoyer maintenant'}</p>
