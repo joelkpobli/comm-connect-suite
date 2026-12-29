@@ -350,3 +350,10 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [x] Numéro WhatsApp facultatif (après inscription, avant achat, réglages) et visible dans l'espace fondateur
 - [ ] Publicité « à partir de 5 999 FCFA » : mise de côté à la demande du propriétaire (28 décembre)
 - [ ] Publier (avant le 29 décembre pour la règle des 10 minutes), vérifier la version Windows et un vrai paiement à 5 999 FCFA : attend le propriétaire
+
+## Motion Transfer (29 décembre)
+- [ ] Page SaaS, quatre modes, imports et correspondances, coût en points avant génération
+- [ ] Viggle connecté, suivi durable propriétaire, débit vérifié et remboursement unique
+- [ ] Vérifications automatisées et écrans téléphone/ordinateur
+- [ ] Essai fournisseur réel : attend autorisation du propriétaire
+- [ ] Adaptation Windows : plus tard, à la demande du propriétaire
