@@ -574,6 +574,66 @@ export type Database = {
         }
         Relationships: []
       }
+      motion_transfer_jobs: {
+        Row: {
+          cost: number
+          created_at: string
+          failure: string | null
+          id: string
+          input: NonNullable<Json>
+          mode: string
+          people: number
+          provider_id: string | null
+          refunded: boolean
+          result_url: string | null
+          seconds: number
+          state: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost: number
+          created_at?: string
+          failure?: string | null
+          id: string
+          input: NonNullable<Json>
+          mode: string
+          people: number
+          provider_id?: string | null
+          refunded?: boolean
+          result_url?: string | null
+          seconds: number
+          state?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          failure?: string | null
+          id?: string
+          input?: NonNullable<Json>
+          mode?: string
+          people?: number
+          provider_id?: string | null
+          refunded?: boolean
+          result_url?: string | null
+          seconds?: number
+          state?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "motion_transfer_jobs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_checkouts: {
         Row: {
           amount_xof: number
@@ -1137,6 +1197,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      motion_charge: {
+        Args: { p_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      motion_refund: { Args: { p_id: string }; Returns: boolean }
+      motion_sweep_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       post_ai_token_operation: {
         Args: {
