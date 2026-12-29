@@ -31,6 +31,7 @@ import { Route as AuthenticatedCreditsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedFondateurRouteImport } from './routes/_authenticated/fondateur'
 import { Route as AuthenticatedHistoriqueRouteImport } from './routes/_authenticated/historique'
 import { Route as AuthenticatedMessageVocalRouteImport } from './routes/_authenticated/message-vocal'
+import { Route as AuthenticatedMotionTransferRouteImport } from './routes/_authenticated/motion-transfer'
 import { Route as AuthenticatedPaiementRetourRouteImport } from './routes/_authenticated/paiement-retour'
 import { Route as AuthenticatedParametresRouteImport } from './routes/_authenticated/parametres'
 import { Route as AuthenticatedRestyleLiveRouteImport } from './routes/_authenticated/restyle-live'
@@ -48,6 +49,7 @@ import { Route as ApiPublicDesktopChargeRouteImport } from './routes/api/public/
 import { Route as ApiPublicDesktopVoiceRouteImport } from './routes/api/public/desktop-voice'
 import { Route as ApiPublicDesktopVoiceCloneRouteImport } from './routes/api/public/desktop-voice-clone'
 import { Route as ApiPublicLiveSweepRouteImport } from './routes/api/public/live-sweep'
+import { Route as ApiPublicMotionSweepRouteImport } from './routes/api/public/motion-sweep'
 import { Route as ApiPublicSebpayWebhookRouteImport } from './routes/api/public/sebpay-webhook'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api/public/whop-webhook'
@@ -165,6 +167,12 @@ const AuthenticatedMessageVocalRoute =
     path: '/message-vocal',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMotionTransferRoute =
+  AuthenticatedMotionTransferRouteImport.update({
+    id: '/motion-transfer',
+    path: '/motion-transfer',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPaiementRetourRoute =
   AuthenticatedPaiementRetourRouteImport.update({
     id: '/paiement-retour',
@@ -255,6 +263,11 @@ const ApiPublicLiveSweepRoute = ApiPublicLiveSweepRouteImport.update({
   path: '/api/public/live-sweep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMotionSweepRoute = ApiPublicMotionSweepRouteImport.update({
+  id: '/api/public/motion-sweep',
+  path: '/api/public/motion-sweep',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSebpayWebhookRoute = ApiPublicSebpayWebhookRouteImport.update({
   id: '/api/public/sebpay-webhook',
   path: '/api/public/sebpay-webhook',
@@ -309,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/fondateur': typeof AuthenticatedFondateurRoute
   '/historique': typeof AuthenticatedHistoriqueRoute
   '/message-vocal': typeof AuthenticatedMessageVocalRoute
+  '/motion-transfer': typeof AuthenticatedMotionTransferRoute
   '/paiement-retour': typeof AuthenticatedPaiementRetourRoute
   '/parametres': typeof AuthenticatedParametresRoute
   '/restyle-live': typeof AuthenticatedRestyleLiveRoute
@@ -326,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/api/public/desktop-voice': typeof ApiPublicDesktopVoiceRoute
   '/api/public/desktop-voice-clone': typeof ApiPublicDesktopVoiceCloneRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
+  '/api/public/motion-sweep': typeof ApiPublicMotionSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
@@ -355,6 +370,7 @@ export interface FileRoutesByTo {
   '/fondateur': typeof AuthenticatedFondateurRoute
   '/historique': typeof AuthenticatedHistoriqueRoute
   '/message-vocal': typeof AuthenticatedMessageVocalRoute
+  '/motion-transfer': typeof AuthenticatedMotionTransferRoute
   '/paiement-retour': typeof AuthenticatedPaiementRetourRoute
   '/parametres': typeof AuthenticatedParametresRoute
   '/restyle-live': typeof AuthenticatedRestyleLiveRoute
@@ -372,6 +388,7 @@ export interface FileRoutesByTo {
   '/api/public/desktop-voice': typeof ApiPublicDesktopVoiceRoute
   '/api/public/desktop-voice-clone': typeof ApiPublicDesktopVoiceCloneRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
+  '/api/public/motion-sweep': typeof ApiPublicMotionSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
@@ -403,6 +420,7 @@ export interface FileRoutesById {
   '/_authenticated/fondateur': typeof AuthenticatedFondateurRoute
   '/_authenticated/historique': typeof AuthenticatedHistoriqueRoute
   '/_authenticated/message-vocal': typeof AuthenticatedMessageVocalRoute
+  '/_authenticated/motion-transfer': typeof AuthenticatedMotionTransferRoute
   '/_authenticated/paiement-retour': typeof AuthenticatedPaiementRetourRoute
   '/_authenticated/parametres': typeof AuthenticatedParametresRoute
   '/_authenticated/restyle-live': typeof AuthenticatedRestyleLiveRoute
@@ -420,6 +438,7 @@ export interface FileRoutesById {
   '/api/public/desktop-voice': typeof ApiPublicDesktopVoiceRoute
   '/api/public/desktop-voice-clone': typeof ApiPublicDesktopVoiceCloneRoute
   '/api/public/live-sweep': typeof ApiPublicLiveSweepRoute
+  '/api/public/motion-sweep': typeof ApiPublicMotionSweepRoute
   '/api/public/sebpay-webhook': typeof ApiPublicSebpayWebhookRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
@@ -451,6 +470,7 @@ export interface FileRouteTypes {
     | '/fondateur'
     | '/historique'
     | '/message-vocal'
+    | '/motion-transfer'
     | '/paiement-retour'
     | '/parametres'
     | '/restyle-live'
@@ -468,6 +488,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-voice'
     | '/api/public/desktop-voice-clone'
     | '/api/public/live-sweep'
+    | '/api/public/motion-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/unsubscribe'
     | '/api/public/whop-webhook'
@@ -497,6 +518,7 @@ export interface FileRouteTypes {
     | '/fondateur'
     | '/historique'
     | '/message-vocal'
+    | '/motion-transfer'
     | '/paiement-retour'
     | '/parametres'
     | '/restyle-live'
@@ -514,6 +536,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-voice'
     | '/api/public/desktop-voice-clone'
     | '/api/public/live-sweep'
+    | '/api/public/motion-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/unsubscribe'
     | '/api/public/whop-webhook'
@@ -544,6 +567,7 @@ export interface FileRouteTypes {
     | '/_authenticated/fondateur'
     | '/_authenticated/historique'
     | '/_authenticated/message-vocal'
+    | '/_authenticated/motion-transfer'
     | '/_authenticated/paiement-retour'
     | '/_authenticated/parametres'
     | '/_authenticated/restyle-live'
@@ -561,6 +585,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-voice'
     | '/api/public/desktop-voice-clone'
     | '/api/public/live-sweep'
+    | '/api/public/motion-sweep'
     | '/api/public/sebpay-webhook'
     | '/api/public/unsubscribe'
     | '/api/public/whop-webhook'
@@ -595,6 +620,7 @@ export interface RootRouteChildren {
   ApiPublicDesktopVoiceRoute: typeof ApiPublicDesktopVoiceRoute
   ApiPublicDesktopVoiceCloneRoute: typeof ApiPublicDesktopVoiceCloneRoute
   ApiPublicLiveSweepRoute: typeof ApiPublicLiveSweepRoute
+  ApiPublicMotionSweepRoute: typeof ApiPublicMotionSweepRoute
   ApiPublicSebpayWebhookRoute: typeof ApiPublicSebpayWebhookRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
@@ -759,6 +785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMessageVocalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/motion-transfer': {
+      id: '/_authenticated/motion-transfer'
+      path: '/motion-transfer'
+      fullPath: '/motion-transfer'
+      preLoaderRoute: typeof AuthenticatedMotionTransferRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/paiement-retour': {
       id: '/_authenticated/paiement-retour'
       path: '/paiement-retour'
@@ -878,6 +911,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLiveSweepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/motion-sweep': {
+      id: '/api/public/motion-sweep'
+      path: '/api/public/motion-sweep'
+      fullPath: '/api/public/motion-sweep'
+      preLoaderRoute: typeof ApiPublicMotionSweepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/sebpay-webhook': {
       id: '/api/public/sebpay-webhook'
       path: '/api/public/sebpay-webhook'
@@ -929,6 +969,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFondateurRoute: typeof AuthenticatedFondateurRoute
   AuthenticatedHistoriqueRoute: typeof AuthenticatedHistoriqueRoute
   AuthenticatedMessageVocalRoute: typeof AuthenticatedMessageVocalRoute
+  AuthenticatedMotionTransferRoute: typeof AuthenticatedMotionTransferRoute
   AuthenticatedPaiementRetourRoute: typeof AuthenticatedPaiementRetourRoute
   AuthenticatedParametresRoute: typeof AuthenticatedParametresRoute
   AuthenticatedRestyleLiveRoute: typeof AuthenticatedRestyleLiveRoute
@@ -946,6 +987,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFondateurRoute: AuthenticatedFondateurRoute,
   AuthenticatedHistoriqueRoute: AuthenticatedHistoriqueRoute,
   AuthenticatedMessageVocalRoute: AuthenticatedMessageVocalRoute,
+  AuthenticatedMotionTransferRoute: AuthenticatedMotionTransferRoute,
   AuthenticatedPaiementRetourRoute: AuthenticatedPaiementRetourRoute,
   AuthenticatedParametresRoute: AuthenticatedParametresRoute,
   AuthenticatedRestyleLiveRoute: AuthenticatedRestyleLiveRoute,
@@ -987,6 +1029,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDesktopVoiceRoute: ApiPublicDesktopVoiceRoute,
   ApiPublicDesktopVoiceCloneRoute: ApiPublicDesktopVoiceCloneRoute,
   ApiPublicLiveSweepRoute: ApiPublicLiveSweepRoute,
+  ApiPublicMotionSweepRoute: ApiPublicMotionSweepRoute,
   ApiPublicSebpayWebhookRoute: ApiPublicSebpayWebhookRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
