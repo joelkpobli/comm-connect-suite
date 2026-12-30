@@ -57,7 +57,9 @@ export function MotionTransferPage() {
           await upload(path, p.file, p.file.type); inputPhotos.push({ path, target: p.target.trim() });
         }
       } catch (e) { if (paths.length) await supabase.storage.from('motion-transfer').remove(paths); throw e; }
-      return start({ data: { id, mode, videoPath, photos: inputPhotos, background: mode === 'animation' ? background : 'original', expectedCost: quote.cost, consent: true } });
+      const result = await start({ data: { id, mode, videoPath, photos: inputPhotos, background: mode === 'animation' ? background : 'original', expectedCost: quote.cost, consent: true } });
+      if (!result.ok && result.error !== 'charge_failed') await supabase.storage.from('motion-transfer').remove(paths);
+      return result;
     },
     retry: false,
     onSettled: () => { void qc.invalidateQueries({ queryKey: motionJobsQuery.queryKey }); void qc.invalidateQueries({ queryKey: creditsQuery.queryKey }); },
@@ -73,7 +75,7 @@ export function MotionTransferPage() {
     for (const j of initial.data.jobs) await status({ data: { id: j.id } });
     await qc.invalidateQueries({ queryKey: motionJobsQuery.queryKey }); await qc.invalidateQueries({ queryKey: creditsQuery.queryKey });
   } });
-  const locked = creation.isPending || (creation.isError && (creation.error as Error).message !== 'upload_failed');
+  const locked = creation.isPending || Boolean(creation.data?.ok) || (creation.isError && (creation.error as Error).message !== 'upload_failed');
   const ready = !mediaError && quote && consent && photos.every(p => p.file && (photos.length === 1 || p.target.trim().length >= 3) && !/[<>]/.test(p.target));
   const validBalance = balance !== undefined && quote && balance >= quote.cost;
   const failure = creation.data && !creation.data.ok ? creation.data.error : null;
@@ -141,7 +143,7 @@ export function MotionTransferPage() {
         <p className="text-xs text-muted-foreground">{c.responsibility}</p>
         <Button type="submit" disabled={!ready || !validBalance || locked || !initial.data.configured} className="h-auto min-h-11 whitespace-normal">{creation.isPending ? c.busy : `${c.create}${quote ? ` · ${quote.cost} points` : ''}`}</Button>
         {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
-        {creation.data?.ok && <p role="status" className="text-sm">{c.accepted}</p>}
+        {creation.data?.ok && <><p role="status" className="text-sm">{c.accepted}</p><Button type="button" variant="outline" onClick={() => creation.reset()}>{en ? 'Prepare another video' : 'Préparer une autre vidéo'}</Button></>}
       </section>
     </form>
     <section aria-labelledby="motion-history" className="mt-8 grid gap-4">

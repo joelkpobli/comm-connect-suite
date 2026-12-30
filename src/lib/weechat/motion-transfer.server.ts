@@ -92,7 +92,8 @@ export async function startMotion(userId: string, raw: MotionInput) {
   if (created.error) { const duplicate = await ownedJob(input.id, userId); if (duplicate) return { ok: true as const, job: jobView(duplicate as MotionJob) }; throw new Error('jobs_unavailable'); }
   const debit = await supabaseAdmin.rpc('motion_charge', { p_id: input.id, p_user_id: userId });
   if (debit.error) {
-    await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'failed', failure: 'insufficient', refunded: true }).eq('id', input.id).eq('state', 'created');
+    await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'failed', failure: /insufficient/i.test(debit.error.message) ? 'insufficient' : 'charge_failed' }).eq('id', input.id).in('state', ['created','submitting']);
+    await supabaseAdmin.rpc('motion_refund', { p_id: input.id });
     return { ok: false as const, error: /insufficient/i.test(debit.error.message) ? 'insufficient' : 'charge_failed' };
   }
   if (debit.data !== true) return { ok: true as const, job: jobView((await ownedJob(input.id, userId)) as MotionJob) };
@@ -106,7 +107,7 @@ export async function startMotion(userId: string, raw: MotionInput) {
     // A timeout/5xx may already have started a paid render. Never resubmit or claim a refund without confirmation.
     const rejected = e instanceof MotionProviderError && [400,401,402,403,404,413,422,429].includes(e.status);
     await supabaseAdmin.from('motion_transfer_jobs').update({ state: rejected ? 'failed' : 'uncertain', failure: rejected ? 'provider_rejected' : 'submission_unknown' }).eq('id', input.id);
-    if (rejected) await supabaseAdmin.rpc('motion_refund', { p_id: input.id });
+    if (rejected) await reconcileMotion(input.id, userId);
   }
   return { ok: true as const, job: jobView((await ownedJob(input.id, userId)) as MotionJob) };
 }
@@ -117,12 +118,19 @@ export async function reconcileMotion(id: string, userId: string) {
       const status = await viggleCall(`/videos/${encodeURIComponent(j.provider_id)}`);
       if (status.status === 'ready') await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'completed', result_url: status.video_url && /^https:\/\//.test(status.video_url) ? status.video_url : null, alpha_url: status.alpha_url && /^https:\/\//.test(status.alpha_url) ? status.alpha_url : null }).eq('id', id).in('state', ['pending','completed']);
       else if (status.status === 'failed' || status.status === 'cancelled') await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'failed', failure: status.error?.code === 'INSUFFICIENT_CREDITS' ? 'provider_balance' : 'provider_failed' }).eq('id', id).eq('state', 'pending');
-    } catch { /* Transport failure is not a failed generation. Keep its paid job. */ }
+      else await supabaseAdmin.from('motion_transfer_jobs').update({ state: j.state }).eq('id', id).eq('state', j.state);
+    } catch { /* Transport failure is not a failed generation. Rotate the sweep batch without changing status. */
+      await supabaseAdmin.from('motion_transfer_jobs').update({ state: j.state }).eq('id', id).eq('state', j.state);
+    }
   } else if (j.state === 'submitting' && Date.now() - new Date(j.updated_at).getTime() > 120000) {
     await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'uncertain', failure: 'submission_unknown' }).eq('id', id).eq('state', 'submitting');
   }
   const now = await ownedJob(id, userId);
   if (now?.state === 'failed' && !now.refunded) await supabaseAdmin.rpc('motion_refund', { p_id: id });
+  if (now && ['failed','completed'].includes(now.state)) {
+    const input = motionInputSchema.safeParse(now.input);
+    if (input.success) { assertOwnedMotion(input.data, userId); await supabaseAdmin.storage.from('motion-transfer').remove([input.data.videoPath, ...input.data.photos.map(p => p.path)]); }
+  }
   return jobView((await ownedJob(id, userId)) as MotionJob);
 }
 export async function listMotion(userId: string) {
