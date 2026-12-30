@@ -576,6 +576,7 @@ export type Database = {
       }
       motion_transfer_jobs: {
         Row: {
+          alpha_url: string | null
           cost: number
           created_at: string
           failure: string | null
@@ -593,6 +594,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alpha_url?: string | null
           cost: number
           created_at?: string
           failure?: string | null
@@ -609,6 +611,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          alpha_url?: string | null
           cost?: number
           created_at?: string
           failure?: string | null

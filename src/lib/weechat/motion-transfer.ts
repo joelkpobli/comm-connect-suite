@@ -24,13 +24,14 @@ export const motionInputSchema = z.object({
   background: z.enum(['original','green','transparent']).default('original'),
   expectedCost: z.number().int().positive().max(33000), consent: z.literal(true),
 }).superRefine((v, ctx) => {
+  if (new Set(v.photos.map(p => p.path)).size !== v.photos.length) ctx.addIssue({ code: 'custom', message: 'duplicate_photo' });
   if (v.photos.length > motionModes[v.mode].people) ctx.addIssue({ code: 'custom', message: 'people_invalid' });
   if (v.photos.length > 1 && v.photos.some(p => p.target.length < 3)) ctx.addIssue({ code: 'custom', message: 'target_required' });
   if (v.photos.some(p => /<|>/.test(p.target))) ctx.addIssue({ code: 'custom', message: 'invalid_target' });
   if (v.mode !== 'animation' && v.background !== 'original') ctx.addIssue({ code: 'custom', message: 'background_invalid' });
 });
 export type MotionInput = z.infer<typeof motionInputSchema>;
-export type MotionJob = { id: string; mode: MotionMode; seconds: number; people: number; cost: number; state: 'created' | 'submitting' | 'pending' | 'completed' | 'failed' | 'uncertain'; result_url: string | null; failure: string | null; refunded: boolean; created_at: string };
+export type MotionJob = { id: string; mode: MotionMode; seconds: number; people: number; cost: number; state: 'created' | 'submitting' | 'pending' | 'completed' | 'failed' | 'uncertain'; result_url: string | null; alpha_url: string | null; failure: string | null; refunded: boolean; created_at: string };
 export function motionTargets(photos: MotionInput['photos']) {
   return photos.map((p, i) => `<Character${i + 1}>${p.target}`).join('');
 }

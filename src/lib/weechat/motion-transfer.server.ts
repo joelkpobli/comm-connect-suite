@@ -1,5 +1,5 @@
 import { motionInputSchema, motionQuote, motionTargets, MOTION_VIDEO_BYTES, MOTION_IMAGE_BYTES, type MotionInput, type MotionJob } from './motion-transfer';
-import { mp4DurationSeconds } from './mp4-duration';
+import { motionBox, motionMovieDuration } from './motion-media';
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 
 const gateway = 'https://connector-gateway.lovable.dev/udc_viggle/v1';
@@ -11,12 +11,12 @@ export async function viggleCall(path: string, init: RequestInit = {}) {
   headers.set('Authorization', `Bearer ${process.env['LOVABLE_API_KEY']}`);
   headers.set('X-Connection-Api-Key', process.env['UDC_VIGGLE_API_KEY']!);
   const r = await fetch(`${gateway}${path}`, { ...init, headers, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) { console.error('Viggle request rejected', r.status); throw new MotionProviderError(r.status); }
-  return r.json() as Promise<{ id?: string; status?: string; video_url?: string; balance?: number; error?: { code?: string } }>;
+  if (!r.ok) { const body = await r.text(); let code = 'unknown'; try { code = String(JSON.parse(body)?.error?.code ?? 'unknown'); } catch {} console.error('Viggle request rejected', r.status, code); throw new MotionProviderError(r.status); }
+  return r.json() as Promise<{ id?: string; status?: string; video_url?: string | null; alpha_url?: string | null; balance?: number; error?: { code?: string } }>;
 }
 export function assertOwnedMotion(input: MotionInput, userId: string) {
   const prefix = `${userId}/`;
-  if (!input.videoPath.startsWith(prefix) || input.photos.some(p => !p.path.startsWith(prefix))) throw new Error('not_found');
+  if (!input.videoPath.startsWith(`${prefix}${input.id}/`) || input.photos.some(p => !p.path.startsWith(`${prefix}${input.id}/`))) throw new Error('not_found');
   if (!/\/video\.(mp4|mov)$/.test(input.videoPath) || input.photos.some(p => !/\/photo-\d+\.(png|jpg|webp)$/.test(p.path))) throw new Error('invalid_media');
 }
 async function signed(path: string) {
@@ -24,16 +24,25 @@ async function signed(path: string) {
   if (r.error || !r.data) throw new Error('media_unavailable');
   return r.data.signedUrl;
 }
-// Only bounded metadata ranges are read; a 50 MB video never enters the worker's memory.
-async function videoDuration(url: string) {
+// Read headers and at most one 1 MiB metadata box, skipping the video payload entirely.
+export async function videoDuration(url: string) {
   const size = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(10000) });
   const bytes = Number(size.headers.get('content-length'));
   if (!size.ok || !bytes || bytes > MOTION_VIDEO_BYTES) throw new Error('invalid_media');
-  for (const range of [`bytes=0-${Math.min(bytes - 1, 1048575)}`, `bytes=${Math.max(0, bytes - 1048576)}-${bytes - 1}`]) {
-    const r = await fetch(url, { headers: { Range: range }, signal: AbortSignal.timeout(10000) });
-    if (!r.ok || Number(r.headers.get('content-length')) > 1048576 || (!r.headers.get('content-length'))) { await r.body?.cancel(); throw new Error('invalid_media'); }
-    const data = new Uint8Array(await r.arrayBuffer());
-    try { const duration = mp4DurationSeconds(data); if (duration && duration > 0) return duration; } catch { /* The other metadata range may hold the complete box. */ }
+  async function range(offset: number, length: number) {
+    const r = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` }, signal: AbortSignal.timeout(10000) });
+    if (r.status !== 206 || Number(r.headers.get('content-length')) !== length) { await r.body?.cancel(); throw new Error('invalid_media'); }
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  for (let offset = 0, count = 0; offset + 16 <= bytes && count < 24; count++) {
+    const header = await range(offset, 16); const box = motionBox(header);
+    if (offset + box.size > bytes) throw new Error('invalid_media');
+    if (count === 0 && !['ftyp', 'wide', 'free', 'moov', 'mdat'].includes(box.type)) throw new Error('invalid_media');
+    if (box.type === 'moov') {
+      if (box.size > 1048576) throw new Error('invalid_media');
+      return motionMovieDuration(await range(offset, box.size));
+    }
+    offset += box.size;
   }
   throw new Error('video_unreadable');
 }
@@ -56,7 +65,7 @@ async function ownedJob(id: string, userId: string) {
   const r = await supabaseAdmin.from('motion_transfer_jobs').select('*').eq('id', id).eq('user_id', userId).maybeSingle();
   if (r.error) throw new Error('jobs_unavailable'); return r.data;
 }
-const jobView = (j: MotionJob): MotionJob => ({ id: j.id, mode: j.mode, seconds: j.seconds, people: j.people, cost: j.cost, state: j.state, result_url: j.result_url, failure: j.failure, refunded: j.refunded, created_at: j.created_at });
+const jobView = (j: MotionJob): MotionJob => ({ id: j.id, mode: j.mode, seconds: j.seconds, people: j.people, cost: j.cost, state: j.state, result_url: j.result_url, alpha_url: j.alpha_url ?? null, failure: j.failure, refunded: j.refunded, created_at: j.created_at });
 export async function startMotion(userId: string, raw: MotionInput) {
   const input = motionInputSchema.parse(raw); assertOwnedMotion(input, userId);
   if (!motionConfigured()) return { ok: false as const, error: 'not_configured' };
@@ -95,7 +104,7 @@ export async function startMotion(userId: string, raw: MotionInput) {
     if (saved.error) throw new Error('save_failed');
   } catch (e) {
     // A timeout/5xx may already have started a paid render. Never resubmit or claim a refund without confirmation.
-    const rejected = e instanceof MotionProviderError && [400,401,402,403,404,409,413,422,429].includes(e.status);
+    const rejected = e instanceof MotionProviderError && [400,401,402,403,404,413,422,429].includes(e.status);
     await supabaseAdmin.from('motion_transfer_jobs').update({ state: rejected ? 'failed' : 'uncertain', failure: rejected ? 'provider_rejected' : 'submission_unknown' }).eq('id', input.id);
     if (rejected) await supabaseAdmin.rpc('motion_refund', { p_id: input.id });
   }
@@ -103,10 +112,10 @@ export async function startMotion(userId: string, raw: MotionInput) {
 }
 export async function reconcileMotion(id: string, userId: string) {
   const j = await ownedJob(id, userId); if (!j) throw new Error('not_found');
-  if (j.state === 'pending' && j.provider_id && motionConfigured()) {
+  if ((j.state === 'pending' || j.state === 'completed') && j.provider_id && motionConfigured()) {
     try {
       const status = await viggleCall(`/videos/${encodeURIComponent(j.provider_id)}`);
-      if (status.status === 'ready' && status.video_url && /^https:\/\//.test(status.video_url)) await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'completed', result_url: status.video_url }).eq('id', id).eq('state', 'pending');
+      if (status.status === 'ready') await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'completed', result_url: status.video_url && /^https:\/\//.test(status.video_url) ? status.video_url : null, alpha_url: status.alpha_url && /^https:\/\//.test(status.alpha_url) ? status.alpha_url : null }).eq('id', id).in('state', ['pending','completed']);
       else if (status.status === 'failed' || status.status === 'cancelled') await supabaseAdmin.from('motion_transfer_jobs').update({ state: 'failed', failure: status.error?.code === 'INSUFFICIENT_CREDITS' ? 'provider_balance' : 'provider_failed' }).eq('id', id).eq('state', 'pending');
     } catch { /* Transport failure is not a failed generation. Keep its paid job. */ }
   } else if (j.state === 'submitting' && Date.now() - new Date(j.updated_at).getTime() > 120000) {
@@ -122,9 +131,9 @@ export async function listMotion(userId: string) {
   return Promise.all((r.data ?? []).map(j => jobView(j as MotionJob)));
 }
 export async function sweepMotion() {
-  const r = await supabaseAdmin.from('motion_transfer_jobs').select('id,user_id').or('state.eq.pending,state.eq.submitting,and(state.eq.failed,refunded.eq.false)').order('updated_at').limit(20);
+  const r = await supabaseAdmin.from('motion_transfer_jobs').select('id,user_id').or('state.eq.pending,state.eq.submitting,and(state.eq.failed,refunded.eq.false)').order('updated_at').limit(4);
   if (r.error) throw new Error('jobs_unavailable');
-  // At most two provider requests in flight, scoped to this request only.
-  for (let i = 0; i < (r.data?.length ?? 0); i += 2) await Promise.all((r.data ?? []).slice(i, i + 2).map(j => reconcileMotion(j.id, j.user_id)));
+  // One bounded batch; no queue or shared promises across requests.
+  await Promise.all((r.data ?? []).map(j => reconcileMotion(j.id, j.user_id))); 
   return { checked: r.data?.length ?? 0 };
 }
