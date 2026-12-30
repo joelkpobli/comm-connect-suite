@@ -33,7 +33,7 @@
 - Live usage is prepaid in short blocks by the authenticated chargeUsageBlock server function: Swap Live debits points, live translation debits the separate audio-time ledger (post_audio_operation); rates are server-fixed and references unique per block.
 - Gate every sentence-based translation provider action on the caller's current prepaid audio ledger block; this prevents bypass through individual provider endpoints.
 - Reject positive founder audio adjustments to the caller's own account; preserve support adjustments for other users and self-withdrawals.
-- Web creations are only Message Vocal and talking photo; video transformation and live tools are Windows-only — one place per tool.
+- Web creations include Message Vocal, talking photo and Motion Transfer; live tools remain Windows-only. Motion Transfer uses shared pricing and a durable owner-scoped job ledger for later Windows reuse, so every entry point applies the same checks and refunds.
 - Weechat-Setup.exe is built by .github/workflows/weechat-setup.yml on a free Windows runner (PyInstaller + Inno Setup, models and Unity Capture virtual camera bundled); end users never install Python or OBS.
 
 - Keep feature-status as the browser-safe source of current capability boundaries; the standalone Python engine remains unlinked to accounts and billing until a validated desktop entitlement protocol exists, so UI must not imply metered access.
