@@ -102,7 +102,7 @@ export function MotionTransferPage() {
       <fieldset disabled={locked} className="min-w-0"><legend className="mb-3 text-lg font-semibold">{c.mode}</legend>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{(Object.keys(motionModes) as MotionMode[]).map(k => {
           const m = motionModes[k]; return <label key={k} className={`relative grid cursor-pointer content-start gap-2 rounded-xl border p-4 ${mode === k ? 'border-primary bg-primary/10' : 'border-border bg-card'}`}>
-            <span className="flex items-start gap-2 text-sm font-semibold"><input type="radio" name="motion-mode" value={k} checked={mode === k} onChange={() => selectMode(k)} className="mt-1 shrink-0 accent-primary" />{en ? m.en : m.name}</span>
+            <span className="flex items-start gap-2 text-sm font-semibold"><input type="radio" aria-label={en ? m.en : m.name} name="motion-mode" value={k} checked={mode === k} onChange={() => selectMode(k)} className="mt-1 shrink-0 accent-primary" />{en ? m.en : m.name}</span>
             <span className="text-sm font-semibold text-primary">{m.rate} {en ? 'points / second' : 'points / seconde'}{m.perPerson && (en ? ' / person' : ' / personne')}</span>
             <span className="text-sm">{en ? m.detailEn : m.detail}</span><span className="text-xs text-muted-foreground">{en ? m.noteEn : m.note}</span>
             <span className="mt-1 text-xs font-medium">{m.min}–{m.max} s · {en ? `up to ${m.people} ${m.people === 1 ? 'person' : 'people'}` : `${m.people === 1 ? '1 personne' : `jusqu’à ${m.people} personnes`}`}</span>

@@ -352,12 +352,14 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 - [ ] Publier (avant le 29 décembre pour la règle des 10 minutes), vérifier la version Windows et un vrai paiement à 5 999 FCFA : attend le propriétaire
 
 ## Motion Transfer (29 décembre)
-- [ ] Page SaaS ouverte à tous les membres (confirmé le 30 décembre), quatre modes, imports et correspondances, coût en points avant génération
-- [ ] Viggle connecté, suivi durable propriétaire, débit vérifié et remboursement unique
-- [ ] Vérifications automatisées et écrans téléphone/ordinateur
+- [x] Page SaaS ouverte à tous les membres (confirmé le 30 décembre), quatre modes, imports et correspondances, coût en points avant génération
+- [x] Suivi durable propriétaire, débit vérifié et remboursement unique : tests automatisés, droits réels en base et revue indépendante sans défaut majeur
+- [ ] Viggle à relier dans le dernier espace : la carte ne propose pas le connecteur (plusieurs déplacements ont annulé les liaisons vérifiées)
+- [x] 534 tests passent, dont 21 Motion Transfer ; écran et quatre prix vérifiés dans le navigateur à 375 / 502 / 768 / 1280 px avec réponses isolées, menu téléphone testé
+- [ ] Parcours réel connecté et rendu Viggle : session externe inaccessible aux contrôles ; attend la connexion, la publication et l’essai du propriétaire
 - [ ] Essai fournisseur réel : le propriétaire le fera lui-même (aucun essai payant autorisé)
 - [ ] Adaptation Windows : plus tard, à la demande du propriétaire
 
 ## Connexions nouvel espace (30 décembre)
-- [x] Viggle recréé et relié
+- [ ] Viggle : liaison vérifiée puis perdue après un nouveau changement d’espace ; le connecteur est absent de la carte
 - [ ] Resend : carte déclinée, attend l’accord du propriétaire
