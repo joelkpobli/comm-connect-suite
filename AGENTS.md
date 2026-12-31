@@ -62,3 +62,4 @@
 - Imported voices are owner-scoped in user_voices via desktop-voice-clone; audio uploads go directly to the provider, and a database lease serializes imports/deletions so the shared provider quota cannot evict the wrong voice concurrently.
 - Gate async AI creation in both the Studio and getAdapter through ai-availability; unverified commercial models must fail before wallet debit.
 - Card price change = new Whop plan in whop-variants (the plan sets the charge).
+- Viggle uses server-only VIGGLE_API_KEY directly, not a workspace connector, so moving workspaces needs no relinking.

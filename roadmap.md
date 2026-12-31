@@ -354,12 +354,17 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 ## Motion Transfer (29 décembre)
 - [x] Page SaaS ouverte à tous les membres (confirmé le 30 décembre), quatre modes, imports et correspondances, coût en points avant génération
 - [x] Suivi durable propriétaire, débit vérifié et remboursement unique : tests automatisés, droits réels en base et revue indépendante sans défaut majeur
-- [ ] Viggle à relier dans le dernier espace : la carte ne propose pas le connecteur (plusieurs déplacements ont annulé les liaisons vérifiées)
+- [x] Viggle branché directement avec VIGGLE_API_KEY enregistrée dans le projet, sans connecteur d'espace
 - [x] 534 tests passent, dont 21 Motion Transfer ; écran et quatre prix vérifiés dans le navigateur à 375 / 502 / 768 / 1280 px avec réponses isolées, menu téléphone testé
 - [ ] Parcours réel connecté et rendu Viggle : session externe inaccessible aux contrôles ; attend la connexion, la publication et l’essai du propriétaire
 - [ ] Essai fournisseur réel : le propriétaire le fera lui-même (aucun essai payant autorisé)
 - [ ] Adaptation Windows : plus tard, à la demande du propriétaire
 
 ## Connexions nouvel espace (30 décembre)
-- [ ] Viggle : liaison vérifiée puis perdue après un nouveau changement d’espace ; le connecteur est absent de la carte
+- [x] Viggle : appel direct avec clé du projet ; ne dépend plus d'une connexion d'espace
 - [ ] Resend : carte déclinée, attend l’accord du propriétaire
+
+## Branchement direct et e-mails (31 décembre)
+- [x] Viggle : accès direct réel au solde HTTP 200 avec la clé du projet ; 23 tests Motion Transfer réussis, aucun rendu payant lancé
+- [x] send.weechat.online actif : envoi existant compatible, modèles et accueil vérifiés par 21 tests ; aucun e-mail réel envoyé
+- [ ] Publication et premier rendu réel : attend le propriétaire

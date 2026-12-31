@@ -2,15 +2,14 @@ import { motionInputSchema, motionQuote, motionTargets, MOTION_VIDEO_BYTES, MOTI
 import { motionBox, motionMovieDuration } from './motion-media';
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 
-const gateway = 'https://connector-gateway.lovable.dev/udc_viggle/v1';
-export function motionConfigured() { return Boolean(process.env['UDC_VIGGLE_API_KEY'] && process.env['LOVABLE_API_KEY']); }
+const provider = 'https://apis.viggle.ai/v1';
+export function motionConfigured() { return Boolean(process.env['VIGGLE_API_KEY']?.trim()); }
 export class MotionProviderError extends Error { constructor(public status: number) { super(`viggle_http_${status}`); } }
 export async function viggleCall(path: string, init: RequestInit = {}) {
   if (!motionConfigured()) throw new Error('not_configured');
   const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${process.env['LOVABLE_API_KEY']}`);
-  headers.set('X-Connection-Api-Key', process.env['UDC_VIGGLE_API_KEY']!);
-  const r = await fetch(`${gateway}${path}`, { ...init, headers, signal: AbortSignal.timeout(20000) });
+  headers.set('Authorization', `Bearer ${process.env['VIGGLE_API_KEY']!.trim()}`);
+  const r = await fetch(`${provider}${path}`, { ...init, headers, signal: AbortSignal.timeout(20000) });
   if (!r.ok) { const body = await r.text(); let code = 'unknown'; try { code = String(JSON.parse(body)?.error?.code ?? 'unknown'); } catch {} console.error('Viggle request rejected', r.status, code); throw new MotionProviderError(r.status); }
   return r.json() as Promise<{ id?: string; status?: string; video_url?: string | null; alpha_url?: string | null; balance?: number; error?: { code?: string } }>;
 }
