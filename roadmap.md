@@ -362,9 +362,10 @@ Un paiement confirmé doit donner les droits de son offre une seule fois et appa
 
 ## Connexions nouvel espace (30 décembre)
 - [x] Viggle : appel direct avec clé du projet ; ne dépend plus d'une connexion d'espace
-- [ ] Resend : carte déclinée, attend l’accord du propriétaire
+- [x] Resend : connexion existante reliée au projet le 31 décembre ; domaine mail.weechat.online vérifié et envoi activé chez Resend, sans e-mail envoyé
 
 ## Branchement direct et e-mails (31 décembre)
+- [x] Mentions du fournisseur retirées des textes Motion Transfer FR/EN ; consentement au transfert externe conservé
 - [x] Viggle : accès direct réel au solde HTTP 200 avec la clé du projet ; 23 tests Motion Transfer réussis, aucun rendu payant lancé
 - [x] send.weechat.online actif : envoi existant compatible, modèles et accueil vérifiés par 21 tests ; aucun e-mail réel envoyé
 - [ ] Publication et premier rendu réel : attend le propriétaire
